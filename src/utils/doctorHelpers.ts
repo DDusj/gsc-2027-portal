@@ -1,0 +1,424 @@
+import {
+  CandidacyLevel,
+  DoctorOverride,
+  DoctorProfile,
+  EventPreferences,
+  SocialMediaMap,
+  SocialPlatformKey,
+} from '../types';
+
+export const SOCIAL_PLATFORMS: {
+  key: SocialPlatformKey;
+  label: string;
+  placeholder: string;
+  baseUrl: string;
+}[] = [
+  {
+    key: 'facebook',
+    label: 'Facebook Page',
+    placeholder: 'facebook.com/yourclinic or @yourpage',
+    baseUrl: 'https://facebook.com/',
+  },
+  {
+    key: 'instagram',
+    label: 'Instagram',
+    placeholder: '@yourhandle',
+    baseUrl: 'https://instagram.com/',
+  },
+  {
+    key: 'x',
+    label: 'X (Twitter)',
+    placeholder: '@yourhandle',
+    baseUrl: 'https://x.com/',
+  },
+  {
+    key: 'threads',
+    label: 'Threads',
+    placeholder: '@yourhandle',
+    baseUrl: 'https://www.threads.net/@',
+  },
+  {
+    key: 'tiktok',
+    label: 'TikTok',
+    placeholder: '@yourhandle',
+    baseUrl: 'https://www.tiktok.com/@',
+  },
+  {
+    key: 'youtube',
+    label: 'YouTube',
+    placeholder: 'youtube.com/@yourchannel',
+    baseUrl: 'https://www.youtube.com/',
+  },
+];
+
+export const CANDIDACY_LEVELS: CandidacyLevel[] = [
+  'Board Certified',
+  'Board Cert Candidacy',
+  'Level 3 Candidacy',
+  'Level 2 Candidacy',
+  'Level 1 Candidacy',
+  'Working on Level 1',
+];
+
+export const CANDIDACY_RANK: Record<CandidacyLevel, number> = {
+  'Board Certified': 1,
+  'Board Cert Candidacy': 2,
+  'Level 3 Candidacy': 3,
+  'Level 2 Candidacy': 4,
+  'Level 1 Candidacy': 5,
+  'Working on Level 1': 6,
+};
+
+export function createEmptySocialMedia(
+  initial?: Partial<Record<SocialPlatformKey, string>>
+): SocialMediaMap {
+  return {
+    facebook: { value: initial?.facebook ?? '', optOut: false },
+    instagram: { value: initial?.instagram ?? '', optOut: false },
+    x: { value: initial?.x ?? '', optOut: false },
+    threads: { value: initial?.threads ?? '', optOut: false },
+    tiktok: { value: initial?.tiktok ?? '', optOut: false },
+    youtube: { value: initial?.youtube ?? '', optOut: false },
+  };
+}
+
+export function createDefaultEventPreferences(): EventPreferences {
+  return {
+    preferredDrinks: '',
+    dietaryRestrictions: '',
+    thursdayDinnerRsvp: '',
+    thursdayAdditionalGuests: 0,
+    fridayDinnerRsvp: '',
+    fridayAdditionalGuests: 0,
+    dinnerGuestNotes: '',
+    extraTShirtSize: '',
+    extraTShirtQty: 0,
+    hasGscCoordinator: '',
+    buyExtraCoordinator: '',
+    extraCoordinatorQty: 0,
+    russamanoService: '',
+    russamanoNotes: '',
+    wantVertexSquare: '',
+    vertexSquareQty: 0,
+    wantStansHipCalipers: '',
+    stansHipCalipersQty: 0,
+  };
+}
+
+export function sortDoctors(doctors: DoctorProfile[]): DoctorProfile[] {
+  return [...doctors].sort((a, b) => {
+    // 1. Instructors first (Director before Instructor)
+    if (a.isInstructor !== b.isInstructor) {
+      return a.isInstructor ? -1 : 1;
+    }
+    if (a.isInstructor && b.isInstructor) {
+      if (a.credential === 'GS Director' && b.credential !== 'GS Director') return -1;
+      if (b.credential === 'GS Director' && a.credential !== 'GS Director') return 1;
+    }
+    // 2. Higher candidacy level next
+    const rankDiff = CANDIDACY_RANK[a.candidacyLevel] - CANDIDACY_RANK[b.candidacyLevel];
+    if (rankDiff !== 0) return rankDiff;
+    // 3. Alphabetical by last name, then first name
+    const lastCmp = a.lastName.localeCompare(b.lastName);
+    if (lastCmp !== 0) return lastCmp;
+    return a.firstName.localeCompare(b.firstName);
+  });
+}
+
+export function mergeDoctorWithOverride(
+  base: DoctorProfile,
+  override?: DoctorOverride
+): DoctorProfile {
+  if (!override) return base;
+  const mergedSocial: SocialMediaMap = {
+    facebook: override.socialMedia?.facebook ?? base.socialMedia.facebook,
+    instagram: override.socialMedia?.instagram ?? base.socialMedia.instagram,
+    x: override.socialMedia?.x ?? base.socialMedia.x,
+    threads: override.socialMedia?.threads ?? base.socialMedia.threads,
+    tiktok: override.socialMedia?.tiktok ?? base.socialMedia.tiktok,
+    youtube: override.socialMedia?.youtube ?? base.socialMedia.youtube,
+  };
+  return {
+    ...base,
+    ...override,
+    socialMedia: mergedSocial,
+    eventPreferences: {
+      ...base.eventPreferences,
+      ...(override.eventPreferences ?? {}),
+    },
+  };
+}
+
+export interface CompletionReport {
+  completedCount: number;
+  totalCount: number;
+  percentage: number;
+  missingFields: string[];
+  isComplete: boolean;
+}
+
+export function getCompletionReport(doc: DoctorProfile): CompletionReport {
+  const checks: { label: string; ok: boolean }[] = [
+    { label: 'Clinic Name', ok: Boolean(doc.clinicName.trim()) },
+    { label: 'Clinic Address', ok: Boolean(doc.clinicAddress.trim()) },
+    { label: 'Business Phone', ok: Boolean(doc.businessPhone.trim()) },
+    { label: 'Office Photo', ok: Boolean(doc.officePhotoUrl.trim()) },
+    {
+      label: 'Social Media (or N/A)',
+      ok: SOCIAL_PLATFORMS.every(
+        (p) => doc.socialMedia[p.key].optOut || Boolean(doc.socialMedia[p.key].value.trim())
+      ),
+    },
+    { label: 'Preferred Drinks', ok: Boolean(doc.eventPreferences.preferredDrinks.trim()) },
+    {
+      label: 'Dietary Restrictions',
+      ok: Boolean(doc.eventPreferences.dietaryRestrictions.trim()),
+    },
+    {
+      label: 'Dinner RSVP (Thu & Fri)',
+      ok:
+        Boolean(doc.eventPreferences.thursdayDinnerRsvp) &&
+        Boolean(doc.eventPreferences.fridayDinnerRsvp),
+    },
+    { label: 'Extra GS T-Shirt', ok: Boolean(doc.eventPreferences.extraTShirtSize) },
+    {
+      label: 'GSC Coordinator',
+      ok:
+        Boolean(doc.eventPreferences.hasGscCoordinator) &&
+        Boolean(doc.eventPreferences.buyExtraCoordinator),
+    },
+    {
+      label: 'Dr. Russamano Service',
+      ok: Boolean(doc.eventPreferences.russamanoService),
+    },
+    { label: 'Vertex Square', ok: Boolean(doc.eventPreferences.wantVertexSquare) },
+    { label: "Stan's Hip Calipers", ok: Boolean(doc.eventPreferences.wantStansHipCalipers) },
+  ];
+
+  const completedCount = checks.filter((c) => c.ok).length;
+  const totalCount = checks.length;
+  const missingFields = checks.filter((c) => !c.ok).map((c) => c.label);
+  return {
+    completedCount,
+    totalCount,
+    percentage: Math.round((completedCount / totalCount) * 100),
+    missingFields,
+    isComplete: missingFields.length === 0,
+  };
+}
+
+export function getTierMeta(doc: DoctorProfile): {
+  label: string;
+  shortLabel: string;
+  pinColor: string;
+  badgeBg: string;
+  badgeText: string;
+  badgeBorder: string;
+  ringColor: string;
+} {
+  if (doc.isInstructor) {
+    return {
+      label: doc.credential === 'GS Director' ? 'GS Director · Board Certified' : 'GS Instructor · Board Certified',
+      shortLabel: doc.credential === 'GS Director' ? 'GS Director' : 'GS Instructor',
+      pinColor: '#c98e2a',
+      badgeBg: 'bg-amber-50',
+      badgeText: 'text-amber-900',
+      badgeBorder: 'border-amber-300',
+      ringColor: '#c98e2a',
+    };
+  }
+  switch (doc.candidacyLevel) {
+    case 'Board Certified':
+      return {
+        label: 'Board Certified',
+        shortLabel: 'Board Certified',
+        pinColor: '#102a43',
+        badgeBg: 'bg-navy-900',
+        badgeText: 'text-white',
+        badgeBorder: 'border-navy-800',
+        ringColor: '#102a43',
+      };
+    case 'Board Cert Candidacy':
+      return {
+        label: 'Board Cert Candidacy',
+        shortLabel: 'Board Candidate',
+        pinColor: '#7c3aed',
+        badgeBg: 'bg-violet-50',
+        badgeText: 'text-violet-800',
+        badgeBorder: 'border-violet-200',
+        ringColor: '#7c3aed',
+      };
+    case 'Level 3 Candidacy':
+      return {
+        label: 'Level 3 Candidacy',
+        shortLabel: 'Level 3',
+        pinColor: '#ea580c',
+        badgeBg: 'bg-orange-50',
+        badgeText: 'text-orange-800',
+        badgeBorder: 'border-orange-200',
+        ringColor: '#ea580c',
+      };
+    case 'Level 2 Candidacy':
+      return {
+        label: 'Level 2 Candidacy',
+        shortLabel: 'Level 2',
+        pinColor: '#0284c7',
+        badgeBg: 'bg-sky-50',
+        badgeText: 'text-sky-800',
+        badgeBorder: 'border-sky-200',
+        ringColor: '#0284c7',
+      };
+    case 'Level 1 Candidacy':
+      return {
+        label: 'Level 1 Candidacy',
+        shortLabel: 'Level 1',
+        pinColor: '#059669',
+        badgeBg: 'bg-emerald-50',
+        badgeText: 'text-emerald-800',
+        badgeBorder: 'border-emerald-200',
+        ringColor: '#059669',
+      };
+    default:
+      return {
+        label: 'Working on Level 1',
+        shortLabel: 'Working on L1',
+        pinColor: '#475569',
+        badgeBg: 'bg-slate-100',
+        badgeText: 'text-slate-700',
+        badgeBorder: 'border-slate-200',
+        ringColor: '#475569',
+      };
+  }
+}
+
+export function formatSocialUrl(platform: SocialPlatformKey, rawValue: string): string {
+  const val = rawValue.trim();
+  if (!val) return '';
+  if (/^https?:\/\//i.test(val)) return val;
+  const clean = val.replace(/^@/, '');
+  const meta = SOCIAL_PLATFORMS.find((p) => p.key === platform);
+  if (!meta) return val;
+  if (val.includes('.com') || val.includes('.net')) {
+    return `https://${val}`;
+  }
+  return `${meta.baseUrl}${clean}`;
+}
+
+export function formatWebsiteUrl(raw: string): string {
+  const val = raw.trim();
+  if (!val) return '';
+  if (/^https?:\/\//i.test(val)) return val;
+  return `https://${val}`;
+}
+
+export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
+  const headers = [
+    'Name',
+    'Role',
+    'Candidacy Level',
+    'Years Practicing',
+    'Personal Email',
+    'Cell Phone',
+    'Clinic Name',
+    'Clinic Address',
+    'City',
+    'State/Region',
+    'Country',
+    'Business Phone',
+    'Website',
+    'Doctor Official Photo URL',
+    'Office Photo URL',
+    'Facebook',
+    'Instagram',
+    'X',
+    'Threads',
+    'TikTok',
+    'YouTube',
+    'Preferred Drinks',
+    'Dietary Restrictions',
+    'Thursday Dinner RSVP',
+    'Thursday Additional Guests (Extra Charge)',
+    'Friday Dinner RSVP',
+    'Friday Additional Guests (Extra Charge)',
+    'Dinner Guest Notes',
+    'Extra GS T-Shirt Size',
+    'Extra GS T-Shirt Qty',
+    'Has GSC Coordinator',
+    'Buy Extra Coordinator',
+    'Extra Coordinator Qty',
+    'Dr. Russamano Service (Feb 2/3)',
+    'Dr. Russamano Notes',
+    'Want Vertex Square',
+    'Vertex Square Qty',
+    "Want Stan's Hip Calipers",
+    "Stan's Hip Calipers Qty",
+    'Completion %',
+    'Missing Fields',
+  ];
+
+  const escapeCsv = (val: string | number | undefined) => {
+    const str = String(val ?? '');
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const socialVal = (doc: DoctorProfile, key: SocialPlatformKey) => {
+    const entry = doc.socialMedia[key];
+    if (entry.optOut) return 'N/A (Opted Out)';
+    return entry.value || '';
+  };
+
+  const rows = doctors.map((d) => {
+    const rep = getCompletionReport(d);
+    const ep = d.eventPreferences;
+    return [
+      `Dr. ${d.firstName} ${d.lastName}`,
+      d.credential,
+      d.candidacyLevel,
+      d.yearsPracticing,
+      d.email,
+      d.cellPhone,
+      d.clinicName,
+      d.clinicAddress,
+      d.city,
+      d.stateRegion,
+      d.country,
+      d.businessPhone,
+      d.website,
+      d.doctorPhotoUrl,
+      d.officePhotoUrl,
+      socialVal(d, 'facebook'),
+      socialVal(d, 'instagram'),
+      socialVal(d, 'x'),
+      socialVal(d, 'threads'),
+      socialVal(d, 'tiktok'),
+      socialVal(d, 'youtube'),
+      ep.preferredDrinks,
+      ep.dietaryRestrictions,
+      ep.thursdayDinnerRsvp,
+      ep.thursdayAdditionalGuests,
+      ep.fridayDinnerRsvp,
+      ep.fridayAdditionalGuests,
+      ep.dinnerGuestNotes,
+      ep.extraTShirtSize,
+      ep.extraTShirtQty,
+      ep.hasGscCoordinator,
+      ep.buyExtraCoordinator,
+      ep.extraCoordinatorQty,
+      ep.russamanoService,
+      ep.russamanoNotes,
+      ep.wantVertexSquare,
+      ep.vertexSquareQty,
+      ep.wantStansHipCalipers,
+      ep.stansHipCalipersQty,
+      `${rep.percentage}%`,
+      rep.missingFields.join('; '),
+    ]
+      .map(escapeCsv)
+      .join(',');
+  });
+
+  return [headers.map(escapeCsv).join(','), ...rows].join('\n');
+}

@@ -1,0 +1,576 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Award,
+  BarChart3,
+  Calendar,
+  Edit3,
+  Globe2,
+  MapPin,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import { BASE_DOCTORS } from './data/doctors';
+import { CandidacyLevel, DoctorOverride, DoctorProfile, OverridesRecord } from './types';
+import {
+  CANDIDACY_LEVELS,
+  getCompletionReport,
+  mergeDoctorWithOverride,
+  sortDoctors,
+} from './utils/doctorHelpers';
+import { loadOverrides, replaceAllOverrides, saveDoctorOverride } from './utils/storage';
+import { ParticipantMap } from './components/ParticipantMap';
+import { DoctorCard } from './components/DoctorCard';
+import { DoctorDetailModal } from './components/DoctorDetailModal';
+import { DoctorEditorView } from './components/DoctorEditorView';
+import { AdminDashboard } from './components/AdminDashboard';
+import { CertificationGantt } from './components/CertificationGantt';
+import { EventLandingPage } from './components/EventLandingPage';
+
+type ActiveRoute =
+  | { view: 'home' }
+  | { view: 'directory' }
+  | { view: 'progress' }
+  | { view: 'edit'; doctorId: string }
+  | { view: 'admin' };
+
+function parseHash(): ActiveRoute {
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  if (hash.startsWith('admin')) {
+    return { view: 'admin' };
+  }
+  if (hash.startsWith('directory')) {
+    return { view: 'directory' };
+  }
+  if (hash.startsWith('progress')) {
+    return { view: 'progress' };
+  }
+  if (hash.startsWith('edit/')) {
+    const id = hash.slice('edit/'.length).split('?')[0];
+    if (id && BASE_DOCTORS.some((d) => d.id === id)) {
+      return { view: 'edit', doctorId: id };
+    }
+    return { view: 'edit', doctorId: BASE_DOCTORS[0].id };
+  }
+  if (hash === 'edit') {
+    return { view: 'edit', doctorId: BASE_DOCTORS[0].id };
+  }
+  return { view: 'home' };
+}
+
+export default function App() {
+  const [route, setRoute] = useState<ActiveRoute>(() => parseHash());
+  const [overrides, setOverrides] = useState<OverridesRecord>({});
+  const [search, setSearch] = useState('');
+  const [tierFilter, setTierFilter] = useState<'all' | 'instructors' | CandidacyLevel>('all');
+  const [selectedDoctor, setSelectedDoctor] = useState<DoctorProfile | null>(null);
+  const [focusedMapDoctorId, setFocusedMapDoctorId] = useState<string | null>(null);
+  const mapSectionRef = useRef<HTMLDivElement | null>(null);
+
+  // Load persisted overrides on mount
+  useEffect(() => {
+    loadOverrides().then(setOverrides);
+  }, []);
+
+  // Sync browser hash navigation
+  useEffect(() => {
+    const onHashChange = () => setRoute(parseHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigate = useCallback((next: ActiveRoute) => {
+    if (next.view === 'home') {
+      window.location.hash = '/';
+    } else if (next.view === 'directory') {
+      window.location.hash = '/directory';
+    } else if (next.view === 'progress') {
+      window.location.hash = '/progress';
+    } else if (next.view === 'admin') {
+      window.location.hash = '/admin';
+    } else {
+      window.location.hash = `/edit/${next.doctorId}`;
+    }
+    setRoute(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Merge base dataset with live doctor edits, always sorted Instructors first -> Higher level next
+  const doctors = useMemo(() => {
+    const merged = BASE_DOCTORS.map((doc) => mergeDoctorWithOverride(doc, overrides[doc.id]));
+    return sortDoctors(merged);
+  }, [overrides]);
+
+  const handleSaveDoctor = useCallback(
+    async (id: string, patch: DoctorOverride) => {
+      const next = await saveDoctorOverride(id, patch, overrides);
+      setOverrides(next);
+    },
+    [overrides]
+  );
+
+  const handleImportOverrides = useCallback(async (next: OverridesRecord) => {
+    const saved = await replaceAllOverrides(next);
+    setOverrides(saved);
+  }, []);
+
+  const handleEditDoctor = useCallback(
+    (doc: DoctorProfile) => {
+      navigate({ view: 'edit', doctorId: doc.id });
+    },
+    [navigate]
+  );
+
+  const handleLocateOnMap = useCallback(
+    (doc: DoctorProfile) => {
+      if (route.view !== 'directory') {
+        navigate({ view: 'directory' });
+      }
+      setFocusedMapDoctorId(null);
+      setTimeout(() => {
+        setFocusedMapDoctorId(doc.id);
+        mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    },
+    [route.view, navigate]
+  );
+
+  const filteredDoctors = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return doctors.filter((doc) => {
+      if (tierFilter === 'instructors' && !doc.isInstructor) return false;
+      if (
+        tierFilter !== 'all' &&
+        tierFilter !== 'instructors' &&
+        (doc.isInstructor || doc.candidacyLevel !== tierFilter)
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        `${doc.firstName} ${doc.lastName}`.toLowerCase().includes(q) ||
+        doc.clinicName.toLowerCase().includes(q) ||
+        doc.city.toLowerCase().includes(q) ||
+        doc.stateRegion.toLowerCase().includes(q) ||
+        doc.country.toLowerCase().includes(q) ||
+        doc.candidacyLevel.toLowerCase().includes(q)
+      );
+    });
+  }, [doctors, search, tierFilter]);
+
+  // Group filtered doctors cleanly: Instructors first, then each candidacy level in descending order
+  const groupedSections = useMemo(() => {
+    const groups: {
+      id: string;
+      title: string;
+      subtitle: string;
+      isInstructorGroup?: boolean;
+      items: DoctorProfile[];
+    }[] = [];
+
+    const instructors = filteredDoctors.filter((d) => d.isInstructor);
+    if (instructors.length > 0) {
+      groups.push({
+        id: 'instructors',
+        title: 'GS Director & Instructors',
+        subtitle: 'Board Certified NUCCA Faculty leading GSC 2027',
+        isInstructorGroup: true,
+        items: instructors,
+      });
+    }
+
+    const levelSubtitles: Record<CandidacyLevel, string> = {
+      'Board Certified': 'Board Certified NUCCA Participating Doctors',
+      'Board Cert Candidacy': 'Level 3 Certified — Working on NUCCA Board Certification',
+      'Level 3 Candidacy': 'Level 2 Certified — Working on Level 3 Certification',
+      'Level 2 Candidacy': 'Level 1 Certified — Working on Level 2 Certification',
+      'Level 1 Candidacy': 'Working on Level 1 NUCCA Certification',
+      'Working on Level 1': 'Doctors Completing Level 1 Certification',
+    };
+
+    CANDIDACY_LEVELS.forEach((lvl) => {
+      const items = filteredDoctors.filter((d) => !d.isInstructor && d.candidacyLevel === lvl);
+      if (items.length > 0) {
+        groups.push({
+          id: lvl,
+          title: lvl === 'Board Certified' ? 'Board Certified Doctors' : lvl,
+          subtitle: levelSubtitles[lvl],
+          items,
+        });
+      }
+    });
+
+    return groups;
+  }, [filteredDoctors]);
+
+  const summaryStats = useMemo(() => {
+    const countries = new Set(doctors.map((d) => d.country).filter(Boolean)).size;
+    const instructors = doctors.filter((d) => d.isInstructor).length;
+    const avgCompletion = Math.round(
+      doctors.reduce((acc, d) => acc + getCompletionReport(d).percentage, 0) /
+        Math.max(1, doctors.length)
+    );
+    return { countries, instructors, avgCompletion };
+  }, [doctors]);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white text-navy-900">
+      {/* Top Navigation Bar */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 text-navy-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <button
+            onClick={() => navigate({ view: 'home' })}
+            className="flex items-center gap-3 text-left group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-white font-display font-bold text-lg flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+              GS
+            </div>
+            <div>
+              <div className="text-sm sm:text-base font-extrabold tracking-tight leading-none text-navy-950">
+                GSC 2027 <span className="text-gold-600 font-semibold">The Gregory Standard</span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5 hidden sm:block">
+                Feb 3–6, 2027 · Carefree, Arizona
+              </div>
+            </div>
+          </button>
+
+          <nav className="flex items-center gap-1 sm:gap-1.5">
+            <button
+              onClick={() => navigate({ view: 'home' })}
+              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                route.view === 'home'
+                  ? 'bg-navy-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Event</span>
+            </button>
+            <button
+              onClick={() => navigate({ view: 'directory' })}
+              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                route.view === 'directory'
+                  ? 'bg-navy-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Member Directory</span>
+              <span className="sm:hidden">Members</span>
+            </button>
+            <button
+              onClick={() => navigate({ view: 'progress' })}
+              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                route.view === 'progress'
+                  ? 'bg-navy-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Certification Chart</span>
+              <span className="md:hidden">Chart</span>
+            </button>
+            <button
+              onClick={() =>
+                navigate({
+                  view: 'edit',
+                  doctorId: route.view === 'edit' ? route.doctorId : doctors[0].id,
+                })
+              }
+              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                route.view === 'edit'
+                  ? 'bg-gold-500 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+              }`}
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">My Profile</span>
+              <span className="lg:hidden">Edit</span>
+            </button>
+            <button
+              onClick={() => navigate({ view: 'admin' })}
+              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                route.view === 'admin'
+                  ? 'bg-gold-500 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Admin</span>
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      {/* Main Page Content */}
+      <main className="flex-1 bg-white">
+        {route.view === 'home' && (
+          <EventLandingPage
+            doctors={doctors}
+            onGoDirectory={() => navigate({ view: 'directory' })}
+            onGoProgress={() => navigate({ view: 'progress' })}
+            onGoEdit={(id) => navigate({ view: 'edit', doctorId: id ?? doctors[0].id })}
+          />
+        )}
+
+        {route.view === 'directory' && (
+          <>
+            {/* Member Directory Header */}
+            <section className="relative bg-white text-navy-950 overflow-hidden border-b border-slate-200/80">
+              <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 relative z-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="lg:col-span-7 space-y-3">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-50 border border-gold-200 text-gold-700 text-xs font-semibold">
+                      <Sparkles className="w-3.5 h-3.5 text-gold-600" />
+                      GSC 2027 · Membership Directory &amp; Global Map
+                    </div>
+                    <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-navy-950">
+                      Registered Faculty &amp;{' '}
+                      <span className="text-gold-600 italic">Participating Doctors</span>
+                    </h1>
+                    <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
+                      All {doctors.length} GSC 2027 instructors and doctors ordered by faculty role
+                      and latest NUCCA certification level (Dec 2026). Click{' '}
+                      <strong>Edit Info</strong> on your card to complete missing details, photos,
+                      social tagging, dinner RSVP, Dr. Russamano service, and equipment orders.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <button
+                        onClick={() => navigate({ view: 'edit', doctorId: doctors[0].id })}
+                        className="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm transition-colors"
+                      >
+                        <Edit3 className="w-3.5 h-3.5 text-gold-300" />
+                        Fill Out My Missing Info
+                      </button>
+                      <button
+                        onClick={() => navigate({ view: 'progress' })}
+                        className="px-4 py-2.5 rounded-xl bg-gold-50 hover:bg-gold-100 text-gold-800 font-bold text-xs inline-flex items-center gap-2 border border-gold-300 transition-colors"
+                      >
+                        <BarChart3 className="w-3.5 h-3.5 text-gold-600" />
+                        Certification Gantt Chart
+                      </button>
+                      <button
+                        onClick={() =>
+                          mapSectionRef.current?.scrollIntoView({ behavior: 'smooth' })
+                        }
+                        className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-navy-900 font-semibold text-xs inline-flex items-center gap-2 border border-slate-200 transition-colors"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-gold-600" />
+                        Jump to Map
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Directory KPI Panel */}
+                  <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3">
+                    <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-sm">
+                      <Users className="w-4 h-4 text-gold-600 mb-1.5" />
+                      <div className="text-2xl font-extrabold text-navy-950">{doctors.length}</div>
+                      <div className="text-[11px] text-slate-500 font-medium">
+                        Participating Doctors
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-sm">
+                      <Award className="w-4 h-4 text-gold-600 mb-1.5" />
+                      <div className="text-2xl font-extrabold text-navy-950">
+                        {summaryStats.instructors}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-medium">
+                        GS Faculty &amp; Director
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-sm">
+                      <Globe2 className="w-4 h-4 text-gold-600 mb-1.5" />
+                      <div className="text-2xl font-extrabold text-navy-950">
+                        {summaryStats.countries}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-medium">
+                        Countries Represented
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-sm">
+                      <Sparkles className="w-4 h-4 text-emerald-600 mb-1.5" />
+                      <div className="text-2xl font-extrabold text-navy-950">
+                        {summaryStats.avgCompletion}%
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-medium">
+                        Avg. Info Completed
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+              {/* Interactive Global Participation Map */}
+              <div ref={mapSectionRef}>
+                <ParticipantMap
+                  doctors={filteredDoctors}
+                  focusedDoctorId={focusedMapDoctorId}
+                  onSelectDoctor={setSelectedDoctor}
+                  onEditDoctor={handleEditDoctor}
+                />
+              </div>
+
+              {/* Filter & Search Bar */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search by doctor name, clinic, city, state, or country..."
+                      className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+                    />
+                  </div>
+                  <div className="text-xs text-slate-500 font-medium">
+                    Showing <strong className="text-navy-900">{filteredDoctors.length}</strong> of{' '}
+                    {doctors.length} doctors · Ordered Instructors first, then highest level
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {(
+                    [
+                      { id: 'all', label: 'All Doctors (32)' },
+                      { id: 'instructors', label: '★ Instructors & Director (4)' },
+                      { id: 'Board Certified', label: 'Board Certified' },
+                      { id: 'Board Cert Candidacy', label: 'Board Cert Candidacy' },
+                      { id: 'Level 3 Candidacy', label: 'Level 3 Candidacy' },
+                      { id: 'Level 2 Candidacy', label: 'Level 2 Candidacy' },
+                      { id: 'Level 1 Candidacy', label: 'Level 1 Candidacy' },
+                    ] as const
+                  ).map((pill) => (
+                    <button
+                      key={pill.id}
+                      onClick={() => setTierFilter(pill.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                        tierFilter === pill.id
+                          ? 'bg-navy-900 text-white shadow-sm'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-navy-900'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tiered Doctor Directory Sections */}
+              {groupedSections.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                  <p className="text-base font-bold text-navy-900">No doctors match your search</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Try clearing your search query or switching the level filter.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setSearch('');
+                      setTierFilter('all');
+                    }}
+                    className="mt-4 px-4 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold"
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-10">
+                  {groupedSections.map((group) => (
+                    <section key={group.id} className="space-y-4">
+                      <div className="flex flex-wrap items-end justify-between gap-2 pb-2 border-b border-slate-200">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            {group.isInstructorGroup && (
+                              <span className="w-2.5 h-2.5 rounded-full bg-gold-500" />
+                            )}
+                            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
+                              {group.title}
+                            </h2>
+                            <span className="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800 text-xs font-bold">
+                              {group.items.length}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">{group.subtitle}</p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {group.items.map((doc) => (
+                          <DoctorCard
+                            key={doc.id}
+                            doctor={doc}
+                            onViewProfile={setSelectedDoctor}
+                            onEditDoctor={handleEditDoctor}
+                            onLocateOnMap={handleLocateOnMap}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {route.view === 'progress' && (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <CertificationGantt
+              doctors={doctors}
+              onEditDoctor={handleEditDoctor}
+              onSaveSteps={handleSaveDoctor}
+            />
+          </div>
+        )}
+
+        {route.view === 'edit' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <DoctorEditorView
+              doctors={doctors}
+              selectedDoctorId={route.doctorId}
+              onSelectDoctorId={(id) => navigate({ view: 'edit', doctorId: id })}
+              onSave={handleSaveDoctor}
+              onBackToDirectory={() => navigate({ view: 'directory' })}
+            />
+          </div>
+        )}
+
+        {route.view === 'admin' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <AdminDashboard
+              doctors={doctors}
+              overrides={overrides}
+              onEditDoctor={handleEditDoctor}
+              onImportOverrides={handleImportOverrides}
+            />
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-slate-200/80 py-6 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <div>
+            <strong className="text-navy-900">GSC 2027 Doctor Portal</strong> · The GS Course
+          </div>
+          <div>
+            USA · Canada · Japan · Australia · Philippines
+          </div>
+        </div>
+      </footer>
+
+      {/* Profile Detail Modal */}
+      <DoctorDetailModal
+        doctor={selectedDoctor}
+        onClose={() => setSelectedDoctor(null)}
+        onEdit={handleEditDoctor}
+        onLocateOnMap={handleLocateOnMap}
+      />
+    </div>
+  );
+}

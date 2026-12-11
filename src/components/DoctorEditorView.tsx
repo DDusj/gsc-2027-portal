@@ -1,0 +1,1393 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Award,
+  Building2,
+  CalendarClock,
+  Camera,
+  Check,
+  CheckCircle2,
+  Coffee,
+  Copy,
+  Image as ImageIcon,
+  Save,
+  Share2,
+  Shirt,
+  Upload,
+  User,
+  Users,
+  Utensils,
+  UtensilsCrossed,
+  Wrench,
+} from 'lucide-react';
+import {
+  CandidacyLevel,
+  DoctorOverride,
+  DoctorProfile,
+  RussamanoReservation,
+  SocialPlatformKey,
+  TShirtSize,
+  YesNoPending,
+} from '../types';
+import {
+  CANDIDACY_LEVELS,
+  SOCIAL_PLATFORMS,
+  getCompletionReport,
+  getTierMeta,
+} from '../utils/doctorHelpers';
+import {
+  ALL_CERT_STEPS,
+  CERT_PHASES,
+  getDefaultCompletedSteps,
+  getDoctorCompletedSteps,
+} from '../data/certificationSteps';
+import { SocialIcon } from './SocialIcons';
+
+interface DoctorEditorViewProps {
+  doctors: DoctorProfile[];
+  selectedDoctorId: string;
+  onSelectDoctorId: (id: string) => void;
+  onSave: (id: string, patch: DoctorOverride) => Promise<void>;
+  onBackToDirectory: () => void;
+}
+
+const DRINK_PRESETS = [
+  'Still Water',
+  'Sparkling Water',
+  'Black Coffee',
+  'Coffee w/ Cream',
+  'Green Tea',
+  'Herbal Tea',
+  'Electrolytes',
+  'Kombucha',
+];
+
+const DIETARY_PRESETS = [
+  'None',
+  'Gluten-Free',
+  'Dairy-Free',
+  'Vegetarian',
+  'Vegan',
+  'Pescatarian',
+  'Nut Allergy',
+  'Shellfish Allergy',
+  'Low Carb / Keto',
+];
+
+const TSHIRT_SIZES: { value: TShirtSize; label: string }[] = [
+  { value: 'None', label: 'No Extra Needed' },
+  { value: 'XS', label: 'XS' },
+  { value: 'S', label: 'S' },
+  { value: 'M', label: 'M' },
+  { value: 'L', label: 'L' },
+  { value: 'XL', label: 'XL' },
+  { value: '2XL', label: '2XL' },
+  { value: '3XL', label: '3XL' },
+];
+
+const RUSSAMANO_OPTIONS: {
+  value: RussamanoReservation;
+  title: string;
+  desc: string;
+}[] = [
+  {
+    value: 'Not Needed',
+    title: 'Not Needed',
+    desc: 'I do not need to reserve a session',
+  },
+  {
+    value: 'Feb 2nd',
+    title: 'Reserve Feb 2nd',
+    desc: 'Professional service on Tuesday, Feb 2',
+  },
+  {
+    value: 'Feb 3rd',
+    title: 'Reserve Feb 3rd',
+    desc: 'Professional service on Wednesday, Feb 3',
+  },
+  {
+    value: 'Both Feb 2nd & 3rd',
+    title: 'Both Feb 2nd & 3rd',
+    desc: 'Request reservation for both days',
+  },
+];
+
+export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
+  doctors,
+  selectedDoctorId,
+  onSelectDoctorId,
+  onSave,
+  onBackToDirectory,
+}) => {
+  const doctor = doctors.find((d) => d.id === selectedDoctorId) ?? doctors[0];
+  const [form, setForm] = useState<DoctorProfile>(doctor);
+  const [saving, setSaving] = useState(false);
+  const [savedBanner, setSavedBanner] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [portraitError, setPortraitError] = useState(false);
+
+  useEffect(() => {
+    setForm(doctor);
+    setImgError(false);
+    setPortraitError(false);
+    setSavedBanner(false);
+  }, [doctor.id]);
+
+  const completion = getCompletionReport(form);
+  const tier = getTierMeta(form);
+  const directLink = `${window.location.origin}${window.location.pathname}#/edit/${doctor.id}`;
+
+  const updateField = <K extends keyof DoctorProfile>(key: K, value: DoctorProfile[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setSavedBanner(false);
+  };
+
+  const updateSocial = (
+    platform: SocialPlatformKey,
+    patch: Partial<{ value: string; optOut: boolean }>
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      socialMedia: {
+        ...prev.socialMedia,
+        [platform]: {
+          ...prev.socialMedia[platform],
+          ...patch,
+        },
+      },
+    }));
+    setSavedBanner(false);
+  };
+
+  const updatePref = <K extends keyof DoctorProfile['eventPreferences']>(
+    key: K,
+    value: DoctorProfile['eventPreferences'][K]
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      eventPreferences: {
+        ...prev.eventPreferences,
+        [key]: value,
+      },
+    }));
+    setSavedBanner(false);
+  };
+
+  const toggleChip = (field: 'preferredDrinks' | 'dietaryRestrictions', chip: string) => {
+    const current = form.eventPreferences[field].trim();
+    if (chip === 'None') {
+      updatePref(field, 'None');
+      return;
+    }
+    const items = current
+      ? current
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => s && s !== 'None')
+      : [];
+    const exists = items.some((i) => i.toLowerCase() === chip.toLowerCase());
+    const next = exists
+      ? items.filter((i) => i.toLowerCase() !== chip.toLowerCase())
+      : [...items, chip];
+    updatePref(field, next.join(', '));
+  };
+
+  const handlePhotoUpload = (
+    field: 'doctorPhotoUrl' | 'officePhotoUrl',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        if (field === 'doctorPhotoUrl') setPortraitError(false);
+        else setImgError(false);
+        updateField(field, reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const toggleCertStep = (stepId: string) => {
+    const current = new Set(getDoctorCompletedSteps(form));
+    if (current.has(stepId)) current.delete(stepId);
+    else current.add(stepId);
+    const ordered = ALL_CERT_STEPS.map((s) => s.id).filter((id) => current.has(id));
+    updateField('completedCertSteps', ordered);
+  };
+
+  const handleResetCertToLevel = (lvl: CandidacyLevel) => {
+    updateField('completedCertSteps', getDefaultCompletedSteps(lvl));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const patch: DoctorOverride = {
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        cellPhone: form.cellPhone.trim(),
+        candidacyLevel: form.candidacyLevel,
+        yearsPracticing: form.yearsPracticing.trim(),
+        clinicName: form.clinicName.trim(),
+        clinicAddress: form.clinicAddress.trim(),
+        city: form.city.trim(),
+        stateRegion: form.stateRegion.trim(),
+        postalCode: form.postalCode.trim(),
+        country: form.country.trim(),
+        businessPhone: form.businessPhone.trim(),
+        website: form.website.trim(),
+        doctorPhotoUrl: form.doctorPhotoUrl.trim(),
+        officePhotoUrl: form.officePhotoUrl.trim(),
+        lat: Number(form.lat) || doctor.lat,
+        lng: Number(form.lng) || doctor.lng,
+        socialMedia: form.socialMedia,
+        eventPreferences: form.eventPreferences,
+        ...(form.completedCertSteps ? { completedCertSteps: form.completedCertSteps } : {}),
+      };
+      await onSave(doctor.id, patch);
+      setSavedBanner(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCopyDirectLink = async () => {
+    try {
+      await navigator.clipboard.writeText(directLink);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-20">
+      {/* Top Navigation & Doctor Switcher Bar */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onBackToDirectory}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-navy-900"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Doctor Directory
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyDirectLink}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-semibold transition-colors"
+          >
+            {copiedLink ? (
+              <Check className="w-3.5 h-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" />
+            )}
+            {copiedLink ? 'Direct Link Copied!' : 'Copy Personal Edit Link'}
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gold-600">
+              Individual Doctor Self-Service Portal
+            </span>
+            <h1 className="text-2xl font-bold text-navy-900 mt-0.5">
+              Dr. {form.firstName} {form.lastName}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">{tier.label}</p>
+          </div>
+
+          <div className="sm:w-72">
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              Switch Doctor Profile
+            </label>
+            <select
+              value={doctor.id}
+              onChange={(e) => onSelectDoctorId(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:bg-white"
+            >
+              {doctors.map((d) => {
+                const rep = getCompletionReport(d);
+                return (
+                  <option key={d.id} value={d.id}>
+                    {d.isInstructor ? '★ ' : ''}Dr. {d.firstName} {d.lastName} ({rep.percentage}%)
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        </div>
+
+        {/* Completion Progress Bar */}
+        <div className="pt-2">
+          <div className="flex items-center justify-between text-xs mb-1.5">
+            <span className="font-semibold text-navy-800">
+              Profile Completion: {completion.completedCount} of {completion.totalCount} items
+            </span>
+            <span
+              className={`font-bold ${
+                completion.isComplete ? 'text-emerald-600' : 'text-amber-700'
+              }`}
+            >
+              {completion.percentage}%
+            </span>
+          </div>
+          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                completion.isComplete ? 'bg-emerald-500' : 'bg-gold-500'
+              }`}
+              style={{ width: `${completion.percentage}%` }}
+            />
+          </div>
+          {!completion.isComplete && (
+            <p className="text-[11.5px] text-amber-800 mt-2">
+              <strong>Remaining items:</strong> {completion.missingFields.join(' · ')}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {savedBanner && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center justify-between gap-3 text-emerald-900 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <div>
+              <p className="text-sm font-bold">Profile Updated Successfully</p>
+              <p className="text-xs text-emerald-700">
+                Your changes are live on the GSC 2027 Directory, Map, and Admin Dashboard.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onBackToDirectory}
+            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+          >
+            View Directory
+          </button>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* SECTION 1: PERSONAL INFO & CANDIDACY LEVEL */}
+        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-5">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+            <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
+              <User className="w-4.5 h-4.5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-navy-900">
+                1. Personal Info &amp; Current Candidacy Level
+              </h2>
+              <p className="text-xs text-slate-500">
+                Verify your contact details and current NUCCA certification level
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">First Name</label>
+              <input
+                type="text"
+                value={form.firstName}
+                onChange={(e) => updateField('firstName', e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">Last Name</label>
+              <input
+                type="text"
+                value={form.lastName}
+                onChange={(e) => updateField('lastName', e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Personal / Primary Email
+              </label>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => updateField('email', e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">Cell Phone</label>
+              <input
+                type="text"
+                value={form.cellPhone}
+                onChange={(e) => updateField('cellPhone', e.target.value)}
+                placeholder="e.g. (555) 123-4567"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Current NUCCA Candidacy Level
+              </label>
+              <select
+                value={form.candidacyLevel}
+                onChange={(e) => updateField('candidacyLevel', e.target.value as CandidacyLevel)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-navy-900 bg-white focus:outline-none focus:ring-2 focus:ring-navy-500"
+              >
+                {CANDIDACY_LEVELS.map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {lvl}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Years Practicing
+              </label>
+              <input
+                type="text"
+                value={form.yearsPracticing}
+                onChange={(e) => updateField('yearsPracticing', e.target.value)}
+                placeholder="e.g. 15"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+          </div>
+
+          {/* NUCCA Certification Steps Progress Checklist (Syncs with Gantt Chart) */}
+          <div className="pt-4 border-t border-slate-100 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-gold-600" />
+                <span className="text-xs font-bold text-navy-900">
+                  NUCCA Certification Steps Completed (Updates Certification Gantt Chart)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleResetCertToLevel(form.candidacyLevel)}
+                className="text-[11px] font-semibold text-navy-700 hover:underline"
+              >
+                Auto-fill for {form.candidacyLevel}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {CERT_PHASES.map((phase) => {
+                const doneSet = getDoctorCompletedSteps(form);
+                return (
+                  <div
+                    key={phase.id}
+                    className={`rounded-xl border p-3 space-y-2 ${phase.softBg} ${phase.softBorder}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[11px] font-extrabold ${phase.textColor}`}>
+                        {phase.title}
+                      </span>
+                      <span className="text-[10px] font-semibold text-slate-500">
+                        {phase.steps.filter((s) => doneSet.has(s.id)).length}/{phase.steps.length}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {phase.steps.map((step) => {
+                        const checked = doneSet.has(step.id);
+                        return (
+                          <label
+                            key={step.id}
+                            className="flex items-start gap-2 text-[11px] text-navy-900 cursor-pointer select-none"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleCertStep(step.id)}
+                              className="mt-0.5 rounded border-slate-300 text-navy-900 focus:ring-navy-500"
+                            />
+                            <span className={checked ? 'font-semibold' : 'text-slate-600'}>
+                              {step.label}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 2: BUSINESS INFO & OFFICE PHOTO */}
+        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-5">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+            <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
+              <Building2 className="w-4.5 h-4.5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-navy-900">
+                2. Business / Clinic Info &amp; Office Photo
+              </h2>
+              <p className="text-xs text-slate-500">
+                Verify your clinic details and office photo shown on the directory &amp; map
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Clinic / Practice Name
+              </label>
+              <input
+                type="text"
+                value={form.clinicName}
+                onChange={(e) => updateField('clinicName', e.target.value)}
+                placeholder="e.g. HealthSmart Upper Cervical Care"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Street Address
+              </label>
+              <input
+                type="text"
+                value={form.clinicAddress}
+                onChange={(e) => updateField('clinicAddress', e.target.value)}
+                placeholder="Street address & suite"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">City</label>
+              <input
+                type="text"
+                value={form.city}
+                onChange={(e) => updateField('city', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                State / Province
+              </label>
+              <input
+                type="text"
+                value={form.stateRegion}
+                onChange={(e) => updateField('stateRegion', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">Postal Code</label>
+              <input
+                type="text"
+                value={form.postalCode}
+                onChange={(e) => updateField('postalCode', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">Country</label>
+              <input
+                type="text"
+                value={form.country}
+                onChange={(e) => updateField('country', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Business / Office Phone
+              </label>
+              <input
+                type="text"
+                value={form.businessPhone}
+                onChange={(e) => updateField('businessPhone', e.target.value)}
+                placeholder="Office phone number"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Clinic Website URL
+              </label>
+              <input
+                type="text"
+                value={form.website}
+                onChange={(e) => updateField('website', e.target.value)}
+                placeholder="https://yourclinic.com"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+              />
+            </div>
+          </div>
+
+          {/* Doctor Official Portrait Photo (Displayed Over State/Country Map) */}
+          <div className="pt-3 border-t border-slate-100">
+            <label className="block text-xs font-semibold text-navy-800 mb-2 flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-gold-600" />
+              Doctor Official Portrait Photo (Displayed Over State / Country Map)
+            </label>
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+              <div className="md:col-span-2 h-36 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
+                {form.doctorPhotoUrl && !portraitError ? (
+                  <img
+                    src={form.doctorPhotoUrl}
+                    alt="Doctor portrait preview"
+                    className="w-full h-full object-cover object-top"
+                    onError={() => setPortraitError(true)}
+                  />
+                ) : (
+                  <div className="text-center px-3 text-slate-400">
+                    <User className="w-7 h-7 mx-auto mb-1" />
+                    <p className="text-[11px]">No official portrait yet</p>
+                  </div>
+                )}
+              </div>
+              <div className="md:col-span-3 space-y-2.5">
+                <input
+                  type="text"
+                  value={
+                    form.doctorPhotoUrl.startsWith('data:')
+                      ? '(Uploaded local portrait)'
+                      : form.doctorPhotoUrl
+                  }
+                  onChange={(e) => {
+                    setPortraitError(false);
+                    updateField('doctorPhotoUrl', e.target.value);
+                  }}
+                  placeholder="Paste official doctor headshot URL (https://...)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-500"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-semibold transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    Upload Portrait Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handlePhotoUpload('doctorPhotoUrl', e)}
+                      className="hidden"
+                    />
+                  </label>
+                  {form.doctorPhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => updateField('doctorPhotoUrl', '')}
+                      className="text-xs text-slate-400 hover:text-rose-600 font-medium px-2 py-1"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Office Photo Upload / URL Box */}
+          <div className="pt-3 border-t border-slate-100">
+            <label className="block text-xs font-semibold text-navy-800 mb-2 flex items-center gap-1.5">
+              <Camera className="w-3.5 h-3.5 text-gold-600" />
+              Office / Clinic Photo
+            </label>
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+              <div className="md:col-span-2 h-36 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
+                {form.officePhotoUrl && !imgError ? (
+                  <img
+                    src={form.officePhotoUrl}
+                    alt="Clinic preview"
+                    className="w-full h-full object-cover"
+                    onError={() => setImgError(true)}
+                  />
+                ) : (
+                  <div className="text-center px-3 text-slate-400">
+                    <ImageIcon className="w-7 h-7 mx-auto mb-1" />
+                    <p className="text-[11px]">No office photo yet</p>
+                  </div>
+                )}
+              </div>
+              <div className="md:col-span-3 space-y-2.5">
+                <input
+                  type="text"
+                  value={form.officePhotoUrl.startsWith('data:') ? '(Uploaded local photo)' : form.officePhotoUrl}
+                  onChange={(e) => {
+                    setImgError(false);
+                    updateField('officePhotoUrl', e.target.value);
+                  }}
+                  placeholder="Paste office photo URL (https://...)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-500"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-semibold transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    Upload Photo from Device
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handlePhotoUpload('officePhotoUrl', e)}
+                      className="hidden"
+                    />
+                  </label>
+                  {form.officePhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => updateField('officePhotoUrl', '')}
+                      className="text-xs text-slate-400 hover:text-rose-600 font-medium px-2 py-1"
+                    >
+                      Clear Photo
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3: SOCIAL MEDIA TAGGING WITH PER-PLATFORM N/A OPT OUT */}
+        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+            <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
+              <Share2 className="w-4.5 h-4.5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-navy-900">
+                3. Social Media Accounts to Be Tagged
+              </h2>
+              <p className="text-xs text-slate-500">
+                Enter the page or handle you want tagged during GSC 2027, or select{' '}
+                <strong>N/A (Opt Out)</strong> one by one for any platform you don&apos;t use.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {SOCIAL_PLATFORMS.map((platform) => {
+              const entry = form.socialMedia[platform.key];
+              return (
+                <div
+                  key={platform.key}
+                  className={`flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded-xl border transition-colors ${
+                    entry.optOut
+                      ? 'bg-slate-50 border-slate-200/70'
+                      : 'bg-white border-slate-200 focus-within:border-navy-400'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 sm:w-44 shrink-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                        entry.optOut
+                          ? 'bg-slate-200 text-slate-400'
+                          : 'bg-navy-900 text-white'
+                      }`}
+                    >
+                      <SocialIcon platform={platform.key} className="w-4 h-4" />
+                    </div>
+                    <span
+                      className={`text-xs font-bold ${
+                        entry.optOut ? 'text-slate-400 line-through' : 'text-navy-900'
+                      }`}
+                    >
+                      {platform.label}
+                    </span>
+                  </div>
+
+                  <input
+                    type="text"
+                    disabled={entry.optOut}
+                    value={entry.optOut ? '' : entry.value}
+                    onChange={(e) =>
+                      updateSocial(platform.key, { value: e.target.value, optOut: false })
+                    }
+                    placeholder={
+                      entry.optOut
+                        ? 'Opted out — will not be tagged on this platform'
+                        : platform.placeholder
+                    }
+                    className={`flex-1 rounded-lg border px-3 py-2 text-sm focus:outline-none ${
+                      entry.optOut
+                        ? 'bg-slate-100 border-slate-200 text-slate-400 italic cursor-not-allowed'
+                        : 'bg-white border-slate-200 text-navy-900 focus:ring-2 focus:ring-navy-500'
+                    }`}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSocial(platform.key, {
+                        optOut: !entry.optOut,
+                        value: !entry.optOut ? '' : entry.value,
+                      })
+                    }
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-all shrink-0 ${
+                      entry.optOut
+                        ? 'bg-slate-700 text-white border-slate-700'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-200 hover:text-navy-900'
+                    }`}
+                  >
+                    {entry.optOut ? '✓ N/A (Opted Out)' : 'N/A — Opt Out'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* SECTION 4: GSC 2027 HOSPITALITY, DR. RUSSAMANO SERVICE & EQUIPMENT */}
+        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-6">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+            <div className="w-9 h-9 rounded-xl bg-gold-100 text-gold-700 flex items-center justify-center">
+              <Wrench className="w-4.5 h-4.5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-navy-900">
+                4. GSC 2027 Preferences, Service Reservations &amp; Equipment
+              </h2>
+              <p className="text-xs text-slate-500">
+                Help our team prepare drinks, meals, extra shirts, tools, and Dr. Russamano&apos;s schedule
+              </p>
+            </div>
+          </div>
+
+          {/* Preferred Drinks */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
+              <Coffee className="w-4 h-4 text-navy-600" />
+              Preferred Drinks
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {DRINK_PRESETS.map((drink) => {
+                const active = form.eventPreferences.preferredDrinks
+                  .toLowerCase()
+                  .includes(drink.toLowerCase());
+                return (
+                  <button
+                    key={drink}
+                    type="button"
+                    onClick={() => toggleChip('preferredDrinks', drink)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                      active
+                        ? 'bg-navy-900 text-white border-navy-900'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-navy-300'
+                    }`}
+                  >
+                    {drink}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              type="text"
+              value={form.eventPreferences.preferredDrinks}
+              onChange={(e) => updatePref('preferredDrinks', e.target.value)}
+              placeholder="Select above or type your preferred drinks (e.g. Sparkling water, Matcha, Black coffee)"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+            />
+          </div>
+
+          {/* Dietary Restrictions */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
+              <Utensils className="w-4 h-4 text-navy-600" />
+              Dietary Restrictions / Allergies
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {DIETARY_PRESETS.map((diet) => {
+                const active = form.eventPreferences.dietaryRestrictions
+                  .toLowerCase()
+                  .includes(diet.toLowerCase());
+                return (
+                  <button
+                    key={diet}
+                    type="button"
+                    onClick={() => toggleChip('dietaryRestrictions', diet)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                      active
+                        ? 'bg-navy-900 text-white border-navy-900'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-navy-300'
+                    }`}
+                  >
+                    {diet}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              type="text"
+              value={form.eventPreferences.dietaryRestrictions}
+              onChange={(e) => updatePref('dietaryRestrictions', e.target.value)}
+              placeholder="Enter any dietary restrictions or select 'None'"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+            />
+          </div>
+
+          {/* Dinner RSVP — Thursday & Friday Night (Additional Guests Extra Charge) */}
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-navy-50/80 via-slate-50 to-white border border-navy-200/80 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
+                  <UtensilsCrossed className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-navy-900">
+                    Dinner RSVP — Thursday &amp; Friday Night
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Let us know if you will attend dinner and whether you are bringing any additional guests.
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-200">
+                <Users className="w-3 h-3" />
+                Additional Guests = Extra Charge
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Thursday Night */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-navy-900">Thursday Night Dinner</span>
+                  <span className="text-[10.5px] font-semibold text-slate-400 uppercase">Night 1</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        updatePref('thursdayDinnerRsvp', val);
+                        if (val === 'No') updatePref('thursdayAdditionalGuests', 0);
+                      }}
+                      className={`py-2 rounded-lg text-xs font-bold border transition-all ${
+                        form.eventPreferences.thursdayDinnerRsvp === val
+                          ? val === 'Yes'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-navy-900 text-white border-navy-900'
+                          : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                      }`}
+                    >
+                      {val === 'Yes' ? 'Yes, Attending' : 'No, Not Attending'}
+                    </button>
+                  ))}
+                </div>
+                {form.eventPreferences.thursdayDinnerRsvp === 'Yes' && (
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-navy-800">Additional Guests</p>
+                      <p className="text-[10.5px] text-amber-700 font-medium">
+                        Extra charge per guest (0 = just you)
+                      </p>
+                    </div>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={form.eventPreferences.thursdayAdditionalGuests}
+                      onChange={(e) =>
+                        updatePref(
+                          'thursdayAdditionalGuests',
+                          Math.max(0, Number(e.target.value) || 0)
+                        )
+                      }
+                      className="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-center text-sm font-bold bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Friday Night */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-navy-900">Friday Night Dinner</span>
+                  <span className="text-[10.5px] font-semibold text-slate-400 uppercase">Night 2</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        updatePref('fridayDinnerRsvp', val);
+                        if (val === 'No') updatePref('fridayAdditionalGuests', 0);
+                      }}
+                      className={`py-2 rounded-lg text-xs font-bold border transition-all ${
+                        form.eventPreferences.fridayDinnerRsvp === val
+                          ? val === 'Yes'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-navy-900 text-white border-navy-900'
+                          : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                      }`}
+                    >
+                      {val === 'Yes' ? 'Yes, Attending' : 'No, Not Attending'}
+                    </button>
+                  ))}
+                </div>
+                {form.eventPreferences.fridayDinnerRsvp === 'Yes' && (
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-navy-800">Additional Guests</p>
+                      <p className="text-[10.5px] text-amber-700 font-medium">
+                        Extra charge per guest (0 = just you)
+                      </p>
+                    </div>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={form.eventPreferences.fridayAdditionalGuests}
+                      onChange={(e) =>
+                        updatePref(
+                          'fridayAdditionalGuests',
+                          Math.max(0, Number(e.target.value) || 0)
+                        )
+                      }
+                      className="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-center text-sm font-bold bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(form.eventPreferences.thursdayAdditionalGuests > 0 ||
+              form.eventPreferences.fridayAdditionalGuests > 0) && (
+              <div>
+                <label className="block text-xs font-semibold text-navy-800 mb-1">
+                  Additional Guest Name(s) &amp; Dietary Notes (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.eventPreferences.dinnerGuestNotes}
+                  onChange={(e) => updatePref('dinnerGuestNotes', e.target.value)}
+                  placeholder="e.g. Spouse: Jane Doe (Gluten-Free)"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Extra GS T-Shirt Size */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
+                <Shirt className="w-4 h-4 text-navy-600" />
+                Size of GS T-Shirts (if you need extra)
+              </label>
+              {form.eventPreferences.extraTShirtSize &&
+                form.eventPreferences.extraTShirtSize !== 'None' && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold text-slate-600">Extra Quantity:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={form.eventPreferences.extraTShirtQty || 1}
+                      onChange={(e) =>
+                        updatePref('extraTShirtQty', Math.max(1, Number(e.target.value) || 1))
+                      }
+                      className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center font-bold bg-white"
+                    />
+                  </div>
+                )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {TSHIRT_SIZES.map((s) => (
+                <button
+                  key={s.value}
+                  type="button"
+                  onClick={() => {
+                    updatePref('extraTShirtSize', s.value);
+                    updatePref('extraTShirtQty', s.value === 'None' ? 0 : form.eventPreferences.extraTShirtQty || 1);
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    form.eventPreferences.extraTShirtSize === s.value
+                      ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
+                      : 'bg-white text-navy-800 border-slate-200 hover:border-navy-400'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* DR. MICHAEL RUSSAMANO PROFESSIONAL SERVICE — HIGHLIGHTED RESERVATION REQUIRED */}
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-50 via-gold-50 to-white border-2 border-gold-300 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gold-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <CalendarClock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-navy-950">
+                  Professional Service from Dr. Michael Russamano (Feb 2nd or Feb 3rd)
+                </h3>
+                <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 text-[11px] font-bold">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  MUST RESERVE IN ADVANCE — Walk-ins or unreserved requests will NOT be accepted.
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {RUSSAMANO_OPTIONS.map((opt) => {
+                const selected = form.eventPreferences.russamanoService === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => updatePref('russamanoService', opt.value)}
+                    className={`p-3.5 rounded-xl text-left border-2 transition-all ${
+                      selected
+                        ? 'bg-navy-900 text-white border-navy-900 shadow-md'
+                        : 'bg-white text-navy-900 border-slate-200 hover:border-gold-400'
+                    }`}
+                  >
+                    <p className="text-xs font-bold">{opt.title}</p>
+                    <p
+                      className={`text-[11px] mt-0.5 ${
+                        selected ? 'text-slate-200' : 'text-slate-500'
+                      }`}
+                    >
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {form.eventPreferences.russamanoService &&
+              form.eventPreferences.russamanoService !== 'Not Needed' && (
+                <div>
+                  <label className="block text-xs font-semibold text-navy-800 mb-1">
+                    Preferred Time Window / Notes for Dr. Russamano (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={form.eventPreferences.russamanoNotes}
+                    onChange={(e) => updatePref('russamanoNotes', e.target.value)}
+                    placeholder="e.g. Morning preferred, or specific focus area"
+                    className="w-full rounded-xl border border-gold-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"
+                  />
+                </div>
+              )}
+          </div>
+
+          {/* EQUIPMENT & TOOLS GRID: GSC Coordinator, Vertex Square, Stan's Hip Calipers */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* GSC Coordinator */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+              <h3 className="text-xs font-bold text-navy-900">GSC Coordinator</h3>
+              <div>
+                <p className="text-[11px] text-slate-600 mb-1.5">
+                  Do you already have a GSC Coordinator?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => updatePref('hasGscCoordinator', val)}
+                      className={`py-2 rounded-lg text-xs font-bold border ${
+                        form.eventPreferences.hasGscCoordinator === val
+                          ? 'bg-navy-900 text-white border-navy-900'
+                          : 'bg-white text-navy-800 border-slate-200'
+                      }`}
+                    >
+                      {val}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-600 mb-1.5">
+                  Want to buy any extra?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        updatePref('buyExtraCoordinator', val);
+                        updatePref(
+                          'extraCoordinatorQty',
+                          val === 'Yes' ? form.eventPreferences.extraCoordinatorQty || 1 : 0
+                        );
+                      }}
+                      className={`py-2 rounded-lg text-xs font-bold border ${
+                        form.eventPreferences.buyExtraCoordinator === val
+                          ? 'bg-gold-600 text-white border-gold-600'
+                          : 'bg-white text-navy-800 border-slate-200'
+                      }`}
+                    >
+                      {val}
+                    </button>
+                  ))}
+                </div>
+                {form.eventPreferences.buyExtraCoordinator === 'Yes' && (
+                  <div className="mt-2 flex items-center justify-between text-xs">
+                    <span className="text-slate-600 font-medium">Qty:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={form.eventPreferences.extraCoordinatorQty || 1}
+                      onChange={(e) =>
+                        updatePref(
+                          'extraCoordinatorQty',
+                          Math.max(1, Number(e.target.value) || 1)
+                        )
+                      }
+                      className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center font-bold bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Vertex Square */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 flex flex-col justify-between">
+              <div>
+                <h3 className="text-xs font-bold text-navy-900">Vertex Square</h3>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  NUCCA radiographic analysis Vertex Square tool. Would you like to order one?
+                </p>
+              </div>
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        updatePref('wantVertexSquare', val);
+                        updatePref(
+                          'vertexSquareQty',
+                          val === 'Yes' ? form.eventPreferences.vertexSquareQty || 1 : 0
+                        );
+                      }}
+                      className={`py-2.5 rounded-lg text-xs font-bold border ${
+                        form.eventPreferences.wantVertexSquare === val
+                          ? val === 'Yes'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-navy-900 text-white border-navy-900'
+                          : 'bg-white text-navy-800 border-slate-200'
+                      }`}
+                    >
+                      {val === 'Yes' ? 'Yes, Order' : 'No Thanks'}
+                    </button>
+                  ))}
+                </div>
+                {form.eventPreferences.wantVertexSquare === 'Yes' && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-600 font-medium">Quantity:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={form.eventPreferences.vertexSquareQty || 1}
+                      onChange={(e) =>
+                        updatePref('vertexSquareQty', Math.max(1, Number(e.target.value) || 1))
+                      }
+                      className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center font-bold bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Stan's Hip Calipers */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 flex flex-col justify-between">
+              <div>
+                <h3 className="text-xs font-bold text-navy-900">Stan&apos;s Hip Calipers</h3>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Dr. Stanley Dombroski&apos;s precision pelvic alignment hip calipers. Would you like to order?
+                </p>
+              </div>
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        updatePref('wantStansHipCalipers', val);
+                        updatePref(
+                          'stansHipCalipersQty',
+                          val === 'Yes' ? form.eventPreferences.stansHipCalipersQty || 1 : 0
+                        );
+                      }}
+                      className={`py-2.5 rounded-lg text-xs font-bold border ${
+                        form.eventPreferences.wantStansHipCalipers === val
+                          ? val === 'Yes'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-navy-900 text-white border-navy-900'
+                          : 'bg-white text-navy-800 border-slate-200'
+                      }`}
+                    >
+                      {val === 'Yes' ? 'Yes, Order' : 'No Thanks'}
+                    </button>
+                  ))}
+                </div>
+                {form.eventPreferences.wantStansHipCalipers === 'Yes' && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-600 font-medium">Quantity:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={form.eventPreferences.stansHipCalipersQty || 1}
+                      onChange={(e) =>
+                        updatePref(
+                          'stansHipCalipersQty',
+                          Math.max(1, Number(e.target.value) || 1)
+                        )
+                      }
+                      className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center font-bold bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Sticky Bottom Save Bar */}
+        <div className="sticky bottom-4 z-30">
+          <div className="bg-navy-950/95 backdrop-blur-md text-white rounded-2xl px-5 py-3.5 shadow-xl border border-navy-700/60 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs">
+              <p className="font-bold">
+                Editing: Dr. {form.firstName} {form.lastName}
+              </p>
+              <p className="text-navy-200 text-[11px]">
+                {completion.isComplete
+                  ? 'All fields complete — ready to save!'
+                  : `${completion.missingFields.length} item(s) still remaining`}
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-6 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs inline-flex items-center gap-2 shadow-md transition-colors disabled:opacity-60"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Saving...' : 'Save My GSC 2027 Profile'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+};
