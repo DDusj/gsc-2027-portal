@@ -19,14 +19,25 @@ export interface GscSessionDef {
 
 export const GSC_SESSIONS: GscSessionDef[] = [
   {
-    id: 'mini_minneapolis',
-    shortLabel: 'Mini GSC',
-    title: 'Mini-GSC · Minneapolis Fall Conference',
-    date: '2026-11-14',
-    displayDate: 'Nov 12–14',
+    id: 'mini_minneapolis_fri',
+    shortLabel: 'Mini Fri',
+    title: 'Mini-GSC Friday · Minneapolis Fall Conference',
+    date: '2026-11-13',
+    displayDate: 'Nov 13',
     kind: 'in_person',
     sourceNote:
-      'NUCCA Fall 2026 Minneapolis Conference (Fri Nov 13 & Sat Nov 14 miniGSC + Practical Exam/Instructor roster)',
+      'GSC Meeting & Coordinator – Friday (Nov 13, 2026 · Minneapolis Fall Conference — editable in Quick Edit)',
+    hasTranscript: true,
+  },
+  {
+    id: 'mini_minneapolis_sat',
+    shortLabel: 'Mini Sat',
+    title: 'Mini-GSC Saturday · Minneapolis Fall Conference',
+    date: '2026-11-14',
+    displayDate: 'Nov 14',
+    kind: 'in_person',
+    sourceNote:
+      "GSC Saturday Meeting & Dr. Marcy's Contact Point Follow-up (Nov 14, 2026 · Minneapolis Fall Conference — editable in Quick Edit)",
     hasTranscript: true,
   },
   {

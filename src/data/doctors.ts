@@ -76,7 +76,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'MCRP Passed ✓ (Instructor)',
       detail: 'Board Certified · All Instructors MCRP Passed',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s04', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s01', 'gsc_s02', 'gsc_s03', 'gsc_s04', 'gsc_s05', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
   {
     id: 'michael-russamano',
@@ -110,7 +110,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'MCRP Passed ✓ (Instructor)',
       detail: 'Board Certified · All Instructors MCRP Passed',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s01', 'gsc_s02', 'gsc_s03', 'gsc_s04', 'gsc_s05', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
   {
     id: 'jack-stockwell',
@@ -146,7 +146,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'MCRP Passed ✓ (Instructor)',
       detail: 'Board Certified · All Instructors MCRP Passed',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s01', 'gsc_s02', 'gsc_s03', 'gsc_s04', 'gsc_s05', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
   {
     id: 'marcella-ziska',
@@ -181,7 +181,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'MCRP Passed ✓ (Instructor)',
       detail: 'Board Certified · All Instructors MCRP Passed',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s01', 'gsc_s02', 'gsc_s03', 'gsc_s04', 'gsc_s05', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
+    casePresentedSessions: ['gsc_s11'],
   },
 
   // =========================================================================
@@ -259,7 +260,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: '1 step left (L3 4th Set) · Last NO PASS Oct 23, 2026',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
       lastSubmissionDate: '2026-10-23',
@@ -301,7 +302,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: 'Needs L3 1st–4th Sets · Last NO PASS Apr 1, 2026',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s08', 'gsc_s11', 'gsc_s12'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s08', 'gsc_s11', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-04-01',
@@ -342,7 +343,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: 'Needs L3 3rd & 4th Sets · Last PASS Dec 10, 2024',
     },
-    attendedSessions: ['mini_minneapolis'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2'],
     certSubmission: {
       lastSubmissionDate: '2024-12-10',
@@ -380,7 +381,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need ≥5 BC Sets by Jan 15, 2027',
       detail: 'Last BC 10-set review May 6, 2026 (NO PASS)',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s10'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s10'],
+    casePresentedSessions: ['gsc_s09'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-05-06',
@@ -424,7 +426,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'L3 3rd Set In Review (Need L3)',
       detail: 'Review request sent Oct 6, 2026 · Needs L3 by Jan 15',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s07', 'gsc_s12'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s07', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-10-06',
@@ -468,7 +470,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'BC 10 Sets In Review (Need ≥5 Sets)',
       detail: 'Review request sent Nov 23, 2026 · Dr. Lapenski',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
+    casePresentedSessions: ['gsc_s06'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-11-23',
@@ -508,7 +511,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: 'Needs L3 1st–4th Sets · Last NO PASS Sep 18, 2024',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s12'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s08', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
     certSubmission: {
       lastSubmissionDate: '2024-09-18',
@@ -597,7 +600,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: 'Needs L3 2nd–4th Sets · Last NO PASS Nov 3, 2024',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
+    casePresentedSessions: ['gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2024-11-03',
@@ -681,7 +685,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'L3 1st Set In Review (Need L3)',
       detail: 'Review request sent Jun 4, 2026 · Needs L3 by Jan 15',
     },
-    attendedSessions: ['mini_minneapolis'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-06-04',
@@ -723,7 +727,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'L3 2nd Set In Review (Need L3)',
       detail: 'Review request sent Dec 4, 2026 · Needs L3 by Jan 15',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s12', 'gsc_s13'],
+    casePresentedSessions: ['gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-12-04',
@@ -767,7 +772,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Passed Level 1 & Level 2 ✓',
       detail: 'Completed L1 (Jul 2026) & L2 (Nov 26, 2026)',
     },
-    attendedSessions: ['mini_minneapolis'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat'],
+    casePresentedSessions: ['gsc_s14'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost'],
     certSubmission: {
       lastSubmissionDate: '2026-11-26',
@@ -809,7 +815,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: 'Needs L3 Reg. payment + 3rd & 4th Sets',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s11'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s11'],
+    casePresentedSessions: ['gsc_s06'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2'],
     certSubmission: {
       lastSubmissionDate: '2026-03-06',
@@ -851,7 +858,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: 'Needs L3 2nd–4th Sets · Last NO PASS Mar 25, 2026',
     },
-    attendedSessions: ['mini_minneapolis'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-03-25',
@@ -894,7 +901,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Passed Level 1 & Level 2 ✓',
       detail: 'Completed L1 (Mar 2026) & L2 (Jul/Nov 2026) · Paid L3',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s09', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s09', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg'],
     certSubmission: {
       lastSubmissionDate: '2026-07-01',
@@ -932,7 +939,8 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 3 by Jan 15, 2027',
       detail: '1 step left (L3 4th Set) · Last NO PASS Jun 16, 2022',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
+    casePresentedSessions: ['gsc_s08', 'gsc_s14'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
       lastSubmissionDate: '2022-06-16',
@@ -978,6 +986,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       detail: 'Review request sent Mar 29, 2026 · Needs L2 by Jan 15',
     },
     attendedSessions: ['gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s12', 'gsc_s13'],
+    casePresentedSessions: ['gsc_s14'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge'],
     certSubmission: {
       lastSubmissionDate: '2026-03-29',
@@ -1020,7 +1029,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Passed Level 1 ✓',
       detail: 'Completed L1 (Aug/Nov 2026) · 1 step left in L2',
     },
-    attendedSessions: ['mini_minneapolis'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre'],
     certSubmission: {
       lastSubmissionDate: '2026-11-25',
@@ -1064,7 +1073,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Passed Level 1 & Level 2 ✓',
       detail: 'Completed L1 (Apr 2026) & L2 (Aug/Nov 2026)',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-10-26',
@@ -1105,7 +1114,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 1 by Jan 15, 2027',
       detail: 'Needs L1 Exam & X-ray sets · Last NO PASS Oct 22, 2026',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s11'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s11'],
     completedCertSteps: ['l1_reg', 'l1_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-10-22',
@@ -1233,7 +1242,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Passed Level 1 ✓',
       detail: 'Completed all L1 steps (Oct/Nov 2026)',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s04', 'gsc_s09', 'gsc_s12'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s04', 'gsc_s09', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost'],
     certSubmission: {
       lastSubmissionDate: '2026-10-25',
@@ -1275,7 +1284,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 1 by Jan 15, 2027',
       detail: 'Needs L1 Exam, 5 Pre & 2 P/P · Last PASS Nov 27, 2025',
     },
-    attendedSessions: ['mini_minneapolis'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat'],
     completedCertSteps: ['l1_reg', 'l1_practical', 'l1_alignment', 'l1_set1'],
     certSubmission: {
       lastSubmissionDate: '2025-11-27',
@@ -1316,7 +1325,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       summary: 'Need Level 1 by Jan 15, 2027',
       detail: 'Needs L1 5 Pre & 2 P/P · Last NO PASS Jul 1, 2026',
     },
-    attendedSessions: ['mini_minneapolis', 'gsc_s09', 'gsc_s10'],
+    attendedSessions: ['mini_minneapolis_fri', 'mini_minneapolis_sat', 'gsc_s09', 'gsc_s10'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-07-01',
@@ -1359,6 +1368,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       detail: 'Completed L1 (Aug 2026) · L2 1st Set In Review',
     },
     attendedSessions: ['gsc_s11', 'gsc_s13'],
+    casePresentedSessions: ['gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg'],
     certSubmission: {
       lastSubmissionDate: '2026-11-19',

@@ -136,6 +136,8 @@ export interface DoctorProfile {
   gsc2027Requirement?: Gsc2027Requirement;
   // Remote GSC 2027 Sessions & Mini-GSC attendance IDs
   attendedSessions?: string[];
+  // Sessions where this doctor presented (or is scheduled to present) a clinical case
+  casePresentedSessions?: string[];
   // Metadata
   updatedAt?: string;
 }
@@ -165,6 +167,7 @@ export interface DoctorOverride {
   certSubmission?: CertSubmissionStatus;
   gsc2027Requirement?: Gsc2027Requirement;
   attendedSessions?: string[];
+  casePresentedSessions?: string[];
   updatedAt?: string;
 }
 
