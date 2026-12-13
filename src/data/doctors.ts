@@ -90,6 +90,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lat: 40.5622,
     lng: -111.9297,
     socialMedia: createEmptySocialMedia({
+      facebook: 'https://www.facebook.com/TheForbiddenDoctor/',
       instagram: '@forbidden_doctor',
       tiktok: '@forbidden_doctor',
       youtube: 'https://www.youtube.com/@DrJackStockwell',
@@ -115,7 +116,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     businessPhone: '(402) 614-4201',
     website: 'https://bodyinharmonyomaha.com/',
     doctorPhotoUrl: 'https://bodyinharmonyomaha.com/wp-content/uploads/dr-marcy-new-hs.webp',
-    officePhotoUrl: '',
+    officePhotoUrl: 'https://bodyinharmonyomaha.com/wp-content/uploads/MZ-taking-nasium-with-facemask-e1551727866149.webp',
     lat: 41.2654,
     lng: -96.0989,
     socialMedia: createEmptySocialMedia(),
@@ -181,7 +182,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@balancedhealthchiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
+    certSubmission: {
+      lastSubmissionDate: '2026-10-23',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L3 4th Set · Dr. Ishiyama',
+      registrationDate: '2011-02-02 (Full)',
+    },
   },
   {
     id: 'hutan-ghojallu',
@@ -210,7 +217,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/BalanceChiropracticCenter/',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
+    certSubmission: {
+      lastSubmissionDate: '2026-04-01',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L3 1st Set · Dr. Ishiyama',
+      registrationDate: '2024-11-22 (Full)',
+    },
   },
   {
     id: 'luke-mccully',
@@ -239,7 +252,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/atlasspinal',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2'],
+    certSubmission: {
+      lastSubmissionDate: '2024-12-10',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L3 2nd Set · Dr. Read',
+      registrationDate: '2022-06-15 (Full)',
+    },
   },
   {
     id: 'jim-moore',
@@ -265,7 +284,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -75.9209,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_practical'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
+    certSubmission: {
+      lastSubmissionDate: '2026-05-06',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'BC 10 Sets · Dr. Lapenski',
+      registrationDate: 'Grandfathered',
+    },
   },
   {
     id: 'reanna-plancich',
@@ -296,7 +321,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@discoverhealthchiropractic9975',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2026-10-06',
+      lastSubmissionResult: 'In Review',
+      lastSubmissionDetail: 'L3 3rd Set · Dr. Ishiyama',
+      registrationDate: '2017-01-05 (Full)',
+    },
   },
   {
     id: 'charlie-ross',
@@ -324,10 +355,17 @@ const RAW_DOCTORS: DoctorProfile[] = [
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/drcharlierossdc',
       instagram: '@drcharlieross',
+      x: '@drcharlierossdc',
       youtube: 'https://www.youtube.com/channel/UCfL4DlkYJKjO8bwuZTuyO6w',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_practical'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
+    certSubmission: {
+      lastSubmissionDate: '2026-11-23',
+      lastSubmissionResult: 'In Review',
+      lastSubmissionDetail: 'BC 10 Sets · Dr. Lapenski',
+      registrationDate: 'Grandfathered',
+    },
   },
   {
     id: 'tania-siqueira',
@@ -355,7 +393,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@LifeBalanceChiropracticToronto',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
+    certSubmission: {
+      lastSubmissionDate: '2024-09-18',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L3 1st Set · Dr. Ishiyama',
+      registrationDate: '2024-04-08 (Full)',
+    },
   },
   {
     id: 'vivek-soham',
@@ -384,7 +428,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@_OriginHealth',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_set1', 'l3_set2', 'l3_set3'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1', 'l3_set2', 'l3_set3'],
+    certSubmission: {
+      lastSubmissionDate: '2026-04-17',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L3 4th Set · Dr. Ishiyama',
+      registrationDate: '2023-05-09 (Installments)',
+    },
   },
 
   // =========================================================================
@@ -417,7 +467,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@EquilibriumSpinalCare',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2024-11-03',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L3 2nd Set · Dr. Ishiyama',
+      registrationDate: '2023-11-04 (Full)',
+    },
   },
   {
     id: 'landon-burris',
@@ -441,9 +497,17 @@ const RAW_DOCTORS: DoctorProfile[] = [
     officePhotoUrl: 'https://myamazingspine.com/wp-content/uploads/Grand-Rapids.jpg',
     lat: 42.9482,
     lng: -85.5453,
-    socialMedia: createEmptySocialMedia(),
+    socialMedia: createEmptySocialMedia({
+      youtube: 'https://www.youtube.com/@balancedhealthchiropracticcen311',
+    }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_set1', 'l2_5pre'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_set1', 'l2_5pre'],
+    certSubmission: {
+      lastSubmissionDate: '2026-07-26',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L2 5 Pre Sets · Dr. Ishiyama',
+      registrationDate: '2026-01-14 (Full)',
+    },
   },
   {
     id: 'drew-drummond',
@@ -464,12 +528,20 @@ const RAW_DOCTORS: DoctorProfile[] = [
     businessPhone: '(402) 807-0121',
     website: 'https://spinalbalancehealthcenter.com',
     doctorPhotoUrl: 'https://www.uppercervicalcare.com/pictures/profile/pimage-3571-347-photo.webp',
-    officePhotoUrl: '',
+    officePhotoUrl: 'https://spinalbalancehealthcenter.com/wp-content/uploads/2020/06/Dr.-Drummond-Spinal-Balance-Health-Centre-1024x683.jpg',
     lat: 41.1992,
     lng: -96.1355,
-    socialMedia: createEmptySocialMedia(),
+    socialMedia: createEmptySocialMedia({
+      youtube: 'https://www.youtube.com/@drewdrummond8229',
+    }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2026-06-04',
+      lastSubmissionResult: 'In Review',
+      lastSubmissionDetail: 'L3 1st Set · Dr. Ziska',
+      registrationDate: '2023-03-20 (Full)',
+    },
   },
   {
     id: 'aaron-erhardt',
@@ -495,9 +567,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -92.9594,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/ReconnectionChiropractic',
+      youtube: 'https://www.youtube.com/@reconnectionchiropractic8716',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2026-12-04',
+      lastSubmissionResult: 'In Review',
+      lastSubmissionDetail: 'L3 2nd Set · Dr. Ishiyama',
+      registrationDate: '2022-10-13 (Full)',
+    },
   },
   {
     id: 'miguel-flores',
@@ -529,7 +608,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@N8UpperCervicalChiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost'],
+    certSubmission: {
+      lastSubmissionDate: '2026-11-26',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L2 2nd Review (L2 Complete)',
+      registrationDate: 'L3 Registration Pending',
+    },
   },
   {
     id: 'chad-frandsen',
@@ -558,7 +643,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       x: '@DrFrandsen',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2'],
+    certSubmission: {
+      lastSubmissionDate: '2026-03-06',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L3 2nd Set · Dr. Lapenski',
+      registrationDate: 'NEED payment',
+    },
   },
   {
     id: 'amninder-gill',
@@ -584,7 +675,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -119.8398,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2026-03-25',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L3 2nd Set · Dr. Ishiyama',
+      registrationDate: '2024-09-20 (Full)',
+    },
   },
   {
     id: 'patrick-lin',
@@ -614,7 +711,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@symmetryhealthchiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg'],
+    certSubmission: {
+      lastSubmissionDate: '2026-07-01',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L2 2 Pre/Post (L2 Complete)',
+      registrationDate: '2026-12-02 (Paid)',
+    },
   },
   {
     id: 'tonia-rogers',
@@ -633,14 +736,20 @@ const RAW_DOCTORS: DoctorProfile[] = [
     postalCode: '52801',
     country: 'USA',
     businessPhone: '(563) 340-9197',
-    website: '',
+    website: 'https://nucca.org/doctor/dr-tonia-rogers/',
     doctorPhotoUrl: '',
     officePhotoUrl: '',
     lat: 41.5249,
     lng: -90.5819,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
+    certSubmission: {
+      lastSubmissionDate: '2022-06-16',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L3 4th Set · Dr. Zabelin',
+      registrationDate: '2017-02-13 (Full)',
+    },
   },
 
   // =========================================================================
@@ -671,7 +780,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -122.5534,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge'],
+    certSubmission: {
+      lastSubmissionDate: '2026-03-29',
+      lastSubmissionResult: 'In Review',
+      lastSubmissionDetail: 'L2 1st Set · Dr. Ishiyama',
+      registrationDate: '2025-05-06 (Full)',
+    },
   },
   {
     id: 'carol-stoutland',
@@ -699,7 +814,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@RestorationSpinalCare',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre'],
+    certSubmission: {
+      lastSubmissionDate: '2026-11-25',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L2 2 Pre/Post · Dr. Ishiyama',
+      registrationDate: 'Full (Registered)',
+    },
   },
 
   // =========================================================================
@@ -728,10 +849,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lat: 33.4229,
     lng: -111.8499,
     socialMedia: createEmptySocialMedia({
-      facebook: 'https://www.facebook.com/alan.barnes.545',
+      facebookPersonal: 'https://www.facebook.com/alan.barnes.545',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2026-10-26',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L3 1st Set · Dr. Ishiyama',
+      registrationDate: '2026-09-23 (Full)',
+    },
   },
   {
     id: 'kevin-carlson',
@@ -751,14 +878,20 @@ const RAW_DOCTORS: DoctorProfile[] = [
     country: 'Australia',
     businessPhone: '(08) 9227 9200',
     website: 'https://www.gentlechiro.com.au/',
-    doctorPhotoUrl: '',
+    doctorPhotoUrl: 'https://static.wixstatic.com/media/7c5f16_b61024226e6f463c8413cbde8af9bd1f~mv2.png/v1/fill/w_600,h_800,al_c,q_85/kevin-carlson.jpg',
     officePhotoUrl:
       'https://static.wixstatic.com/media/7c5f16_d25dc67463ef4478b5a18b9948a99ea4~mv2.png/v1/fill/w_1500,h_1000,al_c/7c5f16_d25dc67463ef4478b5a18b9948a99ea4~mv2.png',
     lat: -31.9272,
     lng: 115.8528,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_practical'],
+    completedCertSteps: ['l1_reg', 'l1_practical'],
+    certSubmission: {
+      lastSubmissionDate: '2026-10-22',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L1 1st Set',
+      registrationDate: '2026-05-27 (Full)',
+    },
   },
   {
     id: 'bill-dawson',
@@ -789,7 +922,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@dr.billdawson2555',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg'],
+    certSubmission: {
+      lastSubmissionDate: '2026-12-02',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L1 2 Pre/Post · Dr. Zabelin',
+      registrationDate: '2026-12-08 (Paid)',
+    },
   },
   {
     id: 'chris-dawson',
@@ -818,7 +957,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/Portsmouth-Family-Chiropractic-250262648103/',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_set1', 'l1_5pre'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_set1', 'l1_5pre'],
+    certSubmission: {
+      lastSubmissionDate: '2026-09-02',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L1 5 Pre Sets · Dr. Russamano',
+      registrationDate: '2025-10-21 (Full)',
+    },
   },
   {
     id: 'takanobu-nakaseko',
@@ -849,7 +994,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       x: '@DrNakaseko',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost'],
+    certSubmission: {
+      lastSubmissionDate: '2026-10-25',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L1 2 Pre/Post (L1 Complete)',
+      registrationDate: 'L2 Registration Pending',
+    },
   },
   {
     id: 'nathaniel-rossi',
@@ -870,16 +1021,22 @@ const RAW_DOCTORS: DoctorProfile[] = [
     businessPhone: '(843) 897-6745',
     website: 'https://www.welcometorevive.com',
     doctorPhotoUrl: 'https://static.showit.co/800/kyaE7GbYS-OK52QdXTMIbQ/245326/dsc05493.jpg',
-    officePhotoUrl: '',
+    officePhotoUrl: 'https://static.showit.co/1200/tCTPGyoOSDWX7Yx09bfWpg/245326/img_4341_jpg_2.jpg',
     lat: 32.85,
     lng: -79.83,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/welcometorevivechiropractic',
       instagram: '@welcometorevivechiropractic',
-      youtube: 'https://www.youtube.com/channel/UCPOdlnBEd9XFcmFiDrSgW5A',
+      youtube: 'https://www.youtube.com/@welcometorevivechiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_practical', 'l1_alignment', 'l1_set1'],
+    completedCertSteps: ['l1_reg', 'l1_practical', 'l1_alignment', 'l1_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2025-11-27',
+      lastSubmissionResult: 'PASS',
+      lastSubmissionDetail: 'L1 1st Set · Dr. Ishiyama',
+      registrationDate: '2025-10-27 (Full)',
+    },
   },
   {
     id: 'kinjal-shah',
@@ -908,7 +1065,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/Aligned-Family-Spinal-Care-8475504812-1730571743821079',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1'],
+    certSubmission: {
+      lastSubmissionDate: '2026-07-01',
+      lastSubmissionResult: 'NO PASS',
+      lastSubmissionDetail: 'L1 5 Pre Sets · Dr. Ishiyama',
+      registrationDate: '2009-09-24 (Full)',
+    },
   },
   {
     id: 'gabriel-tung',
@@ -934,9 +1097,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -79.4394,
     socialMedia: createEmptySocialMedia({
       instagram: '@smarterspine',
+      youtube: 'https://www.youtube.com/@dr.gabrieltungnuccachiropr9946',
     }),
     eventPreferences: createDefaultEventPreferences(),
-    completedCertSteps: ['l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost'],
+    completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg'],
+    certSubmission: {
+      lastSubmissionDate: '2026-11-19',
+      lastSubmissionResult: 'In Review',
+      lastSubmissionDetail: 'L2 1st Set · Dr. Fitzpatrick',
+      registrationDate: '2026-08-05 (Full)',
+    },
   },
 ];
 

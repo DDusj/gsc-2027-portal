@@ -8,7 +8,23 @@ export type CandidacyLevel =
 
 export type CredentialRole = 'GSC Director' | 'GSC Instructor' | 'Participant - Doctor';
 
-export type SocialPlatformKey = 'facebook' | 'instagram' | 'x' | 'threads' | 'tiktok' | 'youtube';
+export type SocialPlatformKey =
+  | 'facebook'
+  | 'facebookPersonal'
+  | 'instagram'
+  | 'x'
+  | 'threads'
+  | 'tiktok'
+  | 'youtube';
+
+export type CertSubmissionResult = 'PASS' | 'NO PASS' | 'In Review' | 'OK' | '';
+
+export interface CertSubmissionStatus {
+  lastSubmissionDate?: string; // ISO YYYY-MM-DD
+  lastSubmissionResult?: CertSubmissionResult;
+  lastSubmissionDetail?: string; // e.g. "L3 2nd Set · Dr. Ishiyama"
+  registrationDate?: string; // e.g. "2026-09-23" or "Grandfathered" or "NEED payment"
+}
 
 export interface SocialHandleEntry {
   value: string;
@@ -80,6 +96,8 @@ export interface DoctorProfile {
   eventPreferences: EventPreferences;
   // NUCCA Certification Step IDs completed (optional override of level baseline)
   completedCertSteps?: string[];
+  // Latest NUCCA X-ray submission & review request status
+  certSubmission?: CertSubmissionStatus;
   // Metadata
   updatedAt?: string;
 }
@@ -106,6 +124,7 @@ export interface DoctorOverride {
   socialMedia?: Partial<SocialMediaMap>;
   eventPreferences?: Partial<EventPreferences>;
   completedCertSteps?: string[];
+  certSubmission?: CertSubmissionStatus;
   updatedAt?: string;
 }
 

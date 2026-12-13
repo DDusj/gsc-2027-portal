@@ -13,6 +13,7 @@ export interface CertStepDef {
 export interface CertPhaseDef {
   id: CertPhaseId;
   title: string;
+  categoryTitle: string;
   subtitle: string;
   reviewer: string;
   colorHex: string;
@@ -29,6 +30,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
   {
     id: 'level1',
     title: 'LEVEL 1',
+    categoryTitle: 'Level 1 Candidacy',
     subtitle: 'Image Positioning ONLY',
     reviewer: 'Any Board Certified Doctor',
     colorHex: '#059669',
@@ -38,6 +40,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
     softBorder: 'border-emerald-300',
     textColor: 'text-emerald-700',
     steps: [
+      { id: 'l1_reg', phase: 'level1', shortLabel: 'Reg.', label: 'Level 1 Registration & Payment' },
       { id: 'l1_knowledge', phase: 'level1', shortLabel: 'Know.', label: 'Knowledge Exam' },
       { id: 'l1_practical', phase: 'level1', shortLabel: 'Prac.', label: 'Practical Exam' },
       { id: 'l1_alignment', phase: 'level1', shortLabel: 'Align', label: 'Alignment Films' },
@@ -61,6 +64,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
   {
     id: 'level2',
     title: 'LEVEL 2',
+    categoryTitle: 'Level 2 Candidacy',
     subtitle: 'Positioning & Analysis ONLY',
     reviewer: 'Credentialed Reviewer',
     colorHex: '#0284c7',
@@ -70,6 +74,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
     softBorder: 'border-sky-300',
     textColor: 'text-sky-700',
     steps: [
+      { id: 'l2_reg', phase: 'level2', shortLabel: 'Reg.', label: 'Level 2 Registration & Payment' },
       { id: 'l2_knowledge', phase: 'level2', shortLabel: 'Know.', label: 'Knowledge Exam' },
       { id: 'l2_practical', phase: 'level2', shortLabel: 'Prac.', label: 'Practical Exam' },
       {
@@ -97,6 +102,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
   {
     id: 'level3',
     title: 'LEVEL 3',
+    categoryTitle: 'Level 3 Candidacy',
     subtitle: 'Imaging, Analysis & Correction',
     reviewer: 'Credentialed Reviewer',
     colorHex: '#ea580c',
@@ -107,6 +113,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
     textColor: 'text-orange-700',
     videoNote: '1 submitted case must include Adjusting Video Evaluation',
     steps: [
+      { id: 'l3_reg', phase: 'level3', shortLabel: 'Reg.', label: 'Level 3 Registration & Payment' },
       { id: 'l3_practical', phase: 'level3', shortLabel: 'Prac.', label: 'Practical Exam' },
       {
         id: 'l3_set1',
@@ -137,6 +144,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
   {
     id: 'board',
     title: 'BOARD CERT',
+    categoryTitle: 'Board Certification Candidacy',
     subtitle: 'Consistency',
     reviewer: 'Co-chair of S&C',
     colorHex: '#7c3aed',
@@ -147,6 +155,7 @@ export const CERT_PHASES: CertPhaseDef[] = [
     textColor: 'text-violet-700',
     videoNote: '1 of 10 cases must include Adjusting Video Evaluation',
     steps: [
+      { id: 'bc_reg', phase: 'board', shortLabel: 'Reg.', label: 'Board Certification Registration' },
       { id: 'bc_practical', phase: 'board', shortLabel: 'Prac.', label: 'Practical Exam' },
       {
         id: 'bc_set10',
@@ -190,26 +199,20 @@ export function getStartingPhaseIndex(level: CandidacyLevel): number {
   }
 }
 
-/**
- * Default baseline completed steps inferred from a doctor's current NUCCA Candidacy Level.
- * Doctors or Admin can fine-tune individual step checkmarks anytime.
- */
 export function getDefaultCompletedSteps(level: CandidacyLevel): string[] {
   switch (level) {
     case 'Board Certified':
       return [...L1_IDS, ...L2_IDS, ...L3_IDS, ...BC_IDS];
     case 'Board Cert Candidacy':
-      return [...L1_IDS, ...L2_IDS, ...L3_IDS];
+      return [...L1_IDS, ...L2_IDS, ...L3_IDS, 'bc_reg'];
     case 'Level 3 Candidacy':
-      // Passed Level 1 & Level 2; now working through Level 3 -> Board Cert
-      return [...L1_IDS, ...L2_IDS];
+      return [...L1_IDS, ...L2_IDS, 'l3_reg'];
     case 'Level 2 Candidacy':
-      // Passed Level 1; now working through Level 2 -> Level 3 -> Board Cert
-      return [...L1_IDS];
+      return [...L1_IDS, 'l2_reg'];
     case 'Level 1 Candidacy':
     case 'Working on Level 1':
     default:
-      return [];
+      return ['l1_reg'];
   }
 }
 
@@ -235,6 +238,25 @@ export function getDoctorCompletedSteps(doc: DoctorProfile): Set<string> {
     return new Set(doc.completedCertSteps);
   }
   return new Set(getDefaultCompletedSteps(doc.candidacyLevel));
+}
+
+export function getDaysSinceSubmission(isoDate?: string): number | null {
+  if (!isoDate) return null;
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+  const subUtc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((todayUtc - subUtc) / (1000 * 60 * 60 * 24));
+  return Math.max(0, diffDays);
+}
+
+export function formatSubmissionDate(isoDate?: string): string {
+  if (!isoDate) return '—';
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return isoDate;
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 export function getDoctorCertProgress(doc: DoctorProfile): {

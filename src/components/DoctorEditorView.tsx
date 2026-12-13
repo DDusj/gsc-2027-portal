@@ -263,6 +263,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
         socialMedia: form.socialMedia,
         eventPreferences: form.eventPreferences,
         ...(form.completedCertSteps ? { completedCertSteps: form.completedCertSteps } : {}),
+        ...(form.certSubmission ? { certSubmission: form.certSubmission } : {}),
       };
       await onSave(doctor.id, patch);
       setSavedBanner(true);
@@ -603,6 +604,64 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                   </div>
                 );
               })}
+            </div>
+
+            {/* Latest X-Ray Submission Status (Syncs with Gantt Chart) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-navy-800 mb-1">
+                  Last X-Ray Submission Date
+                </label>
+                <input
+                  type="date"
+                  value={form.certSubmission?.lastSubmissionDate || ''}
+                  onChange={(e) =>
+                    updateField('certSubmission', {
+                      ...(form.certSubmission ?? {}),
+                      lastSubmissionDate: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-navy-800 mb-1">
+                  Last Submission Result / Status
+                </label>
+                <select
+                  value={form.certSubmission?.lastSubmissionResult || ''}
+                  onChange={(e) =>
+                    updateField('certSubmission', {
+                      ...(form.certSubmission ?? {}),
+                      lastSubmissionResult: e.target.value as 'PASS' | 'NO PASS' | 'In Review' | 'OK' | '',
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-navy-500"
+                >
+                  <option value="">No submission yet</option>
+                  <option value="In Review">In Review (Request Sent)</option>
+                  <option value="PASS">PASS</option>
+                  <option value="NO PASS">NO PASS</option>
+                  <option value="OK">OK</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-navy-800 mb-1">
+                  Submission Details / Reviewer
+                </label>
+                <input
+                  type="text"
+                  value={form.certSubmission?.lastSubmissionDetail || ''}
+                  onChange={(e) =>
+                    updateField('certSubmission', {
+                      ...(form.certSubmission ?? {}),
+                      lastSubmissionDetail: e.target.value,
+                    })
+                  }
+                  placeholder="e.g. L3 2nd Set · Dr. Ishiyama"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-500"
+                />
+              </div>
             </div>
           </div>
         </section>

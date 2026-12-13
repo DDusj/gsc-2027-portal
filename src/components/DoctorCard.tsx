@@ -114,7 +114,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
                     Boolean(doctor.socialMedia[p.key].value.trim())
                 ).length
               }
-              /6 set
+              /{SOCIAL_PLATFORMS.length} set
             </span>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">

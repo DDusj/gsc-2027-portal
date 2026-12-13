@@ -20,6 +20,12 @@ export const SOCIAL_PLATFORMS: {
     baseUrl: 'https://facebook.com/',
   },
   {
+    key: 'facebookPersonal',
+    label: 'Personal Facebook',
+    placeholder: 'facebook.com/your.name',
+    baseUrl: 'https://facebook.com/',
+  },
+  {
     key: 'instagram',
     label: 'Instagram',
     placeholder: '@yourhandle',
@@ -74,6 +80,7 @@ export function createEmptySocialMedia(
 ): SocialMediaMap {
   return {
     facebook: { value: initial?.facebook ?? '', optOut: false },
+    facebookPersonal: { value: initial?.facebookPersonal ?? '', optOut: false },
     instagram: { value: initial?.instagram ?? '', optOut: false },
     x: { value: initial?.x ?? '', optOut: false },
     threads: { value: initial?.threads ?? '', optOut: false },
@@ -132,6 +139,7 @@ export function mergeDoctorWithOverride(
   if (!override) return base;
   const mergedSocial: SocialMediaMap = {
     facebook: override.socialMedia?.facebook ?? base.socialMedia.facebook,
+    facebookPersonal: override.socialMedia?.facebookPersonal ?? base.socialMedia.facebookPersonal,
     instagram: override.socialMedia?.instagram ?? base.socialMedia.instagram,
     x: override.socialMedia?.x ?? base.socialMedia.x,
     threads: override.socialMedia?.threads ?? base.socialMedia.threads,
@@ -142,6 +150,9 @@ export function mergeDoctorWithOverride(
     ...base,
     ...override,
     socialMedia: mergedSocial,
+    certSubmission: override.certSubmission
+      ? { ...(base.certSubmission ?? {}), ...override.certSubmission }
+      : base.certSubmission,
     eventPreferences: {
       ...base.eventPreferences,
       ...(override.eventPreferences ?? {}),
@@ -348,7 +359,8 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'Website',
     'Doctor Official Photo URL',
     'Office Photo URL',
-    'Facebook',
+    'Facebook Page',
+    'Personal Facebook',
     'Instagram',
     'X',
     'Threads',
@@ -410,6 +422,7 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
       d.doctorPhotoUrl,
       d.officePhotoUrl,
       socialVal(d, 'facebook'),
+      socialVal(d, 'facebookPersonal'),
       socialVal(d, 'instagram'),
       socialVal(d, 'x'),
       socialVal(d, 'threads'),
