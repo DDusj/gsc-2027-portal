@@ -203,7 +203,6 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         subtitle: 'All Doctors · w/ 2 Group Leaders',
         kind: 'practice',
         targetSection: 'sec-practical-slots',
-        ctaLabel: 'Pick Leaders →',
       },
       {
         id: 'thu-class-am',
@@ -305,7 +304,6 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         subtitle: 'All Doctors · w/ 2 Group Leaders',
         kind: 'practice',
         targetSection: 'sec-practical-slots',
-        ctaLabel: 'Pick Leaders →',
       },
       {
         id: 'fri-class-am',
@@ -398,7 +396,6 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         subtitle: 'All Doctors · w/ 2 Group Leaders',
         kind: 'practice',
         targetSection: 'sec-practical-slots',
-        ctaLabel: 'Pick Leaders →',
       },
       {
         id: 'sat-class-am',
