@@ -23,6 +23,7 @@ import { DoctorProfile } from '../types';
 
 interface EventLandingPageProps {
   doctors: DoctorProfile[];
+  canAccessDirectory?: boolean;
   onGoDirectory: () => void;
   onGoProgress: () => void;
   onGoEdit: (doctorId?: string) => void;
@@ -91,6 +92,7 @@ const SCHEDULE_DAYS = [
 
 export const EventLandingPage: React.FC<EventLandingPageProps> = ({
   doctors,
+  canAccessDirectory = true,
   onGoDirectory,
   onGoProgress,
   onGoEdit,
@@ -183,14 +185,16 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   <Edit3 className="w-4 h-4 text-gold-300" />
                   Complete My Info, Dinner RSVP &amp; Orders
                 </button>
-                <button
-                  onClick={onGoDirectory}
-                  className="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-navy-900 font-bold text-xs sm:text-sm inline-flex items-center gap-2 border border-slate-300 shadow-sm transition-colors"
-                >
-                  <Users className="w-4 h-4 text-gold-600" />
-                  Member Directory &amp; Map
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                {canAccessDirectory && (
+                  <button
+                    onClick={onGoDirectory}
+                    className="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-navy-900 font-bold text-xs sm:text-sm inline-flex items-center gap-2 border border-slate-300 shadow-sm transition-colors"
+                  >
+                    <Users className="w-4 h-4 text-gold-600" />
+                    Member Directory &amp; Map
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 <button
                   onClick={onGoProgress}
                   className="px-4 py-3 rounded-xl bg-gold-50 hover:bg-gold-100 text-gold-800 font-bold text-xs sm:text-sm inline-flex items-center gap-2 border border-gold-200 transition-colors"
@@ -583,13 +587,15 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
               ))}
             </ul>
 
-            <button
-              onClick={onGoDirectory}
-              className="px-5 py-2.5 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-900 text-xs font-bold inline-flex items-center gap-2 transition-colors"
-            >
-              Meet All {doctors.length} Registered Doctors
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {canAccessDirectory && (
+              <button
+                onClick={onGoDirectory}
+                className="px-5 py-2.5 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-900 text-xs font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                Meet All {doctors.length} Registered Doctors
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Featured Leadership & Faculty Cards (Chair + Director + Instructors) */}

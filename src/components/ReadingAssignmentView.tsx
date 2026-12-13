@@ -31,6 +31,7 @@ interface ReadingAssignmentViewProps {
   doctors: DoctorProfile[];
   currentUserEmail?: string;
   currentUserName?: string;
+  singleDoctorId?: string;
   onSaveReading: (doctorId: string, patch: DoctorOverride) => Promise<void>;
 }
 
@@ -60,6 +61,7 @@ function daysUntil(isoDate: string): number {
 export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
   doctors,
   currentUserEmail,
+  singleDoctorId,
   onSaveReading,
 }) => {
   // Exclude GSC Chair from mandatory doctor reading tracker? Keep all 32 doctors (exclude Lisa Chair)
@@ -68,8 +70,9 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
     [doctors]
   );
 
-  // Default selected doctor to the signed-in doctor if email matches
+  // Default selected doctor to singleDoctorId or signed-in doctor if email matches
   const defaultDoctorId = useMemo(() => {
+    if (singleDoctorId) return singleDoctorId;
     const email = (currentUserEmail || '').trim().toLowerCase();
     if (email) {
       const match = readingDoctors.find((d) => d.email.trim().toLowerCase() === email);
@@ -79,12 +82,13 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
       }
     }
     return readingDoctors[0]?.id || '';
-  }, [readingDoctors, currentUserEmail]);
+  }, [readingDoctors, currentUserEmail, singleDoctorId]);
 
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>(defaultDoctorId);
   useEffect(() => {
-    if (!selectedDoctorId && defaultDoctorId) setSelectedDoctorId(defaultDoctorId);
-  }, [defaultDoctorId, selectedDoctorId]);
+    if (singleDoctorId) setSelectedDoctorId(singleDoctorId);
+    else if (!selectedDoctorId && defaultDoctorId) setSelectedDoctorId(defaultDoctorId);
+  }, [defaultDoctorId, selectedDoctorId, singleDoctorId]);
 
   const selectedDoctor = useMemo(
     () => readingDoctors.find((d) => d.id === selectedDoctorId) || readingDoctors[0],
@@ -663,21 +667,23 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
               </div>
             )}
 
-            {/* Doctor Selector */}
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-navy-900">Select Your Name</label>
-              <select
-                value={selectedDoctor?.id || ''}
-                onChange={(e) => setSelectedDoctorId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-navy-950 focus:outline-none focus:ring-2 focus:ring-gold-400"
-              >
-                {readingDoctors.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {formatMemberName(d)} — {d.isInstructor ? d.credential : d.candidacyLevel}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Doctor Selector (hidden when embedded on an individual doctor's page) */}
+            {!singleDoctorId && (
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-navy-900">Select Your Name</label>
+                <select
+                  value={selectedDoctor?.id || ''}
+                  onChange={(e) => setSelectedDoctorId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-navy-950 focus:outline-none focus:ring-2 focus:ring-gold-400"
+                >
+                  {readingDoctors.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {formatMemberName(d)} — {d.isInstructor ? d.credential : d.candidacyLevel}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* SIGN-OFF 1: DECEMBER 2026 */}
             <div
@@ -839,7 +845,8 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
       {/* ================================================================= */}
       {/* COHORT SIGN-OFF & DISCOVERIES TRACKER TABLE                       */}
       {/* ================================================================= */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      {!singleDoctorId && (
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-semibold text-navy-950 flex items-center gap-2">
@@ -969,6 +976,7 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 };

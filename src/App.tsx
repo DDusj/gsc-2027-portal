@@ -291,13 +291,73 @@ export default function App() {
 
   const currentUser = auth.user;
 
+  // Role-based access tiers:
+  // 1. Admin (Lisa Dickholtz & Dr. Daiki ONLY) -> ALL pages
+  // 2. GSC Directors & Instructors -> ALL pages EXCEPT Admin
+  // 3. Participants (member) -> ONLY LP (Event), Certification Chart, & Individual Page
+  //    AND Participants MUST complete 100% of their profile info BEFORE entering LP!
+  const isAdmin = currentUser.isAdmin;
+  const isFaculty = !isAdmin && currentUser.accessLevel === 'instructor';
+  const isParticipant = !isAdmin && !isFaculty;
+  const canAccessFacultyPages = isAdmin || isFaculty;
+
+  const matchedUserDoctor = (() => {
+    if (currentUser.doctorId) {
+      const byId = doctors.find((d) => d.id === currentUser.doctorId);
+      if (byId) return byId;
+    }
+    const em = currentUser.email.trim().toLowerCase();
+    const byEmail = doctors.find((d) => d.email.trim().toLowerCase() === em);
+    if (byEmail) return byEmail;
+    if (em === 'nuccajp@gmail.com' || em === 'daiki.dc@gmail.com') {
+      return doctors.find((d) => d.id === 'daiki-ishiyama') || null;
+    }
+    if (em === 'ldickholtz@comcast.net') {
+      return doctors.find((d) => d.id === 'lisa-dickholtz') || null;
+    }
+    return null;
+  })();
+
+  const participantNeedsCompletion =
+    isParticipant &&
+    Boolean(matchedUserDoctor) &&
+    !getCompletionReport(matchedUserDoctor!).isComplete;
+
+  // Compute safe active route honoring role restrictions & participant completion gate
+  let effectiveRoute: ActiveRoute = route;
+  if (participantNeedsCompletion && matchedUserDoctor) {
+    effectiveRoute = { view: 'edit', doctorId: matchedUserDoctor.id };
+  } else if (isParticipant) {
+    if (
+      route.view === 'directory' ||
+      route.view === 'sessions' ||
+      route.view === 'reading' ||
+      route.view === 'admin'
+    ) {
+      effectiveRoute = { view: 'home' };
+    } else if (route.view === 'edit' && matchedUserDoctor && route.doctorId !== matchedUserDoctor.id) {
+      effectiveRoute = { view: 'edit', doctorId: matchedUserDoctor.id };
+    }
+  } else if (isFaculty && route.view === 'admin') {
+    effectiveRoute = { view: 'home' };
+  }
+
+  const defaultEditDoctorId =
+    matchedUserDoctor?.id || (route.view === 'edit' ? route.doctorId : doctors[0].id);
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-navy-900">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 text-navy-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <button
-            onClick={() => navigate({ view: 'home' })}
+            onClick={() => {
+              if (participantNeedsCompletion && matchedUserDoctor) {
+                navigate({ view: 'edit', doctorId: matchedUserDoctor.id });
+              } else {
+                navigate({ view: 'home' });
+              }
+            }}
             className="flex items-center gap-3 text-left group"
           >
             <div className="w-11 h-11 rounded-xl bg-white border border-slate-200/90 p-0.5 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform overflow-hidden shrink-0">
@@ -319,73 +379,95 @@ export default function App() {
 
           <nav className="flex items-center gap-1 sm:gap-1.5">
             <button
+              disabled={participantNeedsCompletion}
+              title={
+                participantNeedsCompletion
+                  ? 'Complete 100% of your individual profile first to enter the Event LP'
+                  : 'Event Landing Page'
+              }
               onClick={() => navigate({ view: 'home' })}
               className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                route.view === 'home'
-                  ? 'bg-navy-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+                participantNeedsCompletion
+                  ? 'text-slate-300 cursor-not-allowed'
+                  : effectiveRoute.view === 'home'
+                    ? 'bg-navy-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
               <span>Event</span>
             </button>
+            {canAccessFacultyPages && (
+              <button
+                onClick={() => navigate({ view: 'directory' })}
+                className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                  effectiveRoute.view === 'directory'
+                    ? 'bg-navy-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Member Directory</span>
+                <span className="sm:hidden">Members</span>
+              </button>
+            )}
             <button
-              onClick={() => navigate({ view: 'directory' })}
-              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                route.view === 'directory'
-                  ? 'bg-navy-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Member Directory</span>
-              <span className="sm:hidden">Members</span>
-            </button>
-            <button
+              disabled={participantNeedsCompletion}
+              title={
+                participantNeedsCompletion
+                  ? 'Complete 100% of your individual profile first'
+                  : 'Certification Progress Chart'
+              }
               onClick={() => navigate({ view: 'progress' })}
               className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                route.view === 'progress'
-                  ? 'bg-navy-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+                participantNeedsCompletion
+                  ? 'text-slate-300 cursor-not-allowed'
+                  : effectiveRoute.view === 'progress'
+                    ? 'bg-navy-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
               }`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Certification Chart</span>
               <span className="md:hidden">Chart</span>
             </button>
-            <button
-              onClick={() => navigate({ view: 'sessions' })}
-              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                route.view === 'sessions'
-                  ? 'bg-navy-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
-              }`}
-            >
-              <Video className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">GSC Sessions</span>
-              <span className="md:hidden">Sessions</span>
-            </button>
-            <button
-              onClick={() => navigate({ view: 'reading' })}
-              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                route.view === 'reading'
-                  ? 'bg-navy-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
-              }`}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Reading</span>
-              <span className="md:hidden">Read</span>
-            </button>
+            {canAccessFacultyPages && (
+              <button
+                onClick={() => navigate({ view: 'sessions' })}
+                className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                  effectiveRoute.view === 'sessions'
+                    ? 'bg-navy-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+                }`}
+              >
+                <Video className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">GSC Sessions</span>
+                <span className="md:hidden">Sessions</span>
+              </button>
+            )}
+            {canAccessFacultyPages && (
+              <button
+                onClick={() => navigate({ view: 'reading' })}
+                className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                  effectiveRoute.view === 'reading'
+                    ? 'bg-navy-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Reading</span>
+                <span className="md:hidden">Read</span>
+              </button>
+            )}
             <button
               onClick={() =>
                 navigate({
                   view: 'edit',
-                  doctorId: route.view === 'edit' ? route.doctorId : doctors[0].id,
+                  doctorId: defaultEditDoctorId,
                 })
               }
               className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                route.view === 'edit'
+                effectiveRoute.view === 'edit'
                   ? 'bg-gold-500 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
               }`}
@@ -394,11 +476,11 @@ export default function App() {
               <span className="hidden lg:inline">My Profile</span>
               <span className="lg:hidden">Edit</span>
             </button>
-            {currentUser.isAdmin && (
+            {isAdmin && (
               <button
                 onClick={() => navigate({ view: 'admin' })}
                 className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                  route.view === 'admin'
+                  effectiveRoute.view === 'admin'
                     ? 'bg-gold-500 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
                 }`}
@@ -438,16 +520,17 @@ export default function App() {
 
       {/* Main Page Content */}
       <main className="flex-1 bg-white">
-        {route.view === 'home' && (
+        {effectiveRoute.view === 'home' && (
           <EventLandingPage
             doctors={doctors}
+            canAccessDirectory={canAccessFacultyPages}
             onGoDirectory={() => navigate({ view: 'directory' })}
             onGoProgress={() => navigate({ view: 'progress' })}
-            onGoEdit={(id) => navigate({ view: 'edit', doctorId: id ?? doctors[0].id })}
+            onGoEdit={(id) => navigate({ view: 'edit', doctorId: id ?? defaultEditDoctorId })}
           />
         )}
 
-        {route.view === 'directory' && (
+        {effectiveRoute.view === 'directory' && canAccessFacultyPages && (
           <>
             {/* Member Directory Header */}
             <section className="relative bg-white text-navy-950 overflow-hidden border-b border-slate-200/80">
@@ -650,17 +733,23 @@ export default function App() {
           </>
         )}
 
-        {route.view === 'progress' && (
+        {effectiveRoute.view === 'progress' && (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <CertificationGantt
               doctors={doctors}
-              onEditDoctor={handleEditDoctor}
+              onEditDoctor={(doc) => {
+                if (isParticipant && matchedUserDoctor && doc.id !== matchedUserDoctor.id) {
+                  navigate({ view: 'edit', doctorId: matchedUserDoctor.id });
+                } else {
+                  handleEditDoctor(doc);
+                }
+              }}
               onSaveSteps={handleSaveDoctor}
             />
           </div>
         )}
 
-        {route.view === 'sessions' && (
+        {effectiveRoute.view === 'sessions' && canAccessFacultyPages && (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <SessionParticipationView
               doctors={doctors}
@@ -670,7 +759,7 @@ export default function App() {
           </div>
         )}
 
-        {route.view === 'reading' && (
+        {effectiveRoute.view === 'reading' && canAccessFacultyPages && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <ReadingAssignmentView
               doctors={doctors}
@@ -681,20 +770,25 @@ export default function App() {
           </div>
         )}
 
-        {route.view === 'edit' && (
+        {effectiveRoute.view === 'edit' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <DoctorEditorView
               doctors={doctors}
-              selectedDoctorId={route.doctorId}
+              selectedDoctorId={effectiveRoute.doctorId}
               currentUserName={currentUser.name}
+              currentUserEmail={currentUser.email}
+              isParticipantOnly={isParticipant}
+              mustCompleteBeforeLP={participantNeedsCompletion}
+              canSwitchProfile={canAccessFacultyPages || !matchedUserDoctor}
               onSelectDoctorId={(id) => navigate({ view: 'edit', doctorId: id })}
               onSave={handleSaveDoctor}
               onBackToDirectory={() => navigate({ view: 'directory' })}
+              onGoToLP={() => navigate({ view: 'home' })}
             />
           </div>
         )}
 
-        {route.view === 'admin' && currentUser.isAdmin && (
+        {effectiveRoute.view === 'admin' && isAdmin && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <AdminDashboard
               doctors={doctors}

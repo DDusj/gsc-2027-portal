@@ -193,6 +193,18 @@ export interface CompletionReport {
 
 export function getCompletionReport(doc: DoctorProfile): CompletionReport {
   const checks: CompletionCheckItem[] = [
+    {
+      key: 'preferredNickname',
+      label: 'Nickname (What to Call You)',
+      sectionId: 'sec-personal',
+      ok: Boolean((doc.preferredNickname || '').trim()),
+    },
+    {
+      key: 'certificateName',
+      label: 'Official Name for Certificate',
+      sectionId: 'sec-personal',
+      ok: Boolean((doc.certificateName || '').trim()),
+    },
     { key: 'clinicName', label: 'Clinic Name', sectionId: 'sec-business', ok: Boolean(doc.clinicName.trim()) },
     { key: 'clinicAddress', label: 'Clinic Address', sectionId: 'sec-business', ok: Boolean(doc.clinicAddress.trim()) },
     { key: 'businessPhone', label: 'Business Phone', sectionId: 'sec-business', ok: Boolean(doc.businessPhone.trim()) },

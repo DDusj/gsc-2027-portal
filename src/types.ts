@@ -103,6 +103,8 @@ export interface DoctorProfile {
   id: string;
   firstName: string;
   lastName: string;
+  preferredNickname?: string;
+  certificateName?: string;
   email: string;
   cellPhone: string;
   credential: CredentialRole;
@@ -149,6 +151,8 @@ export interface DoctorProfile {
 export interface DoctorOverride {
   firstName?: string;
   lastName?: string;
+  preferredNickname?: string;
+  certificateName?: string;
   email?: string;
   cellPhone?: string;
   candidacyLevel?: CandidacyLevel;

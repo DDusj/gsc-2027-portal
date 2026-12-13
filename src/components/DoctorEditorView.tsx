@@ -49,14 +49,20 @@ import {
 import { SocialIcon } from './SocialIcons';
 import { MediaUploadFolder } from './MediaUploadFolder';
 import { CaseSubmissionHub } from './CaseSubmissionHub';
+import { ReadingAssignmentView } from './ReadingAssignmentView';
 
 interface DoctorEditorViewProps {
   doctors: DoctorProfile[];
   selectedDoctorId: string;
   currentUserName?: string;
+  currentUserEmail?: string;
+  isParticipantOnly?: boolean;
+  mustCompleteBeforeLP?: boolean;
+  canSwitchProfile?: boolean;
   onSelectDoctorId: (id: string) => void;
   onSave: (id: string, patch: DoctorOverride) => Promise<void>;
   onBackToDirectory: () => void;
+  onGoToLP?: () => void;
 }
 
 const DRINK_PRESETS = [
@@ -138,9 +144,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   doctors,
   selectedDoctorId,
   currentUserName,
+  currentUserEmail,
+  isParticipantOnly = false,
+  mustCompleteBeforeLP = false,
+  canSwitchProfile = true,
   onSelectDoctorId,
   onSave,
   onBackToDirectory,
+  onGoToLP,
 }) => {
   const doctor = doctors.find((d) => d.id === selectedDoctorId) ?? doctors[0];
   const [form, setForm] = useState<DoctorProfile>(doctor);
@@ -262,6 +273,8 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
       const patch: DoctorOverride = {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
+        preferredNickname: (form.preferredNickname || '').trim(),
+        certificateName: (form.certificateName || '').trim(),
         email: form.email.trim(),
         cellPhone: form.cellPhone.trim(),
         candidacyLevel: form.candidacyLevel,
@@ -303,17 +316,57 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
+      {/* Mandatory Participant Completion Gate Banner (Before Entering Event LP) */}
+      {mustCompleteBeforeLP && (
+        <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-extrabold text-amber-950">
+                Complete Your Profile to Enter the GSC 2027 Portal
+              </p>
+              <p className="text-xs text-amber-900 mt-0.5 leading-relaxed">
+                All participants must fill out all required information — including your{' '}
+                <strong>Nickname</strong>, <strong>Official Name for Certificate</strong>, photos,
+                social media (or N/A), drinks, dietary, dinner RSVP, and equipment — and click{' '}
+                <strong>Save Changes</strong> before entering the Event Landing Page (LP) and
+                Certification Chart.
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1.5 rounded-full bg-amber-600 text-white text-xs font-extrabold shrink-0">
+            {completion.missingFields.length} item{completion.missingFields.length !== 1 ? 's' : ''}{' '}
+            remaining
+          </span>
+        </div>
+      )}
+
       {/* Top Navigation & Doctor Switcher Bar */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackToDirectory}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-navy-900"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Doctor Directory
-          </button>
+          {!isParticipantOnly ? (
+            <button
+              type="button"
+              onClick={onBackToDirectory}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-navy-900"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Doctor Directory
+            </button>
+          ) : !mustCompleteBeforeLP && onGoToLP ? (
+            <button
+              type="button"
+              onClick={onGoToLP}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Enter GSC 2027 Event Page (LP)
+            </button>
+          ) : (
+            <span className="text-xs font-bold text-amber-800">
+              Complete 100% of your profile below to unlock Event LP
+            </span>
+          )}
 
           <button
             type="button"
@@ -340,25 +393,27 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             <p className="text-xs text-slate-500 mt-0.5">{tier.label}</p>
           </div>
 
-          <div className="sm:w-72">
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-              Switch Doctor Profile
-            </label>
-            <select
-              value={doctor.id}
-              onChange={(e) => onSelectDoctorId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:bg-white"
-            >
-              {doctors.map((d) => {
-                const rep = getCompletionReport(d);
-                return (
-                  <option key={d.id} value={d.id}>
-                    {d.isInstructor ? '★ ' : ''}{formatMemberName(d)} ({rep.percentage}%)
-                  </option>
-                );
-              })}
-            </select>
-          </div>
+          {canSwitchProfile && (
+            <div className="sm:w-72">
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                Switch Doctor Profile
+              </label>
+              <select
+                value={doctor.id}
+                onChange={(e) => onSelectDoctorId(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:bg-white"
+              >
+                {doctors.map((d) => {
+                  const rep = getCompletionReport(d);
+                  return (
+                    <option key={d.id} value={d.id}>
+                      {d.isInstructor ? '★ ' : ''}{formatMemberName(d)} ({rep.percentage}%)
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          )}
         </div>
 
         {/* Enhanced Individual Doctor Incomplete Work Progress Bar */}
@@ -449,7 +504,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-xs transition-colors"
               >
                 <FolderUp className="w-3.5 h-3.5 text-gold-300" />
-                X-Ray Case Uploads (Peer Review &amp; GSC 2027) →
+                X-Ray Case Uploads →
+              </button>
+              <button
+                type="button"
+                onClick={() => jumpToSection('sec-reading')}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gold-50 hover:bg-gold-100 border border-gold-300 text-gold-900 font-bold transition-colors"
+              >
+                Reading &amp; Audiobook →
               </button>
               <button
                 type="button"
@@ -477,17 +539,24 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
           <button
             type="button"
-            onClick={onBackToDirectory}
+            onClick={isParticipantOnly && onGoToLP ? onGoToLP : onBackToDirectory}
             className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
           >
-            View Directory
+            {isParticipantOnly ? 'Enter Event Page (LP) →' : 'View Directory'}
           </button>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* SECTION 1: PERSONAL INFO & CANDIDACY LEVEL */}
-        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-5">
+        <section
+          id="sec-personal"
+          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+            highlightedSec === 'sec-personal'
+              ? 'border-gold-500 ring-4 ring-gold-200/70'
+              : 'border-slate-200/80'
+          }`}
+        >
           <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
             <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
               <User className="w-4.5 h-4.5" />
@@ -522,6 +591,33 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 required
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Nickname (What you want to be called) <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={form.preferredNickname || ''}
+                onChange={(e) => updateField('preferredNickname', e.target.value)}
+                placeholder="e.g. Marcy, Dr. Stan, Daiki, Nate (for name badge)"
+                className="w-full rounded-xl border border-gold-300 bg-gold-50/20 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-800 mb-1">
+                Official Name for Certificate <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={form.certificateName || ''}
+                onChange={(e) => updateField('certificateName', e.target.value)}
+                placeholder={`e.g. Dr. ${form.firstName} ${form.lastName}, DC`}
+                className="w-full rounded-xl border border-gold-300 bg-gold-50/20 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:bg-white"
+              />
+              <p className="text-[10.5px] text-slate-500 mt-1">
+                Printed exactly as entered on your official GSC 2027 Certificate of Completion.
+              </p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-navy-800 mb-1">
@@ -1667,10 +1763,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             allDoctors={doctors}
             currentUserName={currentUserName}
             onSave={onSave}
-            onSwitchDoctor={(targetId) => {
-              onSelectDoctorId(targetId);
-              setTimeout(() => jumpToSection('sec-case-uploads'), 120);
-            }}
+            onSwitchDoctor={
+              canSwitchProfile
+                ? (targetId) => {
+                    onSelectDoctorId(targetId);
+                    setTimeout(() => jumpToSection('sec-case-uploads'), 120);
+                  }
+                : undefined
+            }
           />
         </section>
 
@@ -1715,6 +1815,33 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               updateField('officePhotoUrl', url);
             }}
             onCountChange={setMediaCount}
+          />
+        </section>
+
+        {/* SECTION 7: REQUIRED READING & AUDIOBOOK ASSIGNMENT */}
+        <section
+          id="sec-reading"
+          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+            highlightedSec === 'sec-reading'
+              ? 'border-gold-500 ring-4 ring-gold-200/70'
+              : 'border-slate-200/80'
+          }`}
+        >
+          <div className="border-b border-slate-100 pb-3.5">
+            <h2 className="text-base font-bold text-navy-900">
+              7. Reading &amp; Audiobook Assignment — “Integrity: Without It, Nothing Works”
+            </h2>
+            <p className="text-xs text-slate-500">
+              Listen up to 2.0x speed, record what you discovered, and sign off for December 2026
+              and January 15, 2027.
+            </p>
+          </div>
+          <ReadingAssignmentView
+            doctors={doctors}
+            currentUserEmail={currentUserEmail}
+            currentUserName={currentUserName}
+            singleDoctorId={doctor.id}
+            onSaveReading={onSave}
           />
         </section>
 
