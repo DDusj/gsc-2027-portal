@@ -166,8 +166,8 @@ export const LoginGate: React.FC<LoginGateProps> = ({
               alt="Dr. Marshall Dickholtz Jr."
               className="w-7 h-7 rounded-full object-cover object-top border border-gold-300"
             />
-            <span className="text-[11px] font-semibold text-navy-900">
-              Honoring Dr. Marshall Dickholtz Jr.
+            <span className="text-[11px] font-semibold text-navy-900 whitespace-nowrap">
+              Honoring Dr.&nbsp;Marshall Dickholtz&nbsp;Jr.
             </span>
           </div>
         </div>

@@ -80,7 +80,7 @@ interface CalendarDayColumn {
 // Calendar spans 5:00 AM (5) to 11:00 PM (23) = 18 hours
 const CAL_START_HOUR = 5;
 const CAL_END_HOUR = 23;
-const CAL_PX_PER_HOUR = 58;
+const CAL_PX_PER_HOUR = 62;
 const CAL_TOTAL_HEIGHT = (CAL_END_HOUR - CAL_START_HOUR) * CAL_PX_PER_HOUR;
 
 const CAL_HOUR_MARKS = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
@@ -545,13 +545,13 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                       <Sparkles className="w-3.5 h-3.5" />
                       The Gregory Standard · Pathway to Mastery
                     </span>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold-50 border border-gold-200 text-gold-800 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold-50 border border-gold-200 text-gold-800 text-[11px] font-bold whitespace-nowrap">
                       <img
                         src="/images/dr-marshall-dickholtz-jr.jpg"
                         alt="Dr. Marshall Dickholtz Jr."
-                        className="w-4 h-4 rounded-full object-cover object-top"
+                        className="w-4 h-4 rounded-full object-cover object-top shrink-0"
                       />
-                      Honoring Dr. Marshall Dickholtz Jr.
+                      Honoring Dr.&nbsp;Marshall Dickholtz&nbsp;Jr.
                     </span>
                   </div>
 
@@ -566,9 +566,10 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
 
               <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
                 We look forward to seeing you in{' '}
-                <strong className="text-navy-900">Carefree, Arizona</strong> for four intensive days
-                of precision NUCCA mastery, Dr. Marshall Dickholtz Jr.&apos;s original and new
-                material, and exclusive hands-on clinical practice.
+                <strong className="text-navy-900">Carefree,&nbsp;Arizona</strong> for four intensive
+                days of precision NUCCA mastery,{' '}
+                <span className="whitespace-nowrap">Dr.&nbsp;Marshall Dickholtz&nbsp;Jr.&apos;s</span>{' '}
+                original and new material, and exclusive hands-on clinical practice.
               </p>
 
               {/* Key Event Meta Pills */}
@@ -792,9 +793,9 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   </span>
                   <span className="text-xs font-semibold text-slate-500">{col.dayFull}</span>
                 </div>
-                <div className="mt-1.5 inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700">
-                  <Utensils className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{col.mealNote}</span>
+                <div className="mt-1.5 inline-flex items-start gap-1 text-[10.5px] font-semibold text-emerald-700 leading-tight">
+                  <Utensils className="w-3 h-3 shrink-0 mt-0.5" />
+                  <span>{col.mealNote}</span>
                 </div>
               </div>
             ))}
@@ -839,36 +840,35 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                 {col.events.map((ev) => {
                   const top = (ev.startHour - CAL_START_HOUR) * CAL_PX_PER_HOUR + 1;
                   const rawHeight = (ev.endHour - ev.startHour) * CAL_PX_PER_HOUR - 2;
-                  const height = Math.max(rawHeight, 26);
+                  const height = Math.max(rawHeight, 29);
                   const style = EVENT_KIND_STYLE[ev.kind];
-                  const isHalfHour = height < 44;
-                  const isCompact = height < 68;
+                  const isHalfHour = height < 46;
+                  const isOneHour = height >= 46 && height < 74;
                   const clickable = Boolean(ev.targetSection);
 
                   const inner = (
-                    <div className="h-full flex flex-col justify-center overflow-hidden">
+                    <div
+                      className={`h-full flex flex-col overflow-hidden ${
+                        isHalfHour ? 'justify-center' : 'justify-start pt-0.5'
+                      }`}
+                    >
                       {isHalfHour ? (
                         <div className="flex items-center justify-between gap-1 min-w-0">
-                          <span className={`text-[10px] font-extrabold truncate ${style.title}`}>
+                          <span className={`text-[10px] font-extrabold leading-none ${style.title}`}>
                             {ev.timeLabel.split('–')[0].trim()} · {ev.title}
                           </span>
-                          {ev.ctaLabel && (
-                            <span className="text-[9px] font-extrabold text-violet-800 shrink-0 underline">
-                              {ev.ctaLabel}
-                            </span>
-                          )}
                         </div>
                       ) : (
                         <div className="min-w-0">
                           <div className="flex items-center justify-between gap-1">
                             <span
-                              className={`text-[9.5px] font-extrabold uppercase tracking-tight leading-none truncate ${style.time}`}
+                              className={`text-[9.5px] font-extrabold uppercase tracking-tight leading-none whitespace-nowrap ${style.time}`}
                             >
                               {ev.timeLabel}
                             </span>
                             {ev.ctaLabel && (
                               <span
-                                className={`text-[9px] font-extrabold shrink-0 underline ${
+                                className={`text-[9px] font-extrabold shrink-0 underline whitespace-nowrap ${
                                   ev.kind === 'class' ? 'text-gold-300' : 'text-navy-800'
                                 }`}
                               >
@@ -877,15 +877,15 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                             )}
                           </div>
                           <p
-                            className={`font-extrabold leading-tight truncate ${
-                              isCompact ? 'text-[10.5px] mt-0.5' : 'text-xs mt-1'
+                            className={`font-extrabold leading-snug break-words [text-wrap:balance] ${
+                              isOneHour ? 'text-[10.5px] mt-0.5' : 'text-xs mt-1'
                             } ${style.title}`}
                           >
                             {ev.title}
                           </p>
-                          {!isCompact && ev.subtitle && (
+                          {!isOneHour && ev.subtitle && (
                             <p
-                              className={`text-[10px] leading-snug mt-0.5 line-clamp-3 ${
+                              className={`text-[10px] leading-snug mt-0.5 ${
                                 ev.kind === 'class' ? 'text-navy-100' : 'text-slate-600'
                               }`}
                             >
@@ -1109,8 +1109,8 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   </span>
                 </div>
                 <div className="absolute bottom-4 left-5 right-5 text-white">
-                  <h3 className="text-2xl font-bold leading-tight">
-                    Dr. Marshall Dickholtz&apos;s Carefree Office
+                  <h3 className="text-2xl font-bold leading-tight [text-wrap:balance]">
+                    Dr.&nbsp;Marshall Dickholtz&apos;s Carefree&nbsp;Office
                   </h3>
                   <p className="text-xs text-slate-200 mt-0.5">
                     Sundance Gardens · Exclusive Hands-On Adjusting &amp; Practical Sessions
@@ -1191,14 +1191,21 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
               <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-300">
                 The Legacy of Precision NUCCA
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-white leading-tight">
-                Honoring Dr. Marshall Dickholtz Jr.
+              <h2 className="font-display font-semibold text-white leading-tight">
+                <span className="block text-xl sm:text-2xl text-gold-200/95 font-medium">
+                  Honoring
+                </span>
+                <span className="block text-2xl sm:text-3xl lg:text-[2.15rem] whitespace-nowrap mt-0.5">
+                  Dr.&nbsp;Marshall Dickholtz&nbsp;Jr.
+                </span>
               </h2>
               <p className="text-sm text-navy-100/90 leading-relaxed">
                 GSC 2027 continues the lifelong clinical mastery and teaching legacy of{' '}
-                <strong className="text-white">Dr. Marshall Dickholtz Jr.</strong> — featuring his
-                original and newly presented material alongside exclusive hands-on clinical practice
-                at his Carefree, Arizona office.
+                <strong className="text-white whitespace-nowrap">
+                  Dr.&nbsp;Marshall Dickholtz&nbsp;Jr.
+                </strong>{' '}
+                — featuring his original and newly presented material alongside exclusive hands-on
+                clinical practice at his Carefree, Arizona office.
               </p>
             </div>
             <div className="md:col-span-3 flex justify-center">

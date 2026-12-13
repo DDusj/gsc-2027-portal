@@ -500,7 +500,7 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
                       Ch. {ch.number} · {formatTime(ch.durationSec)}
                       {done && <Check className="w-3 h-3 text-emerald-400" />}
                     </div>
-                    <div className="text-xs font-semibold truncate">{ch.title}</div>
+                    <div className="text-xs font-semibold leading-snug">{ch.title}</div>
                   </div>
                   {active && isPlaying && (
                     <span className="w-2 h-2 rounded-full bg-gold-400 animate-pulse shrink-0" />

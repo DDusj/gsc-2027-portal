@@ -1095,7 +1095,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 <h2 className="text-base font-bold text-navy-900">
                   1. Personal Info, Candidacy Level &amp; Certification Goals
                 </h2>
-                <p className="text-xs text-slate-500 truncate">
+                <p className="text-xs text-slate-500 leading-snug">
                   {collapsedSections['sec-personal']
                     ? `${formatMemberName(form)} · Nickname: ${form.preferredNickname || '—'} · ${form.candidacyLevel}`
                     : 'Verify your contact details, nickname, certificate name, and certification target dates'}
@@ -1379,7 +1379,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 <h2 className="text-base font-bold text-navy-900">
                   2. Business / Clinic Info &amp; Photos
                 </h2>
-                <p className="text-xs text-slate-500 truncate">
+                <p className="text-xs text-slate-500 leading-snug">
                   {collapsedSections['sec-business']
                     ? `${form.clinicName || 'Clinic'} · ${form.city}, ${form.stateRegion}`
                     : 'Verify your clinic details, official portrait, and office photo (click photos to inspect full size)'}
@@ -1849,9 +1849,9 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 <h2 className="text-base font-bold text-navy-900">
                   4. Hotel Room, Dinner RSVP, Drinks, Service &amp; Equipment
                 </h2>
-                <p className="text-xs text-slate-500 truncate">
+                <p className="text-xs text-slate-500 leading-snug">
                   {collapsedSections['sec-preferences']
-                    ? `Room: ${form.eventPreferences.roomBooked || '—'} · Thu: ${form.eventPreferences.thursdayDinnerRsvp || '—'} · Fri: ${form.eventPreferences.fridayDinnerRsvp || '—'} · Service: ${form.eventPreferences.russamanoService || '—'}`
+                    ? `Room: ${form.isInstructor ? 'Booked by GSC (Tue–Sun)' : form.eventPreferences.stayingAtHotel === 'No' ? 'Not at Hotel' : form.eventPreferences.roomBooked || '—'} · Thu: ${form.eventPreferences.thursdayDinnerRsvp || '—'} · Fri: ${form.eventPreferences.fridayDinnerRsvp || '—'} · Service: ${form.eventPreferences.russamanoService || '—'}`
                     : "Confirm hotel booking & roommate sync, meals, drinks, extra shirts, tools, and Dr. Russamano's schedule"}
                 </p>
               </div>
