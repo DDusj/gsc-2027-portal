@@ -6,7 +6,6 @@ import {
   BarChart3,
   Building2,
   Calendar,
-  CalendarClock,
   Camera,
   CheckCircle2,
   Clock,
@@ -107,10 +106,10 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 20,
         timeLabel: 'From 10:00 AM',
         title: 'Dr. Michael Russamano Service',
-        subtitle: 'RSVP Only · Request Required · @ Office',
+        subtitle: 'Advance Request Required · @ Office',
         kind: 'service',
         targetSection: 'sec-russamano',
-        ctaLabel: 'Request →',
+        ctaLabel: 'Request Slot →',
       },
     ],
   },
@@ -129,10 +128,10 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 16.5,
         timeLabel: 'Daytime',
         title: 'Dr. Michael Russamano Service',
-        subtitle: 'RSVP Only · Request Required · @ Office',
+        subtitle: 'Advance Request Required · @ Office',
         kind: 'service',
         targetSection: 'sec-russamano',
-        ctaLabel: 'Request →',
+        ctaLabel: 'Request Slot →',
       },
       {
         id: 'wed-xray-1700',
@@ -729,35 +728,6 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
           </div>
         </div>
 
-        {/* Pre-Course Professional Service Banner */}
-        <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-gold-50/70 to-white border-2 border-gold-300 p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-gold-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <CalendarClock className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold uppercase tracking-wider mb-1">
-                RSVP Only · Advance Request Required
-              </span>
-              <h3 className="text-base font-bold text-navy-950">
-                Professional Service — Dr. Michael Russamano
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-700 mt-0.5">
-                RSVP only for <strong className="text-navy-950">Tue Feb 2 (from 10:00 AM)</strong>{' '}
-                &amp; <strong className="text-navy-950">Wed Feb 3</strong>. View details and submit
-                your request on your Individual Page.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => onGoEdit(undefined, 'sec-russamano')}
-            className="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 shadow-sm"
-          >
-            Reserve My Slot
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
         {/* Desktop Time-Grid Calendar (Tue Feb 2 – Sat Feb 6, 2027) */}
         <div className="hidden lg:block rounded-3xl border border-slate-200 bg-white shadow-card overflow-hidden">
           {/* Day Column Headers */}
@@ -856,7 +826,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                             >
                               {ev.timeLabel}
                             </span>
-                            {ev.ctaLabel && (
+                            {ev.ctaLabel && ev.kind !== 'service' && (
                               <span
                                 className={`text-[9px] font-extrabold shrink-0 underline whitespace-nowrap ${
                                   ev.kind === 'class' ? 'text-gold-300' : 'text-navy-800'
@@ -866,9 +836,16 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                               </span>
                             )}
                           </div>
+                          {ev.kind === 'service' && (
+                            <div className="mt-1.5">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-xs whitespace-nowrap">
+                                RSVP ONLY
+                              </span>
+                            </div>
+                          )}
                           <p
                             className={`font-extrabold leading-snug break-words [text-wrap:balance] ${
-                              isOneHour ? 'text-[10.5px] mt-0.5' : 'text-xs mt-1'
+                              isOneHour ? 'text-[10.5px] mt-0.5' : ev.kind === 'service' ? 'text-[13px] mt-1.5' : 'text-xs mt-1'
                             } ${style.title}`}
                           >
                             {ev.title}
@@ -876,11 +853,22 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                           {!isOneHour && ev.subtitle && (
                             <p
                               className={`text-[10px] leading-snug mt-0.5 ${
-                                ev.kind === 'class' ? 'text-navy-100' : 'text-slate-600'
+                                ev.kind === 'class'
+                                  ? 'text-navy-100'
+                                  : ev.kind === 'service'
+                                    ? 'text-rose-900 font-bold'
+                                    : 'text-slate-600'
                               }`}
                             >
                               {ev.subtitle}
                             </p>
+                          )}
+                          {ev.kind === 'service' && ev.ctaLabel && (
+                            <div className="mt-2.5">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-navy-900 text-white text-[10px] font-extrabold whitespace-nowrap shadow-xs">
+                                {ev.ctaLabel}
+                              </span>
+                            </div>
                           )}
                         </div>
                       )}
@@ -939,9 +927,16 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   const content = (
                     <>
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`text-[10.5px] font-extrabold ${style.time}`}>
-                          {ev.timeLabel}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`text-[10.5px] font-extrabold ${style.time}`}>
+                            {ev.timeLabel}
+                          </span>
+                          {ev.kind === 'service' && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9.5px] font-extrabold uppercase tracking-wider whitespace-nowrap">
+                              RSVP ONLY
+                            </span>
+                          )}
+                        </div>
                         {ev.ctaLabel && (
                           <span
                             className={`text-[10.5px] font-extrabold underline ${
