@@ -773,17 +773,8 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                     {col.dayShort} · {col.monthLabel}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${
-                      col.key === 'tue'
-                        ? 'bg-amber-100 text-amber-900'
-                        : 'bg-navy-900 text-gold-300'
-                    }`}
-                  >
-                    {col.tag}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
@@ -940,15 +931,6 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   </span>
                   <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">{col.mealNote}</p>
                 </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    col.key === 'tue'
-                      ? 'bg-amber-100 text-amber-900'
-                      : 'bg-navy-900 text-gold-300'
-                  }`}
-                >
-                  {col.tag}
-                </span>
               </div>
               <div className="p-3 space-y-2">
                 {col.events.map((ev) => {
