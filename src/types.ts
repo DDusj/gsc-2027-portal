@@ -140,6 +140,8 @@ export interface DoctorProfile {
   casePresentedSessions?: string[];
   // Structured Certification-Style Case Uploads (Peer Review & For GSC 2027)
   caseSubmissions?: DoctorCaseSubmissions;
+  // Required Reading Assignment ("Integrity: Without It, Nothing Works")
+  readingAssignment?: DoctorReadingAssignment;
   // Metadata
   updatedAt?: string;
 }
@@ -171,6 +173,7 @@ export interface DoctorOverride {
   attendedSessions?: string[];
   casePresentedSessions?: string[];
   caseSubmissions?: DoctorCaseSubmissions;
+  readingAssignment?: DoctorReadingAssignment;
   updatedAt?: string;
 }
 
@@ -260,5 +263,19 @@ export interface DoctorCaseSubmissions {
   presentationCompletedDate?: string;
   peerReviewSets: PeerReviewCaseSet[];
   gsc2027Sets: [Gsc2027CaseSet, Gsc2027CaseSet];
+}
+
+export interface ReadingSignOffEntry {
+  discovered: string;
+  signedName: string;
+  signedDate: string; // YYYY-MM-DD
+  completed: boolean;
+  updatedAt?: string;
+}
+
+export interface DoctorReadingAssignment {
+  listenedChapters?: string[];
+  december2026?: ReadingSignOffEntry;
+  january2027?: ReadingSignOffEntry;
 }
 

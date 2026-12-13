@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Award,
   BarChart3,
+  BookOpen,
   Calendar,
   Edit3,
   Globe2,
@@ -37,6 +38,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { CertificationGantt } from './components/CertificationGantt';
 import { EventLandingPage } from './components/EventLandingPage';
 import { SessionParticipationView } from './components/SessionParticipationView';
+import { ReadingAssignmentView } from './components/ReadingAssignmentView';
 import { LoginGate } from './components/LoginGate';
 
 type ActiveRoute =
@@ -44,6 +46,7 @@ type ActiveRoute =
   | { view: 'directory' }
   | { view: 'progress' }
   | { view: 'sessions' }
+  | { view: 'reading' }
   | { view: 'edit'; doctorId: string }
   | { view: 'admin' };
 
@@ -60,6 +63,9 @@ function parseHash(): ActiveRoute {
   }
   if (hash.startsWith('sessions')) {
     return { view: 'sessions' };
+  }
+  if (hash.startsWith('reading')) {
+    return { view: 'reading' };
   }
   if (hash.startsWith('edit/')) {
     const id = hash.slice('edit/'.length).split('?')[0];
@@ -131,6 +137,8 @@ export default function App() {
       window.location.hash = '/progress';
     } else if (next.view === 'sessions') {
       window.location.hash = '/sessions';
+    } else if (next.view === 'reading') {
+      window.location.hash = '/reading';
     } else if (next.view === 'admin') {
       window.location.hash = '/admin';
     } else {
@@ -356,6 +364,18 @@ export default function App() {
               <Video className="w-3.5 h-3.5" />
               <span className="hidden md:inline">GSC Sessions</span>
               <span className="md:hidden">Sessions</span>
+            </button>
+            <button
+              onClick={() => navigate({ view: 'reading' })}
+              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                route.view === 'reading'
+                  ? 'bg-navy-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Reading</span>
+              <span className="md:hidden">Read</span>
             </button>
             <button
               onClick={() =>
@@ -646,6 +666,17 @@ export default function App() {
               doctors={doctors}
               onEditDoctor={handleEditDoctor}
               onSaveAttendance={handleSaveDoctor}
+            />
+          </div>
+        )}
+
+        {route.view === 'reading' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <ReadingAssignmentView
+              doctors={doctors}
+              currentUserEmail={currentUser.email}
+              currentUserName={currentUser.name}
+              onSaveReading={handleSaveDoctor}
             />
           </div>
         )}
