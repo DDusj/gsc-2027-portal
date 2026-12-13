@@ -48,6 +48,7 @@ import {
 } from '../types';
 import {
   CANDIDACY_LEVELS,
+  GSC_PHOTOS_DRIVE_URL,
   HAMPTON_BOOKING_URL,
   SOCIAL_PLATFORMS,
   XRAY_PRACTICAL_SLOTS,
@@ -3368,19 +3369,42 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </button>
 
           {!collapsedSections['sec-media-folder'] && (
-          <MediaUploadFolder
-            doctorId={doctor.id}
-            doctorName={formatMemberName(form)}
-            onSetPortrait={(url) => {
-              setPortraitError(false);
-              updateField('doctorPhotoUrl', url);
-            }}
-            onSetOfficePhoto={(url) => {
-              setImgError(false);
-              updateField('officePhotoUrl', url);
-            }}
-            onCountChange={setMediaCount}
-          />
+          <div className="space-y-4">
+            <div className="rounded-xl bg-gradient-to-r from-amber-50 via-gold-50/70 to-white border border-gold-300 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-navy-950">
+                <p className="font-extrabold">
+                  GSC 2027 Shared Photos &amp; Videos Folder (Google Drive — No Restrictions)
+                </p>
+                <p className="text-slate-600 mt-0.5">
+                  Uploading event memories, highlight video clips, or photos of instructors &amp;
+                  volunteers? Drop them directly into our shared GSC 2027 Google Drive folder!
+                </p>
+              </div>
+              <a
+                href={GSC_PHOTOS_DRIVE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs shrink-0"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Open GSC 2027 Drive Folder
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <MediaUploadFolder
+              doctorId={doctor.id}
+              doctorName={formatMemberName(form)}
+              onSetPortrait={(url) => {
+                setPortraitError(false);
+                updateField('doctorPhotoUrl', url);
+              }}
+              onSetOfficePhoto={(url) => {
+                setImgError(false);
+                updateField('officePhotoUrl', url);
+              }}
+              onCountChange={setMediaCount}
+            />
+          </div>
           )}
         </section>
 

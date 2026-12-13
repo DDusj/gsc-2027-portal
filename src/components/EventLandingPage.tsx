@@ -7,19 +7,26 @@ import {
   Building2,
   Calendar,
   CalendarClock,
+  Camera,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Edit3,
   ExternalLink,
+  Film,
+  Heart,
   Hotel,
   MapPin,
   Phone,
   ShieldAlert,
   Sparkles,
+  Upload,
   Users,
   Utensils,
 } from 'lucide-react';
 import { DoctorProfile } from '../types';
+import { GSC_PHOTOS_DRIVE_URL } from '../utils/doctorHelpers';
 
 interface EventLandingPageProps {
   doctors: DoctorProfile[];
@@ -485,6 +492,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
   onGoEdit,
 }) => {
   const [countdown, setCountdown] = useState(computeTimeLeft);
+  const [copiedPhotosLink, setCopiedPhotosLink] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCountdown(computeTimeLeft()), 1000);
@@ -603,6 +611,17 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   <BarChart3 className="w-4 h-4 text-gold-600" />
                   Certification Chart
                 </button>
+                <a
+                  href="#lp-photos-videos"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById('lp-photos-videos')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-xs sm:text-sm inline-flex items-center gap-2 border border-emerald-200 transition-colors"
+                >
+                  <Camera className="w-4 h-4 text-emerald-700" />
+                  Upload Photos &amp; Videos
+                </a>
               </div>
             </div>
 
@@ -1286,6 +1305,158 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 4B. GSC 2027 PHOTOS & VIDEOS — CAPTURE GREAT MEMORIES             */}
+      {/* ================================================================= */}
+      <section
+        id="lp-photos-videos"
+        className="border-t border-slate-200/80 bg-gradient-to-br from-amber-50/60 via-white to-sky-50/50"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <div className="rounded-3xl bg-white border-2 border-gold-300/90 shadow-card overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Left: Heartfelt Message & Photo/Video Callout */}
+              <div className="lg:col-span-7 p-7 sm:p-10 space-y-5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-100 border border-gold-300 text-gold-900 text-xs font-extrabold uppercase tracking-wider">
+                  <Camera className="w-3.5 h-3.5 text-gold-700" />
+                  GSC 2027 Shared Album · Open to Everyone
+                </div>
+
+                <h2 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 leading-tight">
+                  Photos &amp; Videos —{' '}
+                  <span className="text-gold-600 italic">Make Great Memories!</span>
+                </h2>
+
+                <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                  Let&apos;s capture a lot of wonderful memories together! We are planning to put
+                  together an official <strong className="text-navy-950">GSC 2027 highlight video</strong>{' '}
+                  after the course. Please snap and upload photos and video clips throughout the
+                  week — especially candid moments of our{' '}
+                  <strong className="text-navy-950">
+                    Instructors and volunteers working hard
+                  </strong>{' '}
+                  behind the scenes, hands-on clinical practice, dinners, and group celebrations!
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-navy-900">
+                      <Heart className="w-4 h-4 text-rose-500 shrink-0" />
+                      Instructors &amp; Volunteers
+                    </div>
+                    <p className="text-[11.5px] text-slate-600 leading-snug">
+                      Help capture our instructors and volunteers teaching, setting up, and working
+                      hard!
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-navy-900">
+                      <Film className="w-4 h-4 text-gold-600 shrink-0" />
+                      Highlight Video Clips
+                    </div>
+                    <p className="text-[11.5px] text-slate-600 leading-snug">
+                      Short phone videos, hands-on moments, smiles, and evening celebrations all
+                      welcome.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-navy-900">
+                      <Upload className="w-4 h-4 text-emerald-600 shrink-0" />
+                      No Restrictions
+                    </div>
+                    <p className="text-[11.5px] text-slate-600 leading-snug">
+                      Any phone or camera file — no size limits, no special permissions needed.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Big, Super-Simple 1-Tap Upload Box */}
+              <div className="lg:col-span-5 bg-navy-950 text-white p-7 sm:p-10 flex flex-col justify-between gap-6">
+                <div className="space-y-3">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+                    ✓ Unrestricted Upload · Easy 1-Tap
+                  </span>
+                  <h3 className="text-xl font-bold leading-snug">
+                    Upload Directly to the GSC 2027 Folder
+                  </h3>
+                  <p className="text-xs sm:text-sm text-navy-200 leading-relaxed">
+                    Every upload goes straight into the official{' '}
+                    <strong className="text-white">GSC 2027 / Photos and Videos</strong> Google
+                    Drive folder.
+                  </p>
+                </div>
+
+                <ol className="space-y-2.5 text-xs text-navy-100">
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-gold-500 text-navy-950 text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                      1
+                    </span>
+                    <span>
+                      Tap <strong className="text-white">Open Upload Folder</strong> below from your
+                      phone or computer.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-gold-500 text-navy-950 text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                      2
+                    </span>
+                    <span>
+                      Tap <strong className="text-white">+ New → File Upload</strong> (or just drag
+                      &amp; drop from your photos).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-gold-500 text-navy-950 text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                      3
+                    </span>
+                    <span>
+                      Drop as many photos &amp; videos as you like — full quality, no limits!
+                    </span>
+                  </li>
+                </ol>
+
+                <div className="space-y-2.5 pt-1">
+                  <a
+                    href={GSC_PHOTOS_DRIVE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 px-5 rounded-2xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
+                  >
+                    <Upload className="w-4.5 h-4.5" />
+                    Open Photos &amp; Videos Upload Folder
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(GSC_PHOTOS_DRIVE_URL).then(() => {
+                        setCopiedPhotosLink(true);
+                        setTimeout(() => setCopiedPhotosLink(false), 2500);
+                      });
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 border border-white/15 transition-colors"
+                  >
+                    {copiedPhotosLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        Upload Folder Link Copied!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-gold-300" />
+                        Copy Upload Link to Share
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
