@@ -70,10 +70,13 @@ interface DoctorEditorViewProps {
   isParticipantOnly?: boolean;
   mustCompleteBeforeLP?: boolean;
   canSwitchProfile?: boolean;
+  initialCaseTab?: 'peer_review' | 'gsc_2027';
+  focusCaseSectionKey?: number;
   onSelectDoctorId: (id: string) => void;
   onSave: (id: string, patch: DoctorOverride) => Promise<void>;
   onBackToDirectory: () => void;
   onGoToLP?: () => void;
+  onNotificationSent?: () => void;
 }
 
 const DRINK_PRESETS = [
@@ -159,10 +162,13 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   isParticipantOnly = false,
   mustCompleteBeforeLP = false,
   canSwitchProfile = true,
+  initialCaseTab,
+  focusCaseSectionKey,
   onSelectDoctorId,
   onSave,
   onBackToDirectory,
   onGoToLP,
+  onNotificationSent,
 }) => {
   const doctor = doctors.find((d) => d.id === selectedDoctorId) ?? doctors[0];
   const [form, setForm] = useState<DoctorProfile>(doctor);
@@ -359,6 +365,21 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     setAutoSaveStatus('idle');
     setCollapsedSections(computeSectionCompletion(doctor, 0));
   }, [doctor.id]);
+
+  // Deep-link jump directly to Section 5 X-Ray Case Uploads when triggered from notification/link
+  useEffect(() => {
+    if (!focusCaseSectionKey) return;
+    setCollapsedSections((prev) => ({ ...prev, 'sec-case-uploads': false }));
+    const t = setTimeout(() => {
+      const el = document.getElementById('sec-case-uploads');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setHighlightedSec('sec-case-uploads');
+        setTimeout(() => setHighlightedSec(null), 1800);
+      }
+    }, 120);
+    return () => clearTimeout(t);
+  }, [focusCaseSectionKey, doctor.id]);
 
   // Debounced auto-save 800ms after any user edit
   useEffect(() => {
@@ -2544,7 +2565,9 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             doctor={doctor}
             allDoctors={doctors}
             currentUserName={currentUserName}
+            initialTab={initialCaseTab}
             onSave={onSave}
+            onNotificationSent={onNotificationSent}
             onSwitchDoctor={
               canSwitchProfile
                 ? (targetId) => {

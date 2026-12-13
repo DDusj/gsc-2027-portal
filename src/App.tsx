@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Award,
   BarChart3,
+  Bell,
   BookOpen,
   Calendar,
   Edit3,
+  ExternalLink,
   Globe2,
   LogOut,
   MapPin,
@@ -15,9 +17,11 @@ import {
   Video,
 } from 'lucide-react';
 import { BASE_DOCTORS } from './data/doctors';
+import { getDoctorPeerTeams } from './data/peerReviewTeams';
 import {
   AuthSessionState,
   CandidacyLevel,
+  CaseUploadNotification,
   DoctorOverride,
   DoctorProfile,
   OverridesRecord,
@@ -30,6 +34,7 @@ import {
 } from './utils/doctorHelpers';
 import { loadOverrides, replaceAllOverrides, saveDoctorOverride } from './utils/storage';
 import { fetchAuthMe, signOutPortal } from './utils/authApi';
+import { fetchCaseNotifications, markCaseNotificationsRead } from './utils/caseNotifyApi';
 import { ParticipantMap } from './components/ParticipantMap';
 import { DoctorCard } from './components/DoctorCard';
 import { DoctorDetailModal } from './components/DoctorDetailModal';
@@ -47,7 +52,12 @@ type ActiveRoute =
   | { view: 'progress' }
   | { view: 'sessions' }
   | { view: 'reading' }
-  | { view: 'edit'; doctorId: string }
+  | {
+      view: 'edit';
+      doctorId: string;
+      caseTab?: 'peer_review' | 'gsc_2027';
+      focusCases?: boolean;
+    }
   | { view: 'admin' };
 
 function parseHash(): ActiveRoute {
@@ -68,11 +78,17 @@ function parseHash(): ActiveRoute {
     return { view: 'reading' };
   }
   if (hash.startsWith('edit/')) {
-    const id = hash.slice('edit/'.length).split('?')[0];
+    const [pathPart, queryPart] = hash.slice('edit/'.length).split('?');
+    const id = pathPart;
+    const params = new URLSearchParams(queryPart || '');
+    const tabParam = params.get('tab');
+    const caseTab =
+      tabParam === 'peer_review' || tabParam === 'gsc_2027' ? tabParam : undefined;
+    const focusCases = params.get('section') === 'case-uploads' || Boolean(caseTab);
     if (id && BASE_DOCTORS.some((d) => d.id === id)) {
-      return { view: 'edit', doctorId: id };
+      return { view: 'edit', doctorId: id, caseTab, focusCases };
     }
-    return { view: 'edit', doctorId: BASE_DOCTORS[0].id };
+    return { view: 'edit', doctorId: BASE_DOCTORS[0].id, caseTab, focusCases };
   }
   if (hash === 'edit') {
     return { view: 'edit', doctorId: BASE_DOCTORS[0].id };
@@ -89,6 +105,9 @@ export default function App() {
   const [tierFilter, setTierFilter] = useState<'all' | 'instructors' | CandidacyLevel>('all');
   const [selectedDoctor, setSelectedDoctor] = useState<DoctorProfile | null>(null);
   const [focusedMapDoctorId, setFocusedMapDoctorId] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<CaseUploadNotification[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [focusCaseKey, setFocusCaseKey] = useState(0);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
 
   const refreshAuth = useCallback(async () => {
@@ -114,12 +133,25 @@ export default function App() {
         auth.user.accessLevel === 'member')
   );
 
-  // Load persisted overrides only after approved Google Login
+  const refreshNotifications = useCallback(async () => {
+    const list = await fetchCaseNotifications();
+    setNotifications(list);
+  }, []);
+
+  // Load persisted overrides & case upload notifications after approved Google Login
   useEffect(() => {
     if (isApprovedUser) {
       loadOverrides().then(setOverrides);
+      void refreshNotifications();
     }
-  }, [isApprovedUser]);
+  }, [isApprovedUser, refreshNotifications]);
+
+  // Trigger focus into X-Ray Case Uploads when deep-linked via URL hash query
+  useEffect(() => {
+    if (route.view === 'edit' && route.focusCases) {
+      setFocusCaseKey((k) => k + 1);
+    }
+  }, [route]);
 
   // Sync browser hash navigation
   useEffect(() => {
@@ -142,7 +174,11 @@ export default function App() {
     } else if (next.view === 'admin') {
       window.location.hash = '/admin';
     } else {
-      window.location.hash = `/edit/${next.doctorId}`;
+      const qs =
+        next.focusCases || next.caseTab
+          ? `?section=case-uploads${next.caseTab ? `&tab=${next.caseTab}` : ''}`
+          : '';
+      window.location.hash = `/edit/${next.doctorId}${qs}`;
     }
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -414,6 +450,16 @@ export default function App() {
     return null;
   })();
 
+  const allowedPeerTeamIds = (() => {
+    const ids = new Set<string>();
+    if (!matchedUserDoctor) return ids;
+    ids.add(matchedUserDoctor.id);
+    for (const t of getDoctorPeerTeams(matchedUserDoctor.id)) {
+      for (const m of t.memberIds) ids.add(m);
+    }
+    return ids;
+  })();
+
   const participantNeedsCompletion =
     isParticipant &&
     Boolean(matchedUserDoctor) &&
@@ -431,7 +477,11 @@ export default function App() {
       route.view === 'admin'
     ) {
       effectiveRoute = { view: 'home' };
-    } else if (route.view === 'edit' && matchedUserDoctor && route.doctorId !== matchedUserDoctor.id) {
+    } else if (
+      route.view === 'edit' &&
+      matchedUserDoctor &&
+      !allowedPeerTeamIds.has(route.doctorId)
+    ) {
       effectiveRoute = { view: 'edit', doctorId: matchedUserDoctor.id };
     }
   } else if (isFaculty && route.view === 'admin') {
@@ -585,7 +635,132 @@ export default function App() {
                 <span className="hidden sm:inline">Admin</span>
               </button>
             )}
-            <div className="pl-2 ml-1 border-l border-slate-200 flex items-center gap-2">
+            <div className="pl-2 ml-1 border-l border-slate-200 flex items-center gap-2 relative">
+              {/* X-Ray Upload Notification Bell */}
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  void refreshNotifications();
+                }}
+                title="X-Ray Case Upload Notifications"
+                className="relative p-1.5 rounded-lg text-slate-600 hover:text-navy-950 hover:bg-slate-100 transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                {notifications.filter((n) => !n.isRead).length > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-extrabold flex items-center justify-center shadow-xs">
+                    {notifications.filter((n) => !n.isRead).length}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 top-11 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden">
+                  <div className="px-4 py-3 bg-navy-950 text-white flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-extrabold">X-Ray Upload Notifications</p>
+                      <p className="text-[10px] text-navy-200">
+                        Peer Review &amp; GSC 2027 Case Links
+                      </p>
+                    </div>
+                    {notifications.some((n) => !n.isRead) && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await markCaseNotificationsRead({ markAll: true });
+                          setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                        }}
+                        className="text-[10.5px] font-bold text-gold-300 hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
+                    {notifications.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-500">
+                        No X-ray case uploads yet. When a teammate or candidate uploads X-rays,
+                        direct links will appear here.
+                      </div>
+                    ) : (
+                      notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`p-3.5 space-y-2 ${n.isRead ? 'bg-white' : 'bg-gold-50/40'}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                                    n.category === 'gsc_2027'
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : 'bg-sky-100 text-sky-900'
+                                  }`}
+                                >
+                                  {n.category === 'gsc_2027' ? 'GSC 2027' : 'Peer Review'}
+                                </span>
+                                <span className="text-xs font-bold text-navy-950 truncate">
+                                  {n.doctorName}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-600 mt-0.5">
+                                {n.setTitle} · {n.files.length} file
+                                {n.files.length !== 1 ? 's' : ''} uploaded
+                              </p>
+                            </div>
+                            <span className="text-[9.5px] text-slate-400 shrink-0">
+                              {new Date(n.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+
+                          {n.files.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {n.files.map((f, fi) => (
+                                <a
+                                  key={fi}
+                                  href={f.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-navy-900 hover:text-white text-[10px] font-semibold text-navy-800 inline-flex items-center gap-1 transition-colors"
+                                >
+                                  {f.label}
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                setNotifOpen(false);
+                                if (!n.isRead) {
+                                  await markCaseNotificationsRead({ id: n.id });
+                                  setNotifications((prev) =>
+                                    prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x))
+                                  );
+                                }
+                                navigate({
+                                  view: 'edit',
+                                  doctorId: n.doctorId,
+                                  caseTab: n.category === 'gsc_2027' ? 'gsc_2027' : 'peer_review',
+                                  focusCases: true,
+                                });
+                              }}
+                              className="px-3 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-[11px] font-bold"
+                            >
+                              Open Case &amp; Comment →
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div className="hidden xl:flex flex-col items-end leading-tight mr-0.5">
                 <span className="text-[11px] font-bold text-navy-950">{displayUserName}</span>
                 <span className="text-[9.5px] font-semibold text-gold-700">{displayUserRole}</span>
@@ -972,10 +1147,13 @@ export default function App() {
               isParticipantOnly={isParticipant}
               mustCompleteBeforeLP={participantNeedsCompletion}
               canSwitchProfile={canAccessFacultyPages || !matchedUserDoctor}
+              initialCaseTab={effectiveRoute.caseTab}
+              focusCaseSectionKey={focusCaseKey}
               onSelectDoctorId={(id) => navigate({ view: 'edit', doctorId: id })}
               onSave={handleSaveDoctor}
               onBackToDirectory={() => navigate({ view: 'directory' })}
               onGoToLP={() => navigate({ view: 'home' })}
+              onNotificationSent={() => void refreshNotifications()}
             />
           </div>
         )}

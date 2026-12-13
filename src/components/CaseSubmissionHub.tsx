@@ -1,10 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  BellRing,
   CalendarClock,
   Check,
   CheckCircle2,
   CloudUpload,
+  Copy,
   Download,
   ExternalLink,
   FileText,
@@ -12,6 +14,7 @@ import {
   Link2,
   Loader2,
   Lock,
+  Mail,
   MessageCircle,
   MessageSquare,
   Plus,
@@ -40,13 +43,16 @@ import { GSC_SESSIONS, GSC_WHATSAPP_GROUP_URL } from '../data/gscSessions';
 import { getDoctorPeerTeams, PEER_REVIEW_DRIVE_FOLDER_URL } from '../data/peerReviewTeams';
 import { deleteDoctorMediaFile, formatFileSize, uploadDoctorMediaFile } from '../utils/mediaApi';
 import { formatMemberName } from '../utils/doctorHelpers';
+import { sendCaseUploadNotification } from '../utils/caseNotifyApi';
 
 interface CaseSubmissionHubProps {
   doctor: DoctorProfile;
   allDoctors: DoctorProfile[];
   currentUserName?: string;
+  initialTab?: 'peer_review' | 'gsc_2027';
   onSave: (doctorId: string, patch: DoctorOverride) => Promise<void>;
   onSwitchDoctor?: (doctorId: string) => void;
+  onNotificationSent?: () => void;
 }
 
 const PRE_SLOTS: { key: XraySlotKey; label: string; short: string; required?: boolean }[] = [
@@ -360,10 +366,14 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
   doctor,
   allDoctors,
   currentUserName,
+  initialTab,
   onSave,
   onSwitchDoctor,
+  onNotificationSent,
 }) => {
-  const [activeTab, setActiveTab] = useState<'peer_review' | 'gsc_2027'>('peer_review');
+  const [activeTab, setActiveTab] = useState<'peer_review' | 'gsc_2027'>(
+    initialTab || 'peer_review'
+  );
   const [data, setData] = useState<DoctorCaseSubmissions>(() =>
     normalizeSubmissions(doctor.caseSubmissions)
   );
@@ -375,6 +385,21 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
   const [editingWhatsapp, setEditingWhatsapp] = useState(false);
   const [whatsappDraft, setWhatsappDraft] = useState(doctor.caseSubmissions?.teamWhatsappUrl || '');
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [notifyModal, setNotifyModal] = useState<{
+    category: 'peer' | 'gsc2027';
+    targetId: string | 1 | 2;
+    setTitle: string;
+    files: XraySetFiles;
+    caseHistory: string;
+    questionsToGroup: string;
+    lastUploadedFileName?: string;
+  } | null>(null);
+  const [copiedWhatsapp, setCopiedWhatsapp] = useState(false);
+  const [copiedEmailBody, setCopiedEmailBody] = useState(false);
+
+  React.useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
 
   // Sync local state when switching doctors
   React.useEffect(() => {
@@ -384,9 +409,149 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
     setEditingWhatsapp(false);
     setUploadError(null);
     setSavedToast(null);
+    setNotifyModal(null);
   }, [doctor.id, doctor.caseSubmissions]);
 
   const peerTeams = useMemo(() => getDoctorPeerTeams(doctor.id), [doctor.id]);
+
+  // Compute all notification recipients: Peer Review Team Members + GSC Director & Instructors
+  const notificationRecipients = useMemo(() => {
+    const teamMemberIds = new Set<string>();
+    for (const t of peerTeams) {
+      for (const mid of t.memberIds) {
+        if (mid !== doctor.id) teamMemberIds.add(mid);
+      }
+    }
+    const teammates = allDoctors.filter((d) => teamMemberIds.has(d.id));
+    const faculty = allDoctors.filter(
+      (d) =>
+        d.id !== doctor.id &&
+        (d.credential === 'GSC Director' || d.credential === 'GSC Instructor')
+    );
+    const seenIds = new Set<string>();
+    const allRecipients: DoctorProfile[] = [];
+    for (const d of [...teammates, ...faculty]) {
+      if (!seenIds.has(d.id)) {
+        seenIds.add(d.id);
+        allRecipients.push(d);
+      }
+    }
+    const emails = Array.from(
+      new Set(allRecipients.map((d) => d.email.trim()).filter((e) => e.includes('@')))
+    );
+    return {
+      teammates,
+      faculty,
+      allRecipients,
+      recipientIds: allRecipients.map((d) => d.id),
+      recipientEmails: emails,
+    };
+  }, [peerTeams, allDoctors, doctor.id]);
+
+  const ALL_SLOT_LABELS: Record<XraySlotKey, string> = {
+    preLateral: 'Pre Lateral',
+    preNasium: 'Pre Nasium',
+    preVertex: 'Pre Vertex',
+    preOther: 'Pre Rubric / Analysis',
+    postLateral: 'Post Lateral',
+    postNasium: 'Post Nasium',
+    postVertex: 'Post Vertex',
+    postOther: 'Post Rubric / Analysis',
+  };
+
+  const buildSharePackage = (info: {
+    category: 'peer' | 'gsc2027';
+    setTitle: string;
+    files: XraySetFiles;
+    caseHistory: string;
+    questionsToGroup: string;
+  }) => {
+    const origin = window.location.origin;
+    const catParam = info.category === 'peer' ? 'peer_review' : 'gsc_2027';
+    const catLabel = info.category === 'peer' ? 'Peer Review' : 'GSC 2027';
+    const portalUrl = `${origin}${window.location.pathname}#/edit/${doctor.id}?section=case-uploads&tab=${catParam}`;
+    const uploadedFiles = (Object.keys(ALL_SLOT_LABELS) as XraySlotKey[])
+      .filter((k) => Boolean(info.files[k]))
+      .map((k) => ({
+        label: ALL_SLOT_LABELS[k],
+        fileName: info.files[k]!.fileName,
+        url: info.files[k]!.url.startsWith('http')
+          ? info.files[k]!.url
+          : `${origin}${info.files[k]!.url}`,
+      }));
+
+    const docName = formatMemberName(doctor);
+    const subject = `[GSC 2027] ${catLabel} X-Rays Uploaded — ${docName} (${info.setTitle})`;
+
+    const fileLines = uploadedFiles.map((f) => `• ${f.label}: ${f.url}`).join('\n');
+    const notesBlock = [
+      info.caseHistory.trim() ? `Case History:\n${info.caseHistory.trim()}` : '',
+      info.questionsToGroup.trim() ? `Questions to the Group:\n${info.questionsToGroup.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const emailBody = [
+      `Hi Team & GSC Instructors/Director,`,
+      ``,
+      `${docName} has uploaded ${catLabel} X-rays (${info.setTitle}) on the GSC 2027 Doctor Portal.`,
+      ``,
+      `Direct Case Review Link:`,
+      portalUrl,
+      uploadedFiles.length > 0 ? `\nUploaded X-Ray File Links (${uploadedFiles.length}):\n${fileLines}` : '',
+      notesBlock ? `\n${notesBlock}` : '',
+      ``,
+      `Please review when you have a moment, and let's coordinate in our WhatsApp mini group!`,
+    ]
+      .filter((line) => line !== '')
+      .join('\n');
+
+    const whatsappMsg = [
+      `Hi team! I just uploaded my ${catLabel} X-rays (${info.setTitle}) on the GSC 2027 Portal (${uploadedFiles.length} file${uploadedFiles.length !== 1 ? 's' : ''}).`,
+      `Please review here:`,
+      portalUrl,
+      info.questionsToGroup.trim() ? `Questions: ${info.questionsToGroup.trim()}` : '',
+      `Thank you! — ${docName}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const toParam = notificationRecipients.recipientEmails.join(',');
+    const mailtoUrl = `mailto:${encodeURIComponent(toParam)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(toParam)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+
+    return {
+      catLabel,
+      portalUrl,
+      uploadedFiles,
+      subject,
+      emailBody,
+      whatsappMsg,
+      mailtoUrl,
+      gmailUrl,
+    };
+  };
+
+  const dispatchPortalNotification = async (info: {
+    category: 'peer' | 'gsc2027';
+    setTitle: string;
+    files: XraySetFiles;
+    caseHistory: string;
+    questionsToGroup: string;
+  }) => {
+    const pkg = buildSharePackage(info);
+    await sendCaseUploadNotification({
+      doctorId: doctor.id,
+      doctorName: formatMemberName(doctor),
+      category: info.category === 'peer' ? 'peer_review' : 'gsc_2027',
+      setTitle: info.setTitle,
+      portalUrl: pkg.portalUrl,
+      files: pkg.uploadedFiles,
+      recipientIds: notificationRecipients.recipientIds,
+      recipientEmails: notificationRecipients.recipientEmails,
+    });
+    onNotificationSent?.();
+  };
 
   // Determine Presentation Completion status from BOTH Sessions tracker AND Peer Review submissions
   const presentationRecord = useMemo(() => {
@@ -563,7 +728,26 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
               : s
           ),
         };
-        await persist(next, `Uploaded ${file.name}`);
+        await persist(next, `Uploaded ${file.name} · Team & Faculty alerted`);
+        const updatedSet = next.peerReviewSets.find((s) => s.id === setId);
+        if (updatedSet) {
+          void dispatchPortalNotification({
+            category: 'peer',
+            setTitle: updatedSet.title,
+            files: updatedSet.files,
+            caseHistory: updatedSet.caseHistory,
+            questionsToGroup: updatedSet.questionsToGroup,
+          });
+          setNotifyModal({
+            category: 'peer',
+            targetId: setId,
+            setTitle: updatedSet.title,
+            files: updatedSet.files,
+            caseHistory: updatedSet.caseHistory,
+            questionsToGroup: updatedSet.questionsToGroup,
+            lastUploadedFileName: file.name,
+          });
+        }
       } else {
         const setNum = targetId as 1 | 2;
         const idx = setNum - 1;
@@ -580,7 +764,24 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
           files: { ...nextSets[idx].files, [slotKey]: ref },
           updatedAt: new Date().toISOString(),
         };
-        await persist({ ...data, gsc2027Sets: nextSets }, `Uploaded ${file.name}`);
+        await persist({ ...data, gsc2027Sets: nextSets }, `Uploaded ${file.name} · Team & Faculty alerted`);
+        const updatedSet = nextSets[idx];
+        void dispatchPortalNotification({
+          category: 'gsc2027',
+          setTitle: updatedSet.title,
+          files: updatedSet.files,
+          caseHistory: updatedSet.caseHistory,
+          questionsToGroup: updatedSet.questionsToGroup,
+        });
+        setNotifyModal({
+          category: 'gsc2027',
+          targetId: setNum,
+          setTitle: updatedSet.title,
+          files: updatedSet.files,
+          caseHistory: updatedSet.caseHistory,
+          questionsToGroup: updatedSet.questionsToGroup,
+          lastUploadedFileName: file.name,
+        });
       }
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed');
@@ -1261,6 +1462,13 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                             onChange={(e) =>
                               updatePeerSetLocal(prSet.id, { caseHistory: e.target.value })
                             }
+                            onBlur={() =>
+                              savePeerSetField(
+                                prSet.id,
+                                { caseHistory: prSet.caseHistory },
+                                'Auto-saved case history'
+                              )
+                            }
                             placeholder="Brief patient history, chief complaint, listing, headpiece placement, adjustment notes..."
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-gold-400"
                           />
@@ -1275,13 +1483,49 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                             onChange={(e) =>
                               updatePeerSetLocal(prSet.id, { questionsToGroup: e.target.value })
                             }
+                            onBlur={() =>
+                              savePeerSetField(
+                                prSet.id,
+                                { questionsToGroup: prSet.questionsToGroup },
+                                'Auto-saved questions'
+                              )
+                            }
                             placeholder="What would you like your peer team or GSC instructors to check? (e.g., S-line, headpiece height, rotation, contact point...)"
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-gold-400"
                           />
                         </div>
                       </div>
 
-                      <div className="flex justify-end">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNotifyModal({
+                                category: 'peer',
+                                targetId: prSet.id,
+                                setTitle: prSet.title,
+                                files: prSet.files,
+                                caseHistory: prSet.caseHistory,
+                                questionsToGroup: prSet.questionsToGroup,
+                              })
+                            }
+                            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+                          >
+                            <BellRing className="w-3.5 h-3.5" />
+                            Send Links to Team &amp; Instructors + Remind in WhatsApp
+                          </button>
+                          {prSet.lastNotifiedAt && (
+                            <span className="text-[10.5px] font-semibold text-emerald-700">
+                              ✓ Links sent {new Date(prSet.lastNotifiedAt).toLocaleDateString()}
+                            </span>
+                          )}
+                          {prSet.whatsappRemindedAt && (
+                            <span className="text-[10.5px] font-semibold text-emerald-700">
+                              ✓ WhatsApp reminded
+                            </span>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() =>
@@ -1421,18 +1665,36 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
 
                   <button
                     type="button"
-                    onClick={() =>
-                      saveGsc2027Field(
+                    onClick={async () => {
+                      const nextSubmitted = !gSet.submitted;
+                      await saveGsc2027Field(
                         gSet.setNumber,
                         {
-                          submitted: !gSet.submitted,
-                          submittedAt: !gSet.submitted ? new Date().toISOString() : undefined,
+                          submitted: nextSubmitted,
+                          submittedAt: nextSubmitted ? new Date().toISOString() : undefined,
                         },
-                        !gSet.submitted
+                        nextSubmitted
                           ? 'Marked GSC 2027 Set Submitted ✓'
                           : 'Re-opened GSC 2027 Set'
-                      )
-                    }
+                      );
+                      if (nextSubmitted) {
+                        void dispatchPortalNotification({
+                          category: 'gsc2027',
+                          setTitle: gSet.title,
+                          files: gSet.files,
+                          caseHistory: gSet.caseHistory,
+                          questionsToGroup: gSet.questionsToGroup,
+                        });
+                        setNotifyModal({
+                          category: 'gsc2027',
+                          targetId: gSet.setNumber,
+                          setTitle: gSet.title,
+                          files: gSet.files,
+                          caseHistory: gSet.caseHistory,
+                          questionsToGroup: gSet.questionsToGroup,
+                        });
+                      }
+                    }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                       gSet.submitted
                         ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
@@ -1519,6 +1781,13 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                         onChange={(e) =>
                           updateGsc2027Local(gSet.setNumber, { caseHistory: e.target.value })
                         }
+                        onBlur={() =>
+                          saveGsc2027Field(
+                            gSet.setNumber,
+                            { caseHistory: gSet.caseHistory },
+                            'Auto-saved GSC 2027 case history'
+                          )
+                        }
                         placeholder="Short patient history, presenting symptoms, listing, headpiece & adjustment notes..."
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-gold-400"
                       />
@@ -1533,13 +1802,49 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                         onChange={(e) =>
                           updateGsc2027Local(gSet.setNumber, { questionsToGroup: e.target.value })
                         }
+                        onBlur={() =>
+                          saveGsc2027Field(
+                            gSet.setNumber,
+                            { questionsToGroup: gSet.questionsToGroup },
+                            'Auto-saved GSC 2027 questions'
+                          )
+                        }
                         placeholder="Questions or specific clinical points you want to discuss at GSC 2027..."
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-gold-400"
                       />
                     </div>
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNotifyModal({
+                            category: 'gsc2027',
+                            targetId: gSet.setNumber,
+                            setTitle: gSet.title,
+                            files: gSet.files,
+                            caseHistory: gSet.caseHistory,
+                            questionsToGroup: gSet.questionsToGroup,
+                          })
+                        }
+                        className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+                      >
+                        <BellRing className="w-3.5 h-3.5" />
+                        Send Links to Team &amp; Instructors + Remind in WhatsApp
+                      </button>
+                      {gSet.lastNotifiedAt && (
+                        <span className="text-[10.5px] font-semibold text-emerald-700">
+                          ✓ Links sent {new Date(gSet.lastNotifiedAt).toLocaleDateString()}
+                        </span>
+                      )}
+                      {gSet.whatsappRemindedAt && (
+                        <span className="text-[10.5px] font-semibold text-emerald-700">
+                          ✓ WhatsApp reminded
+                        </span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() =>
@@ -1615,6 +1920,240 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
           })}
         </div>
       )}
+
+      {/* Notify Team Members & Instructors/Director + Remind in WhatsApp Mini Group Modal */}
+      {notifyModal && (() => {
+        const pkg = buildSharePackage(notifyModal);
+        const markNotified = async (field: 'lastNotifiedAt' | 'whatsappRemindedAt') => {
+          const ts = new Date().toISOString();
+          if (notifyModal.category === 'peer') {
+            await savePeerSetField(
+              String(notifyModal.targetId),
+              { [field]: ts },
+              field === 'whatsappRemindedAt' ? 'WhatsApp reminder logged ✓' : 'Notification logged ✓'
+            );
+          } else {
+            await saveGsc2027Field(
+              notifyModal.targetId as 1 | 2,
+              { [field]: ts },
+              field === 'whatsappRemindedAt' ? 'WhatsApp reminder logged ✓' : 'Notification logged ✓'
+            );
+          }
+        };
+
+        return (
+          <div
+            onClick={() => setNotifyModal(null)}
+            className="fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-2xl w-full bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            >
+              {/* Modal Header */}
+              <div className="bg-navy-950 text-white px-5 py-4 flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+                    <BellRing className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-gold-300">
+                      Portal Alert Sent Automatically ✓ · {pkg.catLabel}
+                    </p>
+                    <h3 className="text-base font-bold leading-snug mt-0.5">
+                      {notifyModal.lastUploadedFileName
+                        ? `Uploaded: ${notifyModal.lastUploadedFileName}`
+                        : `Share ${notifyModal.setTitle} Links`}
+                    </h3>
+                    <p className="text-xs text-navy-200 mt-0.5">
+                      Send the direct link to your uploaded files to all team members &amp; GSC
+                      instructors/director, and remind your team in your WhatsApp mini group.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotifyModal(null)}
+                  className="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-5 overflow-y-auto space-y-4">
+                {/* Recipients List */}
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-navy-900">
+                      Recipients ({notificationRecipients.allRecipients.length})
+                    </span>
+                    <span className="text-[10.5px] font-semibold text-emerald-700">
+                      In-portal bell notification already delivered ✓
+                    </span>
+                  </div>
+
+                  {notificationRecipients.teammates.length > 0 && (
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-bold uppercase text-slate-500">
+                        {peerTeams[0]?.name || 'Peer Review Team'} Members
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {notificationRecipients.teammates.map((m) => (
+                          <span
+                            key={m.id}
+                            className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-navy-900"
+                          >
+                            {formatMemberName(m)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold uppercase text-gold-700">
+                      GSC Director &amp; Instructors
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {notificationRecipients.faculty.map((f) => (
+                        <span
+                          key={f.id}
+                          className="px-2 py-0.5 rounded-full bg-gold-50 border border-gold-200 text-[11px] font-semibold text-navy-900"
+                        >
+                          ★ {formatMemberName(f)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Step 1: Send Link via Email / Gmail */}
+                <div className="rounded-xl border border-navy-200 bg-navy-50/40 p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-navy-900 text-gold-300 text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                      1
+                    </span>
+                    <h4 className="text-xs font-extrabold text-navy-950">
+                      Send Uploaded File Links to All Team Members &amp; Instructors/Director
+                    </h4>
+                  </div>
+
+                  <p className="text-[11.5px] text-slate-600">
+                    Includes the direct case review link and direct links to all{' '}
+                    <strong>{pkg.uploadedFiles.length}</strong> uploaded X-ray file
+                    {pkg.uploadedFiles.length !== 1 ? 's' : ''}.
+                  </p>
+
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={pkg.gmailUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => void markNotified('lastNotifiedAt')}
+                      className="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-gold-300" />
+                      Send via Gmail ({notificationRecipients.recipientEmails.length})
+                      <ExternalLink className="w-3 h-3 opacity-80" />
+                    </a>
+
+                    <a
+                      href={pkg.mailtoUrl}
+                      onClick={() => void markNotified('lastNotifiedAt')}
+                      className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-navy-900 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Send className="w-3.5 h-3.5 text-navy-700" />
+                      Open Default Mail App
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(pkg.emailBody);
+                          setCopiedEmailBody(true);
+                          setTimeout(() => setCopiedEmailBody(false), 2000);
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                      className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      {copiedEmailBody ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      {copiedEmailBody ? 'Copied!' : 'Copy Links'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Step 2: Remind Team in WhatsApp Mini Group */}
+                <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50/70 p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                      2
+                    </span>
+                    <h4 className="text-xs font-extrabold text-emerald-950">
+                      Please Remind Your Team in Your WhatsApp Mini Group!
+                    </h4>
+                  </div>
+
+                  <p className="text-[11.5px] text-emerald-900">
+                    Click below to copy the ready-to-send reminder message (with your direct X-ray
+                    link) and open <strong>{peerTeams[0]?.name || 'your WhatsApp Mini Group'}</strong>{' '}
+                    so your teammates know your X-rays are ready for review.
+                  </p>
+
+                  <pre className="text-[11px] bg-white border border-emerald-200 rounded-lg p-2.5 text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
+                    {pkg.whatsappMsg}
+                  </pre>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(pkg.whatsappMsg);
+                          setCopiedWhatsapp(true);
+                          setTimeout(() => setCopiedWhatsapp(false), 2500);
+                        } catch {
+                          // ignore
+                        }
+                        void markNotified('whatsappRemindedAt');
+                        window.open(activeWhatsappUrl, '_blank', 'noopener,noreferrer');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      {copiedWhatsapp
+                        ? 'Message Copied — Opening WhatsApp!'
+                        : `Copy Reminder & Open ${peerTeams[0]?.name || 'Team'} WhatsApp Mini Group`}
+                      <ExternalLink className="w-3 h-3 opacity-85" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500">
+                  Uploading more views? You can close this now and send once all Pre &amp; Post views
+                  are uploaded.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setNotifyModal(null)}
+                  className="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-navy-900 text-xs font-bold shrink-0"
+                >
+                  Continue Uploading
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Lightbox Image Preview Modal */}
       {previewRef && (

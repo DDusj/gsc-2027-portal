@@ -258,6 +258,8 @@ export interface PeerReviewCaseSet {
   caseHistory: string;
   questionsToGroup: string;
   comments?: CaseCommentEntry[];
+  lastNotifiedAt?: string;
+  whatsappRemindedAt?: string;
 }
 
 export interface Gsc2027CaseSet {
@@ -270,6 +272,22 @@ export interface Gsc2027CaseSet {
   caseHistory: string;
   questionsToGroup: string;
   comments?: CaseCommentEntry[];
+  lastNotifiedAt?: string;
+  whatsappRemindedAt?: string;
+}
+
+export interface CaseUploadNotification {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  category: 'peer_review' | 'gsc_2027';
+  setTitle: string;
+  portalUrl: string;
+  files: { label: string; fileName: string; url: string }[];
+  recipientIds: string[];
+  recipientEmails: string[];
+  isRead: boolean;
+  createdAt: string;
 }
 
 export interface DoctorCaseSubmissions {

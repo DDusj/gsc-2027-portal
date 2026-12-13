@@ -956,6 +956,212 @@ export default {
       }
     }
 
+    // =========================================================================
+    // 3. X-RAY CASE UPLOAD NOTIFICATIONS API (Team Members + Instructors/Director)
+    // =========================================================================
+    if (url.pathname === '/api/case-notifications') {
+      const authUser = await getAuthenticatedUser(request, env);
+      if (!authUser) {
+        return new Response(JSON.stringify({ ok: false, error: 'Google sign-in required' }), {
+          status: 401,
+          headers: JSON_HEADERS,
+        });
+      }
+      if (!isApprovedLevel(authUser.accessLevel)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Admin approval required' }), {
+          status: 403,
+          headers: JSON_HEADERS,
+        });
+      }
+
+      if (request.method === 'GET') {
+        const { results } = await env.GSC_DB.prepare(
+          'SELECT id, doctor_id, doctor_name, category, set_title, portal_url, files_json, recipient_ids_json, recipient_emails_json, read_by_json, created_at FROM case_notifications ORDER BY created_at DESC LIMIT 40'
+        ).all<{
+          id: string;
+          doctor_id: string;
+          doctor_name: string;
+          category: string;
+          set_title: string;
+          portal_url: string;
+          files_json: string;
+          recipient_ids_json: string;
+          recipient_emails_json: string;
+          read_by_json: string;
+          created_at: string;
+        }>();
+
+        const userEmail = authUser.email.trim().toLowerCase();
+        const userDocId = authUser.doctorId || '';
+        const isFacultyOrAdmin = authUser.isAdmin || authUser.accessLevel === 'instructor';
+
+        const notifications = (results || [])
+          .map((r) => {
+            let files: { label: string; fileName: string; url: string }[] = [];
+            let recipientIds: string[] = [];
+            let recipientEmails: string[] = [];
+            let readBy: string[] = [];
+            try {
+              files = JSON.parse(r.files_json);
+            } catch {}
+            try {
+              recipientIds = JSON.parse(r.recipient_ids_json);
+            } catch {}
+            try {
+              recipientEmails = JSON.parse(r.recipient_emails_json);
+            } catch {}
+            try {
+              readBy = JSON.parse(r.read_by_json);
+            } catch {}
+            return {
+              id: r.id,
+              doctorId: r.doctor_id,
+              doctorName: r.doctor_name,
+              category: r.category,
+              setTitle: r.set_title,
+              portalUrl: r.portal_url,
+              files,
+              recipientIds,
+              recipientEmails,
+              isRead: readBy.includes(userEmail),
+              createdAt: r.created_at,
+            };
+          })
+          .filter((n) => {
+            if (isFacultyOrAdmin) return true;
+            if (userDocId && n.recipientIds.includes(userDocId)) return true;
+            if (n.recipientEmails.some((e) => e.toLowerCase() === userEmail)) return true;
+            return false;
+          });
+
+        return new Response(JSON.stringify({ ok: true, notifications }), {
+          status: 200,
+          headers: JSON_HEADERS,
+        });
+      }
+
+      if (request.method === 'POST') {
+        try {
+          const body = (await request.json()) as {
+            doctorId: string;
+            doctorName: string;
+            category: 'peer_review' | 'gsc_2027';
+            setTitle: string;
+            portalUrl: string;
+            files: { label: string; fileName: string; url: string }[];
+            recipientIds: string[];
+            recipientEmails: string[];
+          };
+          if (!body.doctorId || !body.category) {
+            return new Response(JSON.stringify({ ok: false, error: 'Missing required fields' }), {
+              status: 400,
+              headers: JSON_HEADERS,
+            });
+          }
+          const now = new Date().toISOString();
+          // Consolidate if same doctor + category + setTitle posted within last 15 minutes
+          const recent = await env.GSC_DB.prepare(
+            'SELECT id, created_at FROM case_notifications WHERE doctor_id = ? AND category = ? AND set_title = ? ORDER BY created_at DESC LIMIT 1'
+          )
+            .bind(body.doctorId, body.category, body.setTitle || '')
+            .first<{ id: string; created_at: string }>();
+
+          const within15m =
+            recent && Date.now() - new Date(recent.created_at).getTime() < 15 * 60 * 1000;
+          const id = within15m ? recent.id : crypto.randomUUID();
+
+          await env.GSC_DB.prepare(
+            `INSERT INTO case_notifications (id, doctor_id, doctor_name, category, set_title, portal_url, files_json, recipient_ids_json, recipient_emails_json, read_by_json, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?)
+             ON CONFLICT(id) DO UPDATE SET
+               files_json = excluded.files_json,
+               portal_url = excluded.portal_url,
+               recipient_ids_json = excluded.recipient_ids_json,
+               recipient_emails_json = excluded.recipient_emails_json,
+               created_at = excluded.created_at`
+          )
+            .bind(
+              id,
+              body.doctorId,
+              body.doctorName || body.doctorId,
+              body.category,
+              body.setTitle || 'X-Ray Case',
+              body.portalUrl || '',
+              JSON.stringify(body.files || []),
+              JSON.stringify(body.recipientIds || []),
+              JSON.stringify(body.recipientEmails || []),
+              now
+            )
+            .run();
+
+          return new Response(JSON.stringify({ ok: true, id, createdAt: now }), {
+            status: 200,
+            headers: JSON_HEADERS,
+          });
+        } catch (err) {
+          return new Response(JSON.stringify({ ok: false, error: String(err) }), {
+            status: 400,
+            headers: JSON_HEADERS,
+          });
+        }
+      }
+
+      if (request.method === 'PATCH') {
+        try {
+          const body = (await request.json()) as { id?: string; markAll?: boolean };
+          const userEmail = authUser.email.trim().toLowerCase();
+          if (body.markAll) {
+            const { results } = await env.GSC_DB.prepare(
+              'SELECT id, read_by_json FROM case_notifications ORDER BY created_at DESC LIMIT 40'
+            ).all<{ id: string; read_by_json: string }>();
+            const stmts: D1PreparedStatement[] = [];
+            for (const row of results || []) {
+              let readBy: string[] = [];
+              try {
+                readBy = JSON.parse(row.read_by_json);
+              } catch {}
+              if (!readBy.includes(userEmail)) {
+                readBy.push(userEmail);
+                stmts.push(
+                  env.GSC_DB.prepare('UPDATE case_notifications SET read_by_json = ? WHERE id = ?').bind(
+                    JSON.stringify(readBy),
+                    row.id
+                  )
+                );
+              }
+            }
+            if (stmts.length > 0) await env.GSC_DB.batch(stmts);
+          } else if (body.id) {
+            const row = await env.GSC_DB.prepare(
+              'SELECT read_by_json FROM case_notifications WHERE id = ?'
+            )
+              .bind(body.id)
+              .first<{ read_by_json: string }>();
+            if (row) {
+              let readBy: string[] = [];
+              try {
+                readBy = JSON.parse(row.read_by_json);
+              } catch {}
+              if (!readBy.includes(userEmail)) {
+                readBy.push(userEmail);
+                await env.GSC_DB.prepare('UPDATE case_notifications SET read_by_json = ? WHERE id = ?')
+                  .bind(JSON.stringify(readBy), body.id)
+                  .run();
+              }
+            }
+          }
+          return new Response(JSON.stringify({ ok: true }), { status: 200, headers: JSON_HEADERS });
+        } catch (err) {
+          return new Response(JSON.stringify({ ok: false, error: String(err) }), {
+            status: 400,
+            headers: JSON_HEADERS,
+          });
+        }
+      }
+
+      return new Response('Method Not Allowed', { status: 405 });
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
