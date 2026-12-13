@@ -337,213 +337,68 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
       </div>
 
       {/* ================================================================= */}
-      {/* AUDIOBOOK PLAYER (0.75x to 2.0x Speed + Chapter Controls)         */}
+      {/* SIDE-BY-SIDE: READING FIRST (LEFT) + LISTENING / AUDIOBOOK (RIGHT) */}
       {/* ================================================================= */}
-      <div className="rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-950 text-white shadow-xl border border-gold-500/25 overflow-hidden">
-        <audio
-          ref={audioRef}
-          src={currentChapter.audioUrl}
-          preload="metadata"
-          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => {
-            if (e.currentTarget.duration) setDuration(e.currentTarget.duration);
-            e.currentTarget.playbackRate = playbackRate;
-          }}
-          onEnded={handleAudioEnded}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-        />
-
-        <div className="p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gold-500 text-navy-950 flex items-center justify-center shrink-0 shadow-lg">
-                <Headphones className="w-6 h-6" />
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+        {/* LEFT (7 cols): READING FIRST — Full Readable Article */}
+        <div className="md:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/90 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
+                <BookOpen className="w-4 h-4" />
               </div>
-              <div>
-                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-gold-300">
-                  Audiobook · Chapter {currentChapter.number} of {READING_CHAPTERS.length} ·{' '}
-                  {currentChapter.pageRef}
-                </div>
-                <h2 className="font-display text-xl sm:text-2xl font-semibold text-white mt-0.5">
-                  {currentChapter.title}
-                </h2>
-                <p className="text-xs text-slate-300 mt-0.5">{currentChapter.subtitle}</p>
+              <div className="min-w-0">
+                <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-gold-700">
+                  Option 1 · Read Article
+                </span>
+                <span className="block text-xs font-extrabold text-navy-950 leading-snug">
+                  {showAllChapters
+                    ? 'Full Article (All 7 Chapters)'
+                    : `Chapter ${currentChapter.number} of ${READING_CHAPTERS.length} · ${currentChapter.pageRef}`}
+                </span>
               </div>
-            </div>
-
-            <a
-              href={currentChapter.audioUrl}
-              download={`GSC2027-Integrity-Ch${currentChapter.number}.m4a`}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Download className="w-3.5 h-3.5 text-gold-300" />
-              Download Ch. {currentChapter.number} Audio
-            </a>
-          </div>
-
-          {/* Scrubber Timeline */}
-          <div className="space-y-1.5">
-            <input
-              type="range"
-              min={0}
-              max={duration || 1}
-              step={0.5}
-              value={Math.min(currentTime, duration || 1)}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (audioRef.current) audioRef.current.currentTime = v;
-                setCurrentTime(v);
-              }}
-              className="w-full accent-gold-400 cursor-pointer h-2 rounded-lg"
-            />
-            <div className="flex items-center justify-between text-[11px] font-mono text-slate-300">
-              <span>{formatTime(currentTime)}</span>
-              <span className="text-gold-300 font-sans font-semibold">
-                At {playbackRate}x: ~{formatTime(Math.max(0, (duration - currentTime) / playbackRate))}{' '}
-                remaining in chapter
-              </span>
-              <span>{formatTime(duration)}</span>
-            </div>
-          </div>
-
-          {/* Transport Controls + Speed Selector (0.75x – 2.0x) */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={chapterIdx === 0}
-                onClick={() => selectChapter(chapterIdx - 1, isPlaying)}
-                title="Previous Chapter"
-                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 transition-colors"
-              >
-                <SkipBack className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => skipSeconds(-15)}
-                title="Back 15 seconds"
-                className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold inline-flex items-center gap-1 transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                15s
-              </button>
-              <button
-                type="button"
-                onClick={togglePlay}
-                className="px-6 py-2.5 rounded-2xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-extrabold text-sm inline-flex items-center gap-2 shadow-lg transition-all"
-              >
-                {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-                {isPlaying ? 'Pause' : 'Listen'}
-              </button>
-              <button
-                type="button"
-                onClick={() => skipSeconds(30)}
-                title="Forward 30 seconds"
-                className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold inline-flex items-center gap-1 transition-colors"
-              >
-                30s
-                <RotateCw className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                disabled={chapterIdx === READING_CHAPTERS.length - 1}
-                onClick={() => selectChapter(chapterIdx + 1, isPlaying)}
-                title="Next Chapter"
-                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 transition-colors"
-              >
-                <SkipForward className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Playback Speed Picker (Up to 2x) */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold text-slate-300 inline-flex items-center gap-1 mr-1">
-                <Volume2 className="w-3.5 h-3.5 text-gold-400" />
-                Speed:
-              </span>
-              {SPEED_OPTIONS.map((spd) => (
-                <button
-                  key={spd}
-                  type="button"
-                  onClick={() => setPlaybackRate(spd)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all ${
-                    playbackRate === spd
-                      ? 'bg-gold-500 text-navy-950 shadow-sm'
-                      : 'bg-white/10 text-slate-200 hover:bg-white/20'
-                  }`}
-                >
-                  {spd}x
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Chapter Playlist Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-3 border-t border-white/10">
-            {READING_CHAPTERS.map((ch, idx) => {
-              const active = idx === chapterIdx;
-              const done = listenedSet.has(ch.id);
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => selectChapter(idx, true)}
-                  className={`text-left px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 ${
-                    active
-                      ? 'bg-gold-500/20 border-gold-400 text-white'
-                      : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-gold-300 flex items-center gap-1">
-                      Ch. {ch.number} · {formatTime(ch.durationSec)}
-                      {done && <Check className="w-3 h-3 text-emerald-400" />}
-                    </div>
-                    <div className="text-xs font-semibold leading-snug">{ch.title}</div>
-                  </div>
-                  {active && isPlaying && (
-                    <span className="w-2 h-2 rounded-full bg-gold-400 animate-pulse shrink-0" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* ================================================================= */}
-      {/* FULL ARTICLE READER + WHAT I DISCOVERED & SIGN-OFF (2-COLUMN)     */}
-      {/* ================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT (7 cols): Full Readable Article */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-gold-600" />
-              <span className="text-xs font-extrabold uppercase tracking-wider text-navy-900">
-                {showAllChapters
-                  ? 'Full Article (All 7 Chapters)'
-                  : `Reading Chapter ${currentChapter.number}: ${currentChapter.pageRef}`}
-              </span>
             </div>
             <button
               type="button"
               onClick={() => setShowAllChapters((v) => !v)}
-              className="px-3 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-navy-800"
+              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-navy-800 whitespace-nowrap shrink-0"
             >
-              {showAllChapters ? 'Show Active Chapter Only' : 'Read Full Article (All Pages)'}
+              {showAllChapters ? 'Active Chapter Only' : 'Read All Chapters'}
             </button>
           </div>
 
-          <div className="p-6 space-y-6 max-h-[820px] overflow-y-auto">
+          {/* Quick Chapter Tabs for Reading */}
+          <div className="px-4 py-2.5 border-b border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto">
+            {READING_CHAPTERS.map((ch, idx) => {
+              const active = !showAllChapters && idx === chapterIdx;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => {
+                    setShowAllChapters(false);
+                    selectChapter(idx, isPlaying);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-navy-900 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-navy-900'
+                  }`}
+                >
+                  Ch.&nbsp;{ch.number}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-6 flex-1 max-h-[700px] overflow-y-auto">
             {(showAllChapters ? READING_CHAPTERS : [currentChapter]).map((ch) => (
               <article key={ch.id} className="space-y-4">
-                <div className="border-b border-slate-100 pb-2">
+                <div className="border-b border-slate-100 pb-2.5">
                   <div className="text-[10.5px] font-extrabold uppercase tracking-widest text-gold-600">
                     Chapter {ch.number} · {ch.pageRef}
                   </div>
-                  <h3 className="font-display text-2xl font-semibold text-navy-950 mt-0.5">
+                  <h3 className="font-display text-2xl font-semibold text-navy-950 mt-0.5 leading-snug [text-wrap:balance]">
                     {ch.title}
                   </h3>
                 </div>
@@ -577,7 +432,10 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
                         )}
                         <div className="space-y-2.5">
                           {(blk.items || []).map((item, iIdx) => (
-                            <div key={iIdx} className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            <div
+                              key={iIdx}
+                              className="text-xs sm:text-sm text-slate-700 leading-relaxed"
+                            >
                               {item.title && (
                                 <strong className="text-navy-950 block mb-0.5">{item.title}</strong>
                               )}
@@ -599,41 +457,265 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
           </div>
         </div>
 
-        {/* RIGHT (5 cols): What You Discovered & Sign-Off (Dec 2026 & Jan 15, 2027) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <div className="text-[10.5px] font-extrabold uppercase tracking-widest text-gold-600 flex items-center gap-1">
-                  <PenTool className="w-3.5 h-3.5" />
-                  Doctor Discovery &amp; Sign-Off
+        {/* RIGHT (5 cols): LISTENING — Audiobook Player (0.75x to 2.0x Speed + Chapters) */}
+        <div className="md:col-span-5 rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-950 text-white shadow-xl border border-gold-500/25 overflow-hidden flex flex-col">
+          <audio
+            ref={audioRef}
+            src={currentChapter.audioUrl}
+            preload="metadata"
+            onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+            onLoadedMetadata={(e) => {
+              if (e.currentTarget.duration) setDuration(e.currentTarget.duration);
+              e.currentTarget.playbackRate = playbackRate;
+            }}
+            onEnded={handleAudioEnded}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+          />
+
+          <div className="p-5 space-y-4 flex-1 flex flex-col">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-gold-500 text-navy-950 flex items-center justify-center shrink-0 shadow-md">
+                  <Headphones className="w-5 h-5" />
                 </div>
-                <h2 className="font-display text-2xl font-semibold text-navy-950 mt-0.5">
-                  Your Insights &amp; Completion
-                </h2>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-gold-300">
+                    Option 2 · Listen (Audiobook)
+                  </div>
+                  <div className="text-[11px] font-bold text-slate-300 mt-0.5">
+                    Chapter {currentChapter.number} of {READING_CHAPTERS.length} ·{' '}
+                    {currentChapter.pageRef}
+                  </div>
+                </div>
               </div>
-              {toast && (
-                <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1">
-                  <Check className="w-3 h-3" />
-                  Saved
-                </span>
-              )}
+
+              <a
+                href={currentChapter.audioUrl}
+                download={`GSC2027-Integrity-Ch${currentChapter.number}.m4a`}
+                className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+                title={`Download Chapter ${currentChapter.number} Audio`}
+              >
+                <Download className="w-3.5 h-3.5 text-gold-300" />
+                Ch.&nbsp;{currentChapter.number}
+              </a>
             </div>
 
-            {toast && (
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-900">
-                {toast}
-              </div>
-            )}
+            <div>
+              <h2 className="font-display text-xl font-semibold text-white leading-snug [text-wrap:balance]">
+                {currentChapter.title}
+              </h2>
+              <p className="text-xs text-slate-300 mt-1 leading-snug">{currentChapter.subtitle}</p>
+            </div>
 
+            {/* Scrubber Timeline */}
+            <div className="space-y-1">
+              <input
+                type="range"
+                min={0}
+                max={duration || 1}
+                step={0.5}
+                value={Math.min(currentTime, duration || 1)}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (audioRef.current) audioRef.current.currentTime = v;
+                  setCurrentTime(v);
+                }}
+                className="w-full accent-gold-400 cursor-pointer h-2 rounded-lg"
+              />
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 gap-2">
+                <span>{formatTime(currentTime)}</span>
+                <span className="text-gold-300 font-sans font-semibold text-center">
+                  {playbackRate}x · ~{formatTime(Math.max(0, (duration - currentTime) / playbackRate))}{' '}
+                  left
+                </span>
+                <span>{formatTime(duration)}</span>
+              </div>
+            </div>
+
+            {/* Transport Controls */}
+            <div className="flex items-center justify-center gap-1.5 pt-0.5">
+              <button
+                type="button"
+                disabled={chapterIdx === 0}
+                onClick={() => selectChapter(chapterIdx - 1, isPlaying)}
+                title="Previous Chapter"
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 transition-colors"
+              >
+                <SkipBack className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => skipSeconds(-15)}
+                title="Back 15 seconds"
+                className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                15s
+              </button>
+              <button
+                type="button"
+                onClick={togglePlay}
+                className="px-5 py-2.5 rounded-2xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-extrabold text-sm inline-flex items-center gap-2 shadow-lg transition-all whitespace-nowrap"
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 fill-current" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current" />
+                )}
+                {isPlaying ? 'Pause' : 'Listen'}
+              </button>
+              <button
+                type="button"
+                onClick={() => skipSeconds(30)}
+                title="Forward 30 seconds"
+                className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+              >
+                30s
+                <RotateCw className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={chapterIdx === READING_CHAPTERS.length - 1}
+                onClick={() => selectChapter(chapterIdx + 1, isPlaying)}
+                title="Next Chapter"
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 transition-colors"
+              >
+                <SkipForward className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Playback Speed Picker (Up to 2x) */}
+            <div className="flex flex-wrap items-center justify-center gap-1 pt-1">
+              <span className="text-[11px] font-bold text-slate-300 inline-flex items-center gap-1 mr-1">
+                <Volume2 className="w-3.5 h-3.5 text-gold-400" />
+                Speed:
+              </span>
+              {SPEED_OPTIONS.map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => setPlaybackRate(spd)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all whitespace-nowrap ${
+                    playbackRate === spd
+                      ? 'bg-gold-500 text-navy-950 shadow-sm'
+                      : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                  }`}
+                >
+                  {spd}x
+                </button>
+              ))}
+            </div>
+
+            {/* Chapter Playlist List */}
+            <div className="pt-3 border-t border-white/10 space-y-1.5 flex-1 overflow-y-auto max-h-[380px] pr-0.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">
+                All {READING_CHAPTERS.length} Audiobook Chapters
+              </div>
+              {READING_CHAPTERS.map((ch, idx) => {
+                const active = idx === chapterIdx;
+                const done = listenedSet.has(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => selectChapter(idx, true)}
+                    className={`w-full text-left px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                      active
+                        ? 'bg-gold-500/20 border-gold-400 text-white'
+                        : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-gold-300 flex items-center gap-1.5">
+                        <span>
+                          Ch. {ch.number} · {formatTime(ch.durationSec)}
+                        </span>
+                        {done && <Check className="w-3 h-3 text-emerald-400" />}
+                      </div>
+                      <div className="text-xs font-semibold leading-snug mt-0.5">{ch.title}</div>
+                    </div>
+                    {active && isPlaying && (
+                      <span className="w-2 h-2 rounded-full bg-gold-400 animate-pulse shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ================================================================= */}
+      {/* WHAT YOU DISCOVERED & SIGN-OFF (FULL-WIDTH BALANCED CARD BELOW)   */}
+      {/* ================================================================= */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <div className="text-[10.5px] font-extrabold uppercase tracking-widest text-gold-600 flex items-center gap-1">
+              <PenTool className="w-3.5 h-3.5" />
+              Doctor Discovery &amp; Sign-Off
+            </div>
+            <h2 className="font-display text-2xl font-semibold text-navy-950 mt-0.5">
+              Your Insights &amp; Completion
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            {toast && (
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1">
+                <Check className="w-3 h-3" />
+                Saved
+              </span>
+            )}
+            {entry.completed ? (
+              <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Signed Off ✓
+              </span>
+            ) : (
+              <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-extrabold whitespace-nowrap">
+                Due 1/15/2027
+              </span>
+            )}
+          </div>
+        </div>
+
+        {toast && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-900">
+            {toast}
+          </div>
+        )}
+
+        {/* SINGLE PRE-COURSE SIGN-OFF (DUE JANUARY 15, 2027) */}
+        <div
+          className={`rounded-2xl border-2 p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start ${
+            entry.completed
+              ? 'border-emerald-300 bg-emerald-50/40'
+              : 'border-rose-200 bg-rose-50/30'
+          }`}
+        >
+          <div className="lg:col-span-7 space-y-1.5">
+            <label className="text-xs font-bold text-navy-900 block">
+              What have you discovered from this assignment?
+            </label>
+            <textarea
+              rows={5}
+              value={entry.discovered}
+              onChange={(e) => setEntry({ ...entry, discovered: e.target.value })}
+              placeholder="Share your biggest discovery about integrity, honouring your word, workability, the Veil of Invisibility, and how you will apply it heading into GSC 2027..."
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-gold-400 leading-relaxed"
+            />
+          </div>
+
+          <div className="lg:col-span-5 space-y-3">
             {/* Doctor Selector (hidden when embedded on an individual doctor's page) */}
             {!singleDoctorId && (
               <div className="space-y-1">
-                <label className="text-xs font-bold text-navy-900">Select Your Name</label>
+                <label className="text-[11px] font-bold text-slate-600">Select Your Name</label>
                 <select
                   value={selectedDoctor?.id || ''}
                   onChange={(e) => setSelectedDoctorId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-navy-950 focus:outline-none focus:ring-2 focus:ring-gold-400"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-navy-950 focus:outline-none focus:ring-2 focus:ring-gold-400"
                 >
                   {readingDoctors.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -644,85 +726,42 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
               </div>
             )}
 
-            {/* SINGLE PRE-COURSE SIGN-OFF (DUE JANUARY 15, 2027) */}
-            <div
-              className={`rounded-2xl border-2 p-4 space-y-3.5 ${
-                entry.completed
-                  ? 'border-emerald-300 bg-emerald-50/40'
-                  : 'border-rose-200 bg-rose-50/30'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-navy-950">
-                    Reading Assignment Sign-Off
-                  </span>
-                  <p className="text-[11px] text-slate-600">
-                    Must be completed &amp; signed off by <strong>January 15, 2027</strong>
-                  </p>
-                </div>
-                {entry.completed ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    Signed Off ✓
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold">
-                    Due 1/15/2027
-                  </span>
-                )}
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-navy-900">
-                  What have you discovered from this assignment?
-                </label>
-                <textarea
-                  rows={6}
-                  value={entry.discovered}
-                  onChange={(e) => setEntry({ ...entry, discovered: e.target.value })}
-                  placeholder="Share your biggest discovery about integrity, honouring your word, workability, the Veil of Invisibility, and how you will apply it heading into GSC 2027..."
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-gold-400 leading-relaxed"
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[11px] font-bold text-slate-600">Sign-Off Name</label>
+                <input
+                  type="text"
+                  value={entry.signedName}
+                  onChange={(e) => setEntry({ ...entry, signedName: e.target.value })}
+                  className="w-full mt-0.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-navy-900"
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600">Sign-Off Name</label>
-                  <input
-                    type="text"
-                    value={entry.signedName}
-                    onChange={(e) => setEntry({ ...entry, signedName: e.target.value })}
-                    className="w-full mt-0.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-navy-900"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600">Sign-Off Date</label>
-                  <input
-                    type="date"
-                    value={entry.signedDate}
-                    onChange={(e) => setEntry({ ...entry, signedDate: e.target.value })}
-                    className="w-full mt-0.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-navy-900"
-                  />
-                </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-600">Sign-Off Date</label>
+                <input
+                  type="date"
+                  value={entry.signedDate}
+                  onChange={(e) => setEntry({ ...entry, signedDate: e.target.value })}
+                  className="w-full mt-0.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-navy-900"
+                />
               </div>
-
-              <button
-                type="button"
-                disabled={savingSignOff}
-                onClick={() => handleSaveSignOff(true)}
-                className="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-              >
-                {savingSignOff ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-gold-300" />
-                )}
-                {entry.completed
-                  ? 'Update Discovery & Sign-Off ✓'
-                  : 'Complete & Sign Off Assignment ✓'}
-              </button>
             </div>
+
+            <button
+              type="button"
+              disabled={savingSignOff}
+              onClick={() => handleSaveSignOff(true)}
+              className="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+            >
+              {savingSignOff ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-gold-300" />
+              )}
+              {entry.completed
+                ? 'Update Discovery & Sign-Off ✓'
+                : 'Complete & Sign Off Assignment ✓'}
+            </button>
           </div>
         </div>
       </div>
