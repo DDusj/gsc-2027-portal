@@ -59,7 +59,13 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
     return GSC_SESSIONS.filter((s) => s.kind === 'in_person' || s.hasTranscript || s.upcoming);
   }, [showNoTranscriptCols]);
 
-  // Candidates FIRST (top), GSC Director / Instructors / Chair moved DOWN to the BOTTOM
+  // Exclude GSC Chair (Lisa Dickholtz) from doctor session attendance roster
+  const attendanceDoctors = useMemo(
+    () => doctors.filter((d) => d.id !== 'lisa-dickholtz' && d.credential !== 'GSC Chair'),
+    [doctors]
+  );
+
+  // Candidates FIRST (top), GSC Director & Instructors moved DOWN to the BOTTOM
   const { candidateRows, instructorRows } = useMemo(() => {
     const sortByAttendance = (a: DoctorProfile, b: DoctorProfile) => {
       const aCount = (a.attendedSessions || []).length;
@@ -71,22 +77,15 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
     const candidates =
       roleFilter === 'instructors'
         ? []
-        : doctors.filter((d) => !d.isInstructor).sort(sortByAttendance);
+        : attendanceDoctors.filter((d) => !d.isInstructor).sort(sortByAttendance);
 
     const instructors =
       roleFilter === 'candidates'
         ? []
-        : doctors
-            .filter((d) => d.isInstructor)
-            .sort((a, b) => {
-              // Put Chair last or keep Director + Instructors together cleanly
-              if (a.credential === 'GSC Chair' && b.credential !== 'GSC Chair') return 1;
-              if (b.credential === 'GSC Chair' && a.credential !== 'GSC Chair') return -1;
-              return sortByAttendance(a, b);
-            });
+        : attendanceDoctors.filter((d) => d.isInstructor).sort(sortByAttendance);
 
     return { candidateRows: candidates, instructorRows: instructors };
-  }, [doctors, roleFilter]);
+  }, [attendanceDoctors, roleFilter]);
 
   const allVisibleDoctors = useMemo(
     () => [...candidateRows, ...instructorRows],
@@ -94,16 +93,16 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
   );
 
   const summary = useMemo(() => {
-    const miniFriCount = doctors.filter((d) =>
+    const miniFriCount = attendanceDoctors.filter((d) =>
       (d.attendedSessions || []).includes('mini_minneapolis_fri')
     ).length;
-    const miniSatCount = doctors.filter((d) =>
+    const miniSatCount = attendanceDoctors.filter((d) =>
       (d.attendedSessions || []).includes('mini_minneapolis_sat')
     ).length;
 
     let totalTranscriptAttendances = 0;
     for (const s of TRANSCRIPT_REMOTE_SESSIONS) {
-      totalTranscriptAttendances += doctors.filter((d) =>
+      totalTranscriptAttendances += attendanceDoctors.filter((d) =>
         (d.attendedSessions || []).includes(s.id)
       ).length;
     }
@@ -112,16 +111,15 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
         ? Math.round((totalTranscriptAttendances / TRANSCRIPT_REMOTE_SESSIONS.length) * 10) / 10
         : 0;
 
-    const rsvpResponders = doctors.filter((d) => getDoctorRsvpTotals(d.id).total > 0).length;
-    const casePresentersCount = doctors.filter(
-      (d) =>
-        (d.casePresentedSessions || []).some(
-          (sid) => !GSC_SESSIONS.find((s) => s.id === sid)?.upcoming
-        )
+    const rsvpResponders = attendanceDoctors.filter((d) => getDoctorRsvpTotals(d.id).total > 0).length;
+    const casePresentersCount = attendanceDoctors.filter((d) =>
+      (d.casePresentedSessions || []).some(
+        (sid) => !GSC_SESSIONS.find((s) => s.id === sid)?.upcoming
+      )
     ).length;
 
     return { miniFriCount, miniSatCount, avgPerSession, rsvpResponders, casePresentersCount };
-  }, [doctors]);
+  }, [attendanceDoctors]);
 
   const handleToggleSession = async (doc: DoctorProfile, sessionId: string) => {
     if (!quickEditMode) return;
@@ -490,11 +488,11 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
             <div className="text-right leading-tight">
               <div className="text-xs font-extrabold text-navy-950">
                 Fri: {summary.miniFriCount}
-                <span className="text-[10px] font-semibold text-slate-500">/{doctors.length}</span>
+                <span className="text-[10px] font-semibold text-slate-500">/{attendanceDoctors.length}</span>
               </div>
               <div className="text-xs font-extrabold text-navy-950">
                 Sat: {summary.miniSatCount}
-                <span className="text-[10px] font-semibold text-slate-500">/{doctors.length}</span>
+                <span className="text-[10px] font-semibold text-slate-500">/{attendanceDoctors.length}</span>
               </div>
             </div>
           </div>
@@ -532,7 +530,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
             </div>
             <span className="text-xl font-extrabold text-sky-900">
               {summary.rsvpResponders}
-              <span className="text-xs font-semibold text-slate-500">/{doctors.length}</span>
+              <span className="text-xs font-semibold text-slate-500">/{attendanceDoctors.length}</span>
             </span>
           </div>
         </div>
@@ -542,14 +540,14 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { id: 'all', label: `All Doctors (${doctors.length})` },
+                { id: 'all', label: `All Doctors (${attendanceDoctors.length})` },
                 {
                   id: 'candidates',
-                  label: `Participants (${doctors.filter((d) => !d.isInstructor).length})`,
+                  label: `Participants (${attendanceDoctors.filter((d) => !d.isInstructor).length})`,
                 },
                 {
                   id: 'instructors',
-                  label: `Instructors (${doctors.filter((d) => d.isInstructor).length})`,
+                  label: `Instructors (${attendanceDoctors.filter((d) => d.isInstructor).length})`,
                 },
               ] as const
             ).map((pill) => (
@@ -725,7 +723,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     colSpan={totalCols}
                     className="px-3.5 py-1.5 text-[10.5px] font-extrabold uppercase tracking-widest"
                   >
-                    ★ GSC Director, Instructors &amp; Chair (All Instructors &amp; Director Attended All Sessions)
+                    ★ GSC Director &amp; Instructors (Attended All Sessions)
                   </td>
                 </tr>
               )}
