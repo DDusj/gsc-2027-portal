@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -165,12 +165,83 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   const [form, setForm] = useState<DoctorProfile>(doctor);
   const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'pending' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedTime, setLastSavedTime] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [portraitError, setPortraitError] = useState(false);
   const [mediaCount, setMediaCount] = useState(0);
   const [highlightedSec, setHighlightedSec] = useState<string | null>(null);
   const [photoLightbox, setPhotoLightbox] = useState<{ url: string; title: string } | null>(null);
+
+  const dirtyRef = useRef(false);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightRef = useRef(false);
+  const queuedRef = useRef(false);
+  const latestFormRef = useRef<DoctorProfile>(doctor);
+  const latestDoctorRef = useRef<DoctorProfile>(doctor);
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  latestFormRef.current = form;
+  latestDoctorRef.current = doctor;
+
+  const buildPatch = useCallback((f: DoctorProfile, baseDoc: DoctorProfile): DoctorOverride => ({
+    firstName: f.firstName.trim(),
+    lastName: f.lastName.trim(),
+    preferredNickname: (f.preferredNickname || '').trim(),
+    certificateName: (f.certificateName || '').trim(),
+    email: f.email.trim(),
+    cellPhone: f.cellPhone.trim(),
+    candidacyLevel: f.candidacyLevel,
+    yearsPracticing: f.yearsPracticing.trim(),
+    clinicName: f.clinicName.trim(),
+    clinicAddress: f.clinicAddress.trim(),
+    city: f.city.trim(),
+    stateRegion: f.stateRegion.trim(),
+    postalCode: f.postalCode.trim(),
+    country: f.country.trim(),
+    businessPhone: f.businessPhone.trim(),
+    website: f.website.trim(),
+    doctorPhotoUrl: f.doctorPhotoUrl.trim(),
+    officePhotoUrl: f.officePhotoUrl.trim(),
+    lat: Number(f.lat) || baseDoc.lat,
+    lng: Number(f.lng) || baseDoc.lng,
+    socialMedia: f.socialMedia,
+    eventPreferences: f.eventPreferences,
+    ...(f.completedCertSteps ? { completedCertSteps: f.completedCertSteps } : {}),
+    ...(f.certSubmission ? { certSubmission: f.certSubmission } : {}),
+    ...(f.certGoals ? { certGoals: f.certGoals } : {}),
+  }), []);
+
+  const executeAutoSave = useCallback(async () => {
+    if (!dirtyRef.current) return;
+    if (inFlightRef.current) {
+      queuedRef.current = true;
+      return;
+    }
+    inFlightRef.current = true;
+    queuedRef.current = false;
+    dirtyRef.current = false;
+    setAutoSaveStatus('saving');
+    try {
+      const targetDoc = latestDoctorRef.current;
+      const patch = buildPatch(latestFormRef.current, targetDoc);
+      await onSaveRef.current(targetDoc.id, patch);
+      setLastSavedTime(
+        new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      );
+      setAutoSaveStatus('saved');
+    } catch {
+      dirtyRef.current = true;
+      setAutoSaveStatus('error');
+    } finally {
+      inFlightRef.current = false;
+      if (queuedRef.current || dirtyRef.current) {
+        queuedRef.current = false;
+        void executeAutoSave();
+      }
+    }
+  }, [buildPatch]);
 
   const computeSectionCompletion = (d: DoctorProfile, filesCount: number) => {
     const personalDone =
@@ -263,12 +334,63 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   };
 
   useEffect(() => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    dirtyRef.current = false;
+    queuedRef.current = false;
     setForm(doctor);
     setImgError(false);
     setPortraitError(false);
     setSavedBanner(false);
+    setAutoSaveStatus('idle');
     setCollapsedSections(computeSectionCompletion(doctor, 0));
   }, [doctor.id]);
+
+  // Debounced auto-save 800ms after any user edit
+  useEffect(() => {
+    if (!dirtyRef.current) return;
+    setAutoSaveStatus('pending');
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
+      void executeAutoSave();
+    }, 800);
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [form, executeAutoSave]);
+
+  // Flush pending auto-save on unmount
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (dirtyRef.current) {
+        const targetDoc = latestDoctorRef.current;
+        const patch = buildPatch(latestFormRef.current, targetDoc);
+        dirtyRef.current = false;
+        void onSaveRef.current(targetDoc.id, patch);
+      }
+    };
+  }, [buildPatch]);
+
+  const flushAndRun = async (action: () => void) => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (dirtyRef.current) {
+      await executeAutoSave();
+    }
+    action();
+  };
 
   const sectionStatus = computeSectionCompletion(form, mediaCount);
 
@@ -277,6 +399,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   const directLink = `${window.location.origin}${window.location.pathname}#/edit/${doctor.id}`;
 
   const updateField = <K extends keyof DoctorProfile>(key: K, value: DoctorProfile[K]) => {
+    dirtyRef.current = true;
     setForm((prev) => ({ ...prev, [key]: value }));
     setSavedBanner(false);
   };
@@ -285,6 +408,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     platform: SocialPlatformKey,
     patch: Partial<{ value: string; optOut: boolean }>
   ) => {
+    dirtyRef.current = true;
     setForm((prev) => ({
       ...prev,
       socialMedia: {
@@ -302,6 +426,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     key: K,
     value: DoctorProfile['eventPreferences'][K]
   ) => {
+    dirtyRef.current = true;
     setForm((prev) => ({
       ...prev,
       eventPreferences: {
@@ -362,40 +487,27 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     setSaving(true);
+    setAutoSaveStatus('saving');
+    dirtyRef.current = false;
     try {
-      const patch: DoctorOverride = {
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
-        preferredNickname: (form.preferredNickname || '').trim(),
-        certificateName: (form.certificateName || '').trim(),
-        email: form.email.trim(),
-        cellPhone: form.cellPhone.trim(),
-        candidacyLevel: form.candidacyLevel,
-        yearsPracticing: form.yearsPracticing.trim(),
-        clinicName: form.clinicName.trim(),
-        clinicAddress: form.clinicAddress.trim(),
-        city: form.city.trim(),
-        stateRegion: form.stateRegion.trim(),
-        postalCode: form.postalCode.trim(),
-        country: form.country.trim(),
-        businessPhone: form.businessPhone.trim(),
-        website: form.website.trim(),
-        doctorPhotoUrl: form.doctorPhotoUrl.trim(),
-        officePhotoUrl: form.officePhotoUrl.trim(),
-        lat: Number(form.lat) || doctor.lat,
-        lng: Number(form.lng) || doctor.lng,
-        socialMedia: form.socialMedia,
-        eventPreferences: form.eventPreferences,
-        ...(form.completedCertSteps ? { completedCertSteps: form.completedCertSteps } : {}),
-        ...(form.certSubmission ? { certSubmission: form.certSubmission } : {}),
-        ...(form.certGoals ? { certGoals: form.certGoals } : {}),
-      };
+      const patch = buildPatch(form, doctor);
       await onSave(doctor.id, patch);
       setSavedBanner(true);
+      setLastSavedTime(
+        new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      );
+      setAutoSaveStatus('saved');
       // Auto-collapse completed sections after saving
       setCollapsedSections(computeSectionCompletion(form, mediaCount));
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      dirtyRef.current = true;
+      setAutoSaveStatus('error');
     } finally {
       setSaving(false);
     }
@@ -425,9 +537,9 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               <p className="text-xs text-amber-900 mt-0.5 leading-relaxed">
                 All participants must fill out all required information — including your{' '}
                 <strong>Nickname</strong>, <strong>Official Name for Certificate</strong>, photos,
-                social media (or N/A), drinks, dietary, dinner RSVP, and equipment — and click{' '}
-                <strong>Save Changes</strong> before entering the Event Landing Page (LP) and
-                Certification Chart.
+                social media (or N/A), drinks, dietary, dinner RSVP, and equipment — before entering
+                the Event Landing Page (LP) and Certification Chart.{' '}
+                <strong>All edits auto-save automatically.</strong>
               </p>
             </div>
           </div>
@@ -497,7 +609,10 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </label>
               <select
                 value={doctor.id}
-                onChange={(e) => onSelectDoctorId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  void flushAndRun(() => onSelectDoctorId(nextId));
+                }}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:bg-white"
               >
                 {doctors.map((d) => {
@@ -2315,26 +2430,57 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           )}
         </section>
 
-        {/* Sticky Bottom Save Bar */}
+        {/* Sticky Bottom Auto-Save Bar */}
         <div className="sticky bottom-4 z-30">
           <div className="bg-navy-950/95 backdrop-blur-md text-white rounded-2xl px-5 py-3.5 shadow-xl border border-navy-700/60 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs">
-              <p className="font-bold">
-                Editing: {formatMemberName(form)}
+              <p className="font-bold flex items-center gap-2">
+                <span>Editing: {formatMemberName(form)}</span>
+                {autoSaveStatus === 'saving' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold-500/20 border border-gold-400/50 text-gold-300 text-[10px] font-bold animate-pulse">
+                    Auto-saving...
+                  </span>
+                )}
+                {autoSaveStatus === 'pending' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold">
+                    Saving shortly...
+                  </span>
+                )}
+                {autoSaveStatus === 'saved' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Auto-saved{lastSavedTime ? ` at ${lastSavedTime}` : ''}
+                  </span>
+                )}
+                {autoSaveStatus === 'error' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/60 text-rose-200 text-[10px] font-bold">
+                    <AlertCircle className="w-3 h-3" />
+                    Save failed — click Save Now
+                  </span>
+                )}
+                {autoSaveStatus === 'idle' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-navy-200 text-[10px] font-semibold">
+                    Auto-save ON
+                  </span>
+                )}
               </p>
-              <p className="text-navy-200 text-[11px]">
+              <p className="text-navy-200 text-[11px] mt-0.5">
                 {completion.isComplete
-                  ? 'All fields complete — ready to save!'
-                  : `${completion.missingFields.length} item(s) still remaining`}
+                  ? 'All required fields complete!'
+                  : `${completion.missingFields.length} item(s) still remaining · Changes save automatically`}
               </p>
             </div>
             <button
               type="submit"
-              disabled={saving}
-              className="px-6 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs inline-flex items-center gap-2 shadow-md transition-colors disabled:opacity-60"
+              disabled={saving || autoSaveStatus === 'saving'}
+              className="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs inline-flex items-center gap-2 shadow-md transition-colors disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
-              {saving ? 'Saving...' : 'Save My GSC 2027 Profile'}
+              {saving || autoSaveStatus === 'saving'
+                ? 'Saving...'
+                : autoSaveStatus === 'saved'
+                  ? 'Saved ✓ (Collapse Done)'
+                  : 'Save Now'}
             </button>
           </div>
         </div>
