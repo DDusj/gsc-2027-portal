@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
+  ArrowDownRight,
   ArrowLeft,
   Award,
   Building2,
@@ -10,6 +12,7 @@ import {
   CheckCircle2,
   Coffee,
   Copy,
+  FolderUp,
   Image as ImageIcon,
   Save,
   Share2,
@@ -43,6 +46,7 @@ import {
   getDoctorCompletedSteps,
 } from '../data/certificationSteps';
 import { SocialIcon } from './SocialIcons';
+import { MediaUploadFolder } from './MediaUploadFolder';
 
 interface DoctorEditorViewProps {
   doctors: DoctorProfile[];
@@ -127,6 +131,16 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [portraitError, setPortraitError] = useState(false);
+  const [mediaCount, setMediaCount] = useState(0);
+  const [highlightedSec, setHighlightedSec] = useState<string | null>(null);
+
+  const jumpToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightedSec(sectionId);
+    setTimeout(() => setHighlightedSec(null), 1800);
+  };
 
   useEffect(() => {
     setForm(doctor);
@@ -328,33 +342,96 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
         </div>
 
-        {/* Completion Progress Bar */}
-        <div className="pt-2">
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="font-semibold text-navy-800">
-              Profile Completion: {completion.completedCount} of {completion.totalCount} items
-            </span>
+        {/* Enhanced Individual Doctor Incomplete Work Progress Bar */}
+        <div className="pt-3 border-t border-slate-100 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {completion.isComplete ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+              )}
+              <div>
+                <span className="text-sm font-extrabold text-navy-950">
+                  {completion.isComplete
+                    ? 'All Required Work Completed!'
+                    : `${completion.missingFields.length} Incomplete Item${
+                        completion.missingFields.length > 1 ? 's' : ''
+                      } Remaining`}
+                </span>
+                <span className="text-xs text-slate-500 ml-2">
+                  ({completion.completedCount} of {completion.totalCount} completed)
+                </span>
+              </div>
+            </div>
             <span
-              className={`font-bold ${
-                completion.isComplete ? 'text-emerald-600' : 'text-amber-700'
+              className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                completion.isComplete
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : completion.percentage >= 60
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-rose-100 text-rose-800'
               }`}
             >
-              {completion.percentage}%
+              {completion.percentage}% Complete
             </span>
           </div>
-          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                completion.isComplete ? 'bg-emerald-500' : 'bg-gold-500'
-              }`}
-              style={{ width: `${completion.percentage}%` }}
-            />
+
+          {/* Segmented Visual Progress Bar */}
+          <div className="grid grid-cols-14 gap-1" style={{ gridTemplateColumns: `repeat(${completion.totalCount}, minmax(0, 1fr))` }}>
+            {completion.checks.map((chk) => (
+              <button
+                key={chk.key}
+                type="button"
+                onClick={() => jumpToSection(chk.sectionId)}
+                title={`${chk.label}: ${chk.ok ? 'Completed ✓' : 'Incomplete — click to jump'}`}
+                className={`h-3 rounded-full transition-all hover:scale-y-125 ${
+                  chk.ok
+                    ? 'bg-emerald-500'
+                    : 'bg-amber-200 border border-amber-400 hover:bg-amber-300'
+                }`}
+              />
+            ))}
           </div>
+
+          {/* Clickable Incomplete Items Action List */}
           {!completion.isComplete && (
-            <p className="text-[11.5px] text-amber-800 mt-2">
-              <strong>Remaining items:</strong> {completion.missingFields.join(' · ')}
-            </p>
+            <div className="rounded-xl bg-amber-50/80 border border-amber-200/90 p-3 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                Incomplete Work — Click Any Item to Jump Straight to It:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {completion.checks
+                  .filter((c) => !c.ok)
+                  .map((chk) => (
+                    <button
+                      key={chk.key}
+                      type="button"
+                      onClick={() => jumpToSection(chk.sectionId)}
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-semibold inline-flex items-center gap-1 shadow-xs transition-colors"
+                    >
+                      <span>{chk.label}</span>
+                      <ArrowDownRight className="w-3 h-3 text-amber-600" />
+                    </button>
+                  ))}
+              </div>
+            </div>
           )}
+
+          {/* Quick Jump to Photo & Video Upload Folder */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+            <span className="text-slate-500">
+              Media Folder: <strong className="text-navy-900">{mediaCount} file(s)</strong> uploaded
+            </span>
+            <button
+              type="button"
+              onClick={() => jumpToSection('sec-media-folder')}
+              className="inline-flex items-center gap-1.5 font-bold text-navy-800 hover:text-gold-600"
+            >
+              <FolderUp className="w-3.5 h-3.5 text-gold-600" />
+              Jump to Photo &amp; Video Upload Folder →
+            </button>
+          </div>
         </div>
       </div>
 
@@ -531,7 +608,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
         </section>
 
         {/* SECTION 2: BUSINESS INFO & OFFICE PHOTO */}
-        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-5">
+        <section
+          id="sec-business"
+          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+            highlightedSec === 'sec-business'
+              ? 'border-gold-500 ring-4 ring-gold-200/70'
+              : 'border-slate-200/80'
+          }`}
+        >
           <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
             <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
               <Building2 className="w-4.5 h-4.5" />
@@ -636,7 +720,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* Doctor Official Portrait Photo (Displayed Over State/Country Map) */}
-          <div className="pt-3 border-t border-slate-100">
+          <div
+            id="sec-portrait"
+            className={`pt-3 border-t border-slate-100 rounded-xl transition-all ${
+              highlightedSec === 'sec-portrait' ? 'p-3 ring-4 ring-gold-200/70 bg-gold-50/30' : ''
+            }`}
+          >
             <label className="block text-xs font-semibold text-navy-800 mb-2 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-gold-600" />
               Doctor Official Portrait Photo (Displayed Over State / Country Map)
@@ -698,7 +787,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* Office Photo Upload / URL Box */}
-          <div className="pt-3 border-t border-slate-100">
+          <div
+            id="sec-office-photo"
+            className={`pt-3 border-t border-slate-100 rounded-xl transition-all ${
+              highlightedSec === 'sec-office-photo' ? 'p-3 ring-4 ring-gold-200/70 bg-gold-50/30' : ''
+            }`}
+          >
             <label className="block text-xs font-semibold text-navy-800 mb-2 flex items-center gap-1.5">
               <Camera className="w-3.5 h-3.5 text-gold-600" />
               Office / Clinic Photo
@@ -757,7 +851,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
         </section>
 
         {/* SECTION 3: SOCIAL MEDIA TAGGING WITH PER-PLATFORM N/A OPT OUT */}
-        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-4">
+        <section
+          id="sec-social"
+          className={`bg-white rounded-2xl border shadow-card p-6 space-y-4 transition-all ${
+            highlightedSec === 'sec-social'
+              ? 'border-gold-500 ring-4 ring-gold-200/70'
+              : 'border-slate-200/80'
+          }`}
+        >
           <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
             <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
               <Share2 className="w-4.5 h-4.5" />
@@ -862,7 +963,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* Preferred Drinks */}
-          <div className="space-y-2">
+          <div
+            id="sec-drinks"
+            className={`space-y-2 rounded-xl transition-all ${
+              highlightedSec === 'sec-drinks' ? 'p-3 ring-4 ring-gold-200/70 bg-gold-50/30' : ''
+            }`}
+          >
             <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
               <Coffee className="w-4 h-4 text-navy-600" />
               Preferred Drinks
@@ -898,7 +1004,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* Dietary Restrictions */}
-          <div className="space-y-2">
+          <div
+            id="sec-dietary"
+            className={`space-y-2 rounded-xl transition-all ${
+              highlightedSec === 'sec-dietary' ? 'p-3 ring-4 ring-gold-200/70 bg-gold-50/30' : ''
+            }`}
+          >
             <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
               <Utensils className="w-4 h-4 text-navy-600" />
               Dietary Restrictions / Allergies
@@ -934,7 +1045,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* Dinner RSVP — Thursday & Friday Night (Additional Guests Extra Charge) */}
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-navy-50/80 via-slate-50 to-white border border-navy-200/80 space-y-4">
+          <div
+            id="sec-dinner"
+            className={`p-5 rounded-2xl bg-gradient-to-br from-navy-50/80 via-slate-50 to-white border space-y-4 transition-all ${
+              highlightedSec === 'sec-dinner'
+                ? 'border-gold-500 ring-4 ring-gold-200/70'
+                : 'border-navy-200/80'
+            }`}
+          >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-start gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
@@ -1079,7 +1197,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* Extra GS T-Shirt Size */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div
+            id="sec-tshirt"
+            className={`p-4 rounded-2xl bg-slate-50 border space-y-3 transition-all ${
+              highlightedSec === 'sec-tshirt'
+                ? 'border-gold-500 ring-4 ring-gold-200/70'
+                : 'border-slate-200/80'
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
                 <Shirt className="w-4 h-4 text-navy-600" />
@@ -1124,7 +1249,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* DR. MICHAEL RUSSAMANO PROFESSIONAL SERVICE — HIGHLIGHTED RESERVATION REQUIRED */}
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-50 via-gold-50 to-white border-2 border-gold-300 space-y-4">
+          <div
+            id="sec-russamano"
+            className={`p-5 rounded-2xl bg-gradient-to-br from-amber-50 via-gold-50 to-white border-2 space-y-4 transition-all ${
+              highlightedSec === 'sec-russamano'
+                ? 'border-gold-600 ring-4 ring-gold-300/70'
+                : 'border-gold-300'
+            }`}
+          >
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-gold-500 text-white flex items-center justify-center shrink-0 shadow-sm">
                 <CalendarClock className="w-5 h-5" />
@@ -1185,7 +1317,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
 
           {/* EQUIPMENT & TOOLS GRID: GSC Coordinator, Vertex Square, Stan's Hip Calipers */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div
+            id="sec-equipment"
+            className={`grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl transition-all ${
+              highlightedSec === 'sec-equipment' ? 'p-2 ring-4 ring-gold-200/70' : ''
+            }`}
+          >
             {/* GSC Coordinator */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
               <h3 className="text-xs font-bold text-navy-900">GSC Coordinator</h3>
@@ -1362,6 +1499,50 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </div>
             </div>
           </div>
+        </section>
+
+        {/* SECTION 5: DRAG-AND-DROP PHOTO & VIDEO UPLOAD FOLDER */}
+        <section
+          id="sec-media-folder"
+          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+            highlightedSec === 'sec-media-folder'
+              ? 'border-gold-500 ring-4 ring-gold-200/70'
+              : 'border-slate-200/80'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center">
+                <FolderUp className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-navy-900">
+                  5. Photo &amp; Video Upload Folder (Drag &amp; Drop)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Drag &amp; drop clinic photos, portraits, event pictures, adjusting videos, or an
+                  entire folder directly into your personal GSC 2027 folder.
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-navy-50 text-navy-800 text-xs font-bold">
+              {mediaCount} file{mediaCount !== 1 ? 's' : ''}
+            </span>
+          </div>
+
+          <MediaUploadFolder
+            doctorId={doctor.id}
+            doctorName={`Dr. ${form.firstName} ${form.lastName}`}
+            onSetPortrait={(url) => {
+              setPortraitError(false);
+              updateField('doctorPhotoUrl', url);
+            }}
+            onSetOfficePhoto={(url) => {
+              setImgError(false);
+              updateField('officePhotoUrl', url);
+            }}
+            onCountChange={setMediaCount}
+          />
         </section>
 
         {/* Sticky Bottom Save Bar */}

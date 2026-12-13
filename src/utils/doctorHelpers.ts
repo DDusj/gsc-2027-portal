@@ -149,50 +149,69 @@ export function mergeDoctorWithOverride(
   };
 }
 
+export interface CompletionCheckItem {
+  key: string;
+  label: string;
+  sectionId: string;
+  ok: boolean;
+}
+
 export interface CompletionReport {
   completedCount: number;
   totalCount: number;
   percentage: number;
   missingFields: string[];
+  checks: CompletionCheckItem[];
   isComplete: boolean;
 }
 
 export function getCompletionReport(doc: DoctorProfile): CompletionReport {
-  const checks: { label: string; ok: boolean }[] = [
-    { label: 'Clinic Name', ok: Boolean(doc.clinicName.trim()) },
-    { label: 'Clinic Address', ok: Boolean(doc.clinicAddress.trim()) },
-    { label: 'Business Phone', ok: Boolean(doc.businessPhone.trim()) },
-    { label: 'Office Photo', ok: Boolean(doc.officePhotoUrl.trim()) },
+  const checks: CompletionCheckItem[] = [
+    { key: 'clinicName', label: 'Clinic Name', sectionId: 'sec-business', ok: Boolean(doc.clinicName.trim()) },
+    { key: 'clinicAddress', label: 'Clinic Address', sectionId: 'sec-business', ok: Boolean(doc.clinicAddress.trim()) },
+    { key: 'businessPhone', label: 'Business Phone', sectionId: 'sec-business', ok: Boolean(doc.businessPhone.trim()) },
+    { key: 'doctorPhoto', label: 'Doctor Portrait Photo', sectionId: 'sec-portrait', ok: Boolean(doc.doctorPhotoUrl.trim()) },
+    { key: 'officePhoto', label: 'Office Photo', sectionId: 'sec-office-photo', ok: Boolean(doc.officePhotoUrl.trim()) },
     {
+      key: 'socialMedia',
       label: 'Social Media (or N/A)',
+      sectionId: 'sec-social',
       ok: SOCIAL_PLATFORMS.every(
         (p) => doc.socialMedia[p.key].optOut || Boolean(doc.socialMedia[p.key].value.trim())
       ),
     },
-    { label: 'Preferred Drinks', ok: Boolean(doc.eventPreferences.preferredDrinks.trim()) },
+    { key: 'drinks', label: 'Preferred Drinks', sectionId: 'sec-drinks', ok: Boolean(doc.eventPreferences.preferredDrinks.trim()) },
     {
+      key: 'dietary',
       label: 'Dietary Restrictions',
+      sectionId: 'sec-dietary',
       ok: Boolean(doc.eventPreferences.dietaryRestrictions.trim()),
     },
     {
+      key: 'dinnerRsvp',
       label: 'Dinner RSVP (Thu & Fri)',
+      sectionId: 'sec-dinner',
       ok:
         Boolean(doc.eventPreferences.thursdayDinnerRsvp) &&
         Boolean(doc.eventPreferences.fridayDinnerRsvp),
     },
-    { label: 'Extra GS T-Shirt', ok: Boolean(doc.eventPreferences.extraTShirtSize) },
+    { key: 'tshirt', label: 'Extra GS T-Shirt', sectionId: 'sec-tshirt', ok: Boolean(doc.eventPreferences.extraTShirtSize) },
     {
+      key: 'coordinator',
       label: 'GSC Coordinator',
+      sectionId: 'sec-equipment',
       ok:
         Boolean(doc.eventPreferences.hasGscCoordinator) &&
         Boolean(doc.eventPreferences.buyExtraCoordinator),
     },
     {
+      key: 'russamano',
       label: 'Dr. Russamano Service',
+      sectionId: 'sec-russamano',
       ok: Boolean(doc.eventPreferences.russamanoService),
     },
-    { label: 'Vertex Square', ok: Boolean(doc.eventPreferences.wantVertexSquare) },
-    { label: "Stan's Hip Calipers", ok: Boolean(doc.eventPreferences.wantStansHipCalipers) },
+    { key: 'vertex', label: 'Vertex Square', sectionId: 'sec-equipment', ok: Boolean(doc.eventPreferences.wantVertexSquare) },
+    { key: 'calipers', label: "Stan's Hip Calipers", sectionId: 'sec-equipment', ok: Boolean(doc.eventPreferences.wantStansHipCalipers) },
   ];
 
   const completedCount = checks.filter((c) => c.ok).length;
@@ -203,6 +222,7 @@ export function getCompletionReport(doc: DoctorProfile): CompletionReport {
     totalCount,
     percentage: Math.round((completedCount / totalCount) * 100),
     missingFields,
+    checks,
     isComplete: missingFields.length === 0,
   };
 }

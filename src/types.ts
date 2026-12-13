@@ -110,3 +110,15 @@ export interface DoctorOverride {
 }
 
 export type OverridesRecord = Record<string, DoctorOverride>;
+
+export interface DoctorMediaItem {
+  id: string;
+  doctorId: string;
+  folderName: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  url: string;
+}
+

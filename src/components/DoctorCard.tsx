@@ -159,20 +159,49 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
           </div>
         </div>
 
-        {/* Missing Info Alert Strip */}
-        {!completion.isComplete && (
-          <div className="mt-auto pt-2">
-            <div className="px-2.5 py-1.5 rounded-lg bg-amber-50/90 border border-amber-200/80 text-[11px] text-amber-900 flex items-center justify-between gap-2">
-              <span className="truncate">
-                <strong className="font-semibold">Needs info:</strong>{' '}
-                {completion.missingFields.slice(0, 3).join(', ')}
-                {completion.missingFields.length > 3
-                  ? ` +${completion.missingFields.length - 3} more`
-                  : ''}
-              </span>
-            </div>
+        {/* Profile Completion Progress Bar & Incomplete Work Strip */}
+        <div className="mt-auto pt-2 space-y-1.5">
+          <div className="flex items-center justify-between text-[10.5px]">
+            <span className="font-bold text-navy-800">
+              {completion.isComplete
+                ? 'Profile Complete ✓'
+                : `${completion.missingFields.length} incomplete item${
+                    completion.missingFields.length > 1 ? 's' : ''
+                  }`}
+            </span>
+            <span
+              className={`font-extrabold ${
+                completion.isComplete
+                  ? 'text-emerald-600'
+                  : completion.percentage >= 60
+                    ? 'text-amber-700'
+                    : 'text-rose-700'
+              }`}
+            >
+              {completion.percentage}%
+            </span>
           </div>
-        )}
+          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                completion.isComplete
+                  ? 'bg-emerald-500'
+                  : completion.percentage >= 60
+                    ? 'bg-gold-500'
+                    : 'bg-rose-400'
+              }`}
+              style={{ width: `${completion.percentage}%` }}
+            />
+          </div>
+          {!completion.isComplete && (
+            <p className="text-[10.5px] text-amber-800 truncate">
+              Missing: {completion.missingFields.slice(0, 3).join(', ')}
+              {completion.missingFields.length > 3
+                ? ` +${completion.missingFields.length - 3}`
+                : ''}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Footer Action Bar */}
