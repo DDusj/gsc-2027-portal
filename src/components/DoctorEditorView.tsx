@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Award,
   BedDouble,
+  BookOpen,
   Building2,
   CalendarClock,
   Camera,
@@ -13,6 +14,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ClipboardCheck,
   Coffee,
   Copy,
   ExternalLink,
@@ -182,6 +184,13 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   const [mediaCount, setMediaCount] = useState(0);
   const [highlightedSec, setHighlightedSec] = useState<string | null>(null);
   const [photoLightbox, setPhotoLightbox] = useState<{ url: string; title: string } | null>(null);
+  const [localCaseTab, setLocalCaseTab] = useState<'peer_review' | 'gsc_2027' | undefined>(
+    initialCaseTab
+  );
+
+  useEffect(() => {
+    if (initialCaseTab) setLocalCaseTab(initialCaseTab);
+  }, [initialCaseTab]);
 
   const dirtyRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -300,9 +309,9 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
 
     const mediaDone = filesCount > 0;
 
-    const readingDone =
-      Boolean(d.readingAssignment?.december2026?.completed) &&
-      Boolean(d.readingAssignment?.january2027?.completed);
+    const readingDone = Boolean(
+      d.readingAssignment?.january2027?.completed || d.readingAssignment?.december2026?.completed
+    );
 
     return {
       'sec-personal': personalDone,
@@ -742,34 +751,191 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             <span className="text-slate-500">
               Media Folder: <strong className="text-navy-900">{mediaCount} file(s)</strong> uploaded
             </span>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => jumpToSection('sec-case-uploads')}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-xs transition-colors"
-              >
-                <FolderUp className="w-3.5 h-3.5 text-gold-300" />
-                X-Ray Case Uploads →
-              </button>
-              <button
-                type="button"
-                onClick={() => jumpToSection('sec-reading')}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gold-50 hover:bg-gold-100 border border-gold-300 text-gold-900 font-bold transition-colors"
-              >
-                Reading &amp; Audiobook →
-              </button>
-              <button
-                type="button"
-                onClick={() => jumpToSection('sec-media-folder')}
-                className="inline-flex items-center gap-1.5 font-bold text-navy-800 hover:text-gold-600"
-              >
-                <FolderUp className="w-3.5 h-3.5 text-gold-600" />
-                Photo &amp; Video Folder →
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => jumpToSection('sec-media-folder')}
+              className="inline-flex items-center gap-1.5 font-bold text-navy-800 hover:text-gold-600"
+            >
+              <FolderUp className="w-3.5 h-3.5 text-gold-600" />
+              Photo &amp; Video Folder →
+            </button>
           </div>
         </div>
       </div>
+
+      {/* UNIFIED PRE-COURSE ASSIGNMENTS HUB FOR GSC 2027 */}
+      {(() => {
+        const readingDone = Boolean(
+          doctor.readingAssignment?.january2027?.completed ||
+            doctor.readingAssignment?.december2026?.completed
+        );
+        const readingDate =
+          doctor.readingAssignment?.january2027?.signedDate ||
+          doctor.readingAssignment?.december2026?.signedDate ||
+          '';
+
+        const gscSet = doctor.caseSubmissions?.gsc2027Sets?.[0];
+        const gscHasFiles = Boolean(
+          gscSet &&
+            Object.keys(gscSet.files || {}).some((k) => k.startsWith('pre')) &&
+            Object.keys(gscSet.files || {}).some((k) => k.startsWith('post'))
+        );
+        const gscCaseDone = Boolean(gscSet?.submitted || gscHasFiles);
+
+        const peerPresentedDone = Boolean(
+          doctor.caseSubmissions?.presentationCompletedOverride ||
+            (doctor.casePresentedSessions || []).length > 0 ||
+            (doctor.caseSubmissions?.peerReviewSets || []).some(
+              (s) => s.gscRemoteStatus === 'presented_completed'
+            )
+        );
+
+        const certReqStatus = doctor.gsc2027Requirement?.status;
+        const certReqDone = certReqStatus === 'Qualified' || certReqStatus === 'Exempt';
+
+        const assignments = [
+          {
+            id: 'reading',
+            title: 'Reading & Audiobook Assignment',
+            subtitle: '“Integrity: Without It, Nothing Works” — Listen, write discovery & sign off',
+            due: 'Due 1/15/2027',
+            done: readingDone,
+            statusLabel: readingDone ? `Signed Off ✓${readingDate ? ` (${readingDate})` : ''}` : 'Pending',
+            onOpen: () => jumpToSection('sec-reading'),
+          },
+          {
+            id: 'gsc2027_case',
+            title: 'Official GSC 2027 X-Ray Case',
+            subtitle: 'Upload 1 Pre & Post X-ray set + short case history & questions',
+            due: 'Due 1/15/2027',
+            done: gscCaseDone,
+            statusLabel: gscCaseDone ? '1/1 Set Ready ✓' : '0/1 Uploaded',
+            onOpen: () => {
+              setLocalCaseTab('gsc_2027');
+              jumpToSection('sec-case-uploads');
+            },
+          },
+          {
+            id: 'peer_review',
+            title: 'Peer Review Case Presentation',
+            subtitle: 'Review in Peer Team first & present once on a GSC Remote Session',
+            due: 'Due 1/20/2027',
+            done: peerPresentedDone,
+            statusLabel: peerPresentedDone ? 'Presented ✓' : 'Action Needed',
+            onOpen: () => {
+              setLocalCaseTab('peer_review');
+              jumpToSection('sec-case-uploads');
+            },
+          },
+          {
+            id: 'cert_req',
+            title: 'NUCCA Certification Requirement',
+            subtitle:
+              doctor.gsc2027Requirement?.detail ||
+              'Pass 1 candidacy level (or 5 sets for Board Cert Candidates)',
+            due: 'Due 1/15/2027',
+            done: certReqDone,
+            statusLabel:
+              doctor.gsc2027Requirement?.summary ||
+              (certReqDone ? 'Qualified ✓' : 'In Progress'),
+            onOpen: () => jumpToSection('sec-personal'),
+          },
+          {
+            id: 'profile_logistics',
+            title: 'Profile, Hotel Room & Dinner RSVP',
+            subtitle: 'Nickname, certificate name, photos, SNS, room/roommate, meals & tools',
+            due: 'Before Course',
+            done: completion.isComplete,
+            statusLabel: completion.isComplete
+              ? '100% Complete ✓'
+              : `${completion.percentage}% (${completion.missingFields.length} left)`,
+            onOpen: () => {
+              const firstMissing = completion.checks.find((c) => !c.ok);
+              jumpToSection(firstMissing ? firstMissing.sectionId : 'sec-preferences');
+            },
+          },
+        ];
+
+        const doneCount = assignments.filter((a) => a.done).length;
+
+        return (
+          <div className="bg-white rounded-2xl border-2 border-navy-900/15 shadow-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
+                  <ClipboardCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-navy-950">
+                    GSC 2027 Pre-Course Assignments
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    All required pre-course deliverables for {formatMemberName(form)} — click any
+                    assignment to jump right to it.
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                  doneCount === assignments.length
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-navy-900 text-gold-300'
+                }`}
+              >
+                {doneCount} / {assignments.length} Completed
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {assignments.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={item.onOpen}
+                  className={`text-left p-3.5 rounded-xl border-2 transition-all flex flex-col justify-between gap-2.5 hover:shadow-sm ${
+                    item.done
+                      ? 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-400'
+                      : 'bg-slate-50/60 border-slate-200 hover:border-gold-400 hover:bg-white'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                          item.done
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-rose-100 text-rose-800 border border-rose-200'
+                        }`}
+                      >
+                        {item.due}
+                      </span>
+                      {item.done ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <ArrowDownRight className="w-4 h-4 text-gold-600 shrink-0" />
+                      )}
+                    </div>
+                    <p className="text-xs font-extrabold text-navy-950 leading-snug pt-0.5">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-slate-600 leading-snug">{item.subtitle}</p>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[10.5px]">
+                    <span
+                      className={`font-bold truncate ${
+                        item.done ? 'text-emerald-800' : 'text-amber-800'
+                      }`}
+                    >
+                      {item.statusLabel}
+                    </span>
+                    <span className="font-extrabold text-navy-800 shrink-0 ml-2">Open →</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {savedBanner && (
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center justify-between gap-3 text-emerald-900 shadow-sm">
@@ -2565,7 +2731,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             doctor={doctor}
             allDoctors={doctors}
             currentUserName={currentUserName}
-            initialTab={initialCaseTab}
+            initialTab={localCaseTab}
             onSave={onSave}
             onNotificationSent={onNotificationSent}
             onSwitchDoctor={
@@ -2659,24 +2825,29 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               collapsedSections['sec-reading'] ? '' : 'border-b border-slate-100 pb-3.5'
             }`}
           >
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-navy-900">
-                7. Reading &amp; Audiobook Assignment — “Integrity: Without It, Nothing Works”
-              </h2>
-              <p className="text-xs text-slate-500">
-                Listen up to 2.0x speed, record what you discovered, and sign off for December 2026
-                and January 15, 2027.
-              </p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-gold-100 text-gold-700 flex items-center justify-center shrink-0">
+                <BookOpen className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-navy-900">
+                  7. Pre-Course Reading &amp; Audiobook — “Integrity: Without It, Nothing Works”
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Listen with natural narration up to 2.0x speed, record what you discovered, and
+                  sign off by January 15, 2027.
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {sectionStatus['sec-reading'] ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Completed
+                  Signed Off ✓
                 </span>
               ) : (
-                <span className="px-2.5 py-1 rounded-full bg-gold-50 text-gold-900 border border-gold-300 text-[11px] font-bold">
-                  Required Dec &amp; Jan 15
+                <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-[11px] font-bold">
+                  Due 1/15/2027
                 </span>
               )}
               {collapsedSections['sec-reading'] ? (

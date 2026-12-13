@@ -35,8 +35,8 @@ export const READING_CHAPTERS: ReadingChapter[] = [
     title: 'Integrity vs. Morality & Ethics — And Honouring Your Word',
     subtitle: 'Distinguishing integrity as a positive law (like gravity) and what it looks like in daily life',
     pageRef: 'Pages 1–2',
-    audioUrl: '/audio/integrity-ch01.m4a',
-    durationSec: 172,
+    audioUrl: '/audio/integrity-ch01.m4a?v=2',
+    durationSec: 191,
     blocks: [
       {
         kind: 'question',
@@ -70,8 +70,8 @@ export const READING_CHAPTERS: ReadingChapter[] = [
     title: 'Your Word to Yourself & The Ontological Law of Integrity',
     subtitle: 'Self-discipline, personal workability, and 100%–500% gains in performance',
     pageRef: 'Pages 2–3',
-    audioUrl: '/audio/integrity-ch02.m4a',
-    durationSec: 250,
+    audioUrl: '/audio/integrity-ch02.m4a?v=2',
+    durationSec: 289,
     blocks: [
       {
         kind: 'question',
@@ -127,8 +127,8 @@ export const READING_CHAPTERS: ReadingChapter[] = [
     title: 'Objects, Systems & The Cost-Benefit Trap',
     subtitle: 'Integrity of design, implementation, and use — and why cost-benefit analysis destroys integrity',
     pageRef: 'Pages 3–4',
-    audioUrl: '/audio/integrity-ch03.m4a',
-    durationSec: 216,
+    audioUrl: '/audio/integrity-ch03.m4a?v=2',
+    durationSec: 239,
     blocks: [
       {
         kind: 'question',
@@ -170,8 +170,8 @@ export const READING_CHAPTERS: ReadingChapter[] = [
     title: 'Restoring Trust & Turning Service Failures Around',
     subtitle: 'Why honouring your word when you fail to keep it builds trust faster than anything else',
     pageRef: 'Pages 4–5',
-    audioUrl: '/audio/integrity-ch04.m4a',
-    durationSec: 187,
+    audioUrl: '/audio/integrity-ch04.m4a?v=2',
+    durationSec: 203,
     blocks: [
       {
         kind: 'question',
@@ -201,8 +201,8 @@ export const READING_CHAPTERS: ReadingChapter[] = [
     title: '“One’s Word” Defined (1–6) & Integrity of an Organization',
     subtitle: 'The six distinct forms of a person’s word and what makes an organization whole and complete',
     pageRef: 'Page 4',
-    audioUrl: '/audio/integrity-ch05.m4a',
-    durationSec: 133,
+    audioUrl: '/audio/integrity-ch05.m4a?v=2',
+    durationSec: 154,
     blocks: [
       {
         kind: 'callout',
@@ -256,8 +256,8 @@ export const READING_CHAPTERS: ReadingChapter[] = [
     title: 'The Veil of Invisibility (Factors 1–4)',
     subtitle: 'Why people fail to see the real costs of out-of-integrity behaviour',
     pageRef: 'Page 5',
-    audioUrl: '/audio/integrity-ch06.m4a',
-    durationSec: 170,
+    audioUrl: '/audio/integrity-ch06.m4a?v=2',
+    durationSec: 205,
     blocks: [
       {
         kind: 'callout',
@@ -289,8 +289,8 @@ export const READING_CHAPTERS: ReadingChapter[] = [
     title: 'The Veil of Invisibility (Factors 5–11)',
     subtitle: 'Mountain with no top, cost-benefit errors, and keeping your word present when it counts',
     pageRef: 'Page 6',
-    audioUrl: '/audio/integrity-ch07.m4a',
-    durationSec: 270,
+    audioUrl: '/audio/integrity-ch07.m4a?v=2',
+    durationSec: 304,
     blocks: [
       {
         kind: 'callout',
