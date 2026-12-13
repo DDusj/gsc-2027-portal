@@ -49,6 +49,7 @@ import { EventLandingPage } from './components/EventLandingPage';
 import { SessionParticipationView } from './components/SessionParticipationView';
 import { ReadingAssignmentView } from './components/ReadingAssignmentView';
 import { LoginGate } from './components/LoginGate';
+import { PwaInstallButton } from './components/PwaInstallButton';
 
 type ActiveRoute =
   | { view: 'home' }
@@ -721,6 +722,7 @@ export default function App() {
               </button>
             )}
             <div className="pl-2 ml-1 border-l border-slate-200 flex items-center gap-2 relative">
+              <PwaInstallButton />
               {/* X-Ray Upload Notification Bell */}
               <button
                 type="button"
