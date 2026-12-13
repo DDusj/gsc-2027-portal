@@ -7,6 +7,7 @@ interface RegionMapBannerProps {
   doctor: DoctorProfile;
   heightClass?: string;
   showCompletion?: boolean;
+  compact?: boolean;
 }
 
 interface RegionView {
@@ -94,6 +95,7 @@ export const RegionMapBanner: React.FC<RegionMapBannerProps> = ({
   doctor,
   heightClass = 'h-48',
   showCompletion = true,
+  compact = false,
 }) => {
   const [portraitFailed, setPortraitFailed] = useState(false);
   const tier = getTierMeta(doctor);
@@ -212,7 +214,11 @@ export const RegionMapBanner: React.FC<RegionMapBannerProps> = ({
       </div>
 
       {/* RIGHT FOREGROUND: Doctor's Official Portrait Photo over the Map */}
-      <div className="absolute right-2.5 bottom-2.5 top-2.5 w-[102px] xl:w-[112px] z-10 flex items-end justify-end pointer-events-none">
+      <div
+        className={`absolute right-2 bottom-2 top-2 z-10 flex items-end justify-end pointer-events-none ${
+          compact ? 'w-[84px] xl:w-[92px]' : 'right-2.5 bottom-2.5 top-2.5 w-[102px] xl:w-[112px]'
+        }`}
+      >
         {hasPhoto ? (
           <div
             className={`w-full h-full rounded-2xl overflow-hidden shadow-xl bg-navy-900/80 border-2 ${
@@ -247,7 +253,11 @@ export const RegionMapBanner: React.FC<RegionMapBannerProps> = ({
       </div>
 
       {/* TOP LEFT: Role / Candidacy Badge + Completion Pill (kept clear of Doctor Photo on right) */}
-      <div className="absolute top-2.5 left-2.5 right-[114px] xl:right-[124px] z-20 flex flex-wrap items-center gap-1">
+      <div
+        className={`absolute top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-1 ${
+          compact ? 'right-[92px] xl:right-[100px]' : 'right-[114px] xl:right-[124px]'
+        }`}
+      >
         <span
           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wide shadow-sm backdrop-blur-md border ${
             doctor.isInstructor
@@ -289,8 +299,16 @@ export const RegionMapBanner: React.FC<RegionMapBannerProps> = ({
       </div>
 
       {/* BOTTOM LEFT: Doctor Name, Location & Years */}
-      <div className="absolute bottom-2.5 left-2.5 right-[114px] xl:right-[124px] z-20">
-        <h3 className="text-[15.5px] font-bold text-white leading-tight drop-shadow-sm">
+      <div
+        className={`absolute bottom-2.5 left-2.5 z-20 ${
+          compact ? 'right-[92px] xl:right-[100px]' : 'right-[114px] xl:right-[124px]'
+        }`}
+      >
+        <h3
+          className={`${
+            compact ? 'text-[13.5px]' : 'text-[15.5px]'
+          } font-bold text-white leading-tight drop-shadow-sm`}
+        >
           {formatMemberName(doctor)}
         </h3>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">

@@ -151,13 +151,6 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
     const isSaving = savingId === doc.id;
     const rsvpTotals = getDoctorRsvpTotals(doc.id);
 
-    const pastCaseLabels = GSC_SESSIONS.filter(
-      (s) => !s.upcoming && casePresented.has(s.id)
-    ).map((s) => s.shortLabel);
-    const upcomingCaseLabels = GSC_SESSIONS.filter(
-      (s) => s.upcoming && casePresented.has(s.id)
-    ).map((s) => s.shortLabel);
-
     return (
       <tr
         key={doc.id}
@@ -200,73 +193,6 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
               <Edit3 className="w-3 h-3" />
             </button>
           </div>
-        </td>
-
-        {/* Col 2: Calendar RSVPs (Yes / Maybe / Declined) */}
-        <td className="border-r border-slate-200 px-2 py-1.5 bg-sky-50/20 whitespace-nowrap">
-          {rsvpTotals.total > 0 ? (
-            <div className="flex items-center justify-center gap-1 flex-wrap">
-              {rsvpTotals.yes > 0 && (
-                <span
-                  title={`Accepted ${rsvpTotals.yes} Google Calendar invite(s)`}
-                  className="px-1.5 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-900 text-[10px] font-extrabold"
-                >
-                  {rsvpTotals.yes} Yes
-                </span>
-              )}
-              {rsvpTotals.maybe > 0 && (
-                <span
-                  title={`Tentative / Maybe on ${rsvpTotals.maybe} invite(s)`}
-                  className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold"
-                >
-                  {rsvpTotals.maybe} Maybe
-                </span>
-              )}
-              {rsvpTotals.declined > 0 && (
-                <span
-                  title={`Declined ${rsvpTotals.declined} invite(s)`}
-                  className="px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-extrabold"
-                >
-                  {rsvpTotals.declined} Decl
-                </span>
-              )}
-            </div>
-          ) : (
-            <div className="text-center">
-              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 text-[9.5px] font-semibold">
-                No RSVP
-              </span>
-            </div>
-          )}
-        </td>
-
-        {/* Col 3: Case Present */}
-        <td className="border-r border-slate-200 px-2 py-1.5 bg-purple-50/20 whitespace-nowrap text-center">
-          {pastCaseLabels.length > 0 || upcomingCaseLabels.length > 0 ? (
-            <div className="flex items-center justify-center gap-1 flex-wrap">
-              {pastCaseLabels.map((lbl) => (
-                <span
-                  key={lbl}
-                  title={`Presented clinical case during Session ${lbl}`}
-                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-purple-600 text-white text-[9.5px] font-extrabold shadow-xs"
-                >
-                  <Presentation className="w-2.5 h-2.5" />
-                  {lbl}
-                </span>
-              ))}
-              {upcomingCaseLabels.map((lbl) => (
-                <span
-                  key={lbl}
-                  title={`Scheduled to present clinical case during upcoming Session ${lbl}`}
-                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-100 border border-indigo-300 text-indigo-800 text-[9.5px] font-extrabold"
-                >
-                  Sched {lbl}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <span className="text-[10px] text-slate-300">—</span>
-          )}
         </td>
 
         {/* Session Columns: Mini Fri, Mini Sat, Remote #1-#14 */}
@@ -397,7 +323,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
         })}
 
         {/* Remote Total */}
-        <td className="px-2 py-2 text-center whitespace-nowrap">
+        <td className="border-r border-slate-200 px-2 py-2 text-center whitespace-nowrap">
           <span
             className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ${
               remoteCount >= 6
@@ -412,11 +338,49 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
             {remoteCount} / {REMOTE_SESSIONS.length}
           </span>
         </td>
+
+        {/* Last Column: Calendar RSVPs (Yes / Maybe / Declined) */}
+        <td className="px-2 py-1.5 bg-sky-50/20 whitespace-nowrap">
+          {rsvpTotals.total > 0 ? (
+            <div className="flex items-center justify-center gap-1 flex-wrap">
+              {rsvpTotals.yes > 0 && (
+                <span
+                  title={`Accepted ${rsvpTotals.yes} Google Calendar invite(s)`}
+                  className="px-1.5 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-900 text-[10px] font-extrabold"
+                >
+                  {rsvpTotals.yes} Yes
+                </span>
+              )}
+              {rsvpTotals.maybe > 0 && (
+                <span
+                  title={`Tentative / Maybe on ${rsvpTotals.maybe} invite(s)`}
+                  className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold"
+                >
+                  {rsvpTotals.maybe} Maybe
+                </span>
+              )}
+              {rsvpTotals.declined > 0 && (
+                <span
+                  title={`Declined ${rsvpTotals.declined} invite(s)`}
+                  className="px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-extrabold"
+                >
+                  {rsvpTotals.declined} Decl
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="text-center">
+              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 text-[9.5px] font-semibold">
+                No RSVP
+              </span>
+            </div>
+          )}
+        </td>
       </tr>
     );
   };
 
-  const totalCols = visibleSessions.length + 4; // Doctor + Calendar RSVPs + Case Present + sessions + Remote Total
+  const totalCols = visibleSessions.length + 3; // Doctor + sessions + Remote Total + Calendar RSVPs
 
   return (
     <div className="space-y-5 pb-12">
@@ -434,7 +398,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
             <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-3xl">
               Tracking participation across <strong>Mini-GSC Friday &amp; Saturday</strong> (Nov
               13–14, 2026), all <strong>13 Remote GSC 2027 Sessions</strong> (May–Dec 2026), and
-              upcoming <strong>Session #14 (Dec 17)</strong>. The second column displays each
+              upcoming <strong>Session #14 (Dec 17)</strong>. The last column displays each
               doctor&apos;s Google Calendar <strong>Yes / Maybe / Declined</strong> responses. All
               GSC Instructors &amp; Director attended every session and are listed at the bottom.
             </p>
@@ -665,24 +629,6 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     Doctor &amp; Role
                   </span>
                 </th>
-                <th
-                  title="Total Google Calendar RSVPs (Yes / Maybe / Declined) across [The GSC] invites"
-                  className="bg-sky-900 text-white text-center border-r border-white/15 px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider min-w-[138px]"
-                >
-                  <div>Calendar RSVPs</div>
-                  <div className="text-[9px] font-medium text-sky-200 normal-case mt-0.5">
-                    Yes · Maybe · Declined
-                  </div>
-                </th>
-                <th
-                  title="Doctors who presented a clinical case on a GSC session (or scheduled for #14)"
-                  className="bg-purple-900 text-white text-center border-r border-white/15 px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider min-w-[100px]"
-                >
-                  <div>Case Present</div>
-                  <div className="text-[9px] font-medium text-purple-200 normal-case mt-0.5">
-                    Session #
-                  </div>
-                </th>
                 {visibleSessions.map((s) => (
                   <th
                     key={s.id}
@@ -706,8 +652,17 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     </div>
                   </th>
                 ))}
-                <th className="bg-navy-950 text-center px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider min-w-[74px]">
+                <th className="bg-navy-950 border-r border-white/15 text-center px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider min-w-[74px]">
                   Remote Total
+                </th>
+                <th
+                  title="Total Google Calendar RSVPs (Yes / Maybe / Declined) across [The GSC] invites"
+                  className="bg-sky-900 text-white text-center px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider min-w-[138px]"
+                >
+                  <div>Calendar RSVPs</div>
+                  <div className="text-[9px] font-medium text-sky-200 normal-case mt-0.5">
+                    Yes · Maybe · Declined
+                  </div>
                 </th>
               </tr>
             </thead>
@@ -738,12 +693,6 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                 <td className="sticky left-0 z-10 bg-emerald-50 border-r border-slate-200 px-3 py-2 text-xs">
                   Attended ✓ per Session
                 </td>
-                <td className="border-r border-slate-200 px-2 py-2 text-center text-[10.5px] text-slate-500">
-                  —
-                </td>
-                <td className="border-r border-slate-200 px-2 py-2 text-center text-[10.5px] text-purple-800">
-                  {summary.casePresentersCount} done
-                </td>
                 {visibleSessions.map((s) => {
                   const count = allVisibleDoctors.filter((d) =>
                     (d.attendedSessions || []).includes(s.id)
@@ -757,17 +706,14 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     </td>
                   );
                 })}
-                <td className="px-2.5 py-2 text-center text-[11px] text-slate-500">—</td>
+                <td className="border-r border-slate-200 px-2.5 py-2 text-center text-[11px] text-slate-500">
+                  —
+                </td>
+                <td className="px-2 py-2 text-center text-[10.5px] text-slate-500">—</td>
               </tr>
               <tr className="bg-rose-50/70 border-t border-slate-200 font-semibold text-rose-900">
                 <td className="sticky left-0 z-10 bg-rose-50 border-r border-slate-200 px-3 py-1.5 text-[11px]">
                   Did Not Show ✕ (Verified Calls)
-                </td>
-                <td className="border-r border-slate-200 px-2 py-1.5 text-center text-[10.5px] text-slate-400">
-                  —
-                </td>
-                <td className="border-r border-slate-200 px-2 py-1.5 text-center text-[10.5px] text-slate-400">
-                  —
                 </td>
                 {visibleSessions.map((s) => {
                   if (s.upcoming || (!s.hasTranscript && s.kind !== 'in_person')) {
@@ -792,17 +738,14 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     </td>
                   );
                 })}
-                <td className="px-2.5 py-1.5 text-center text-[11px] text-slate-400">—</td>
+                <td className="border-r border-slate-200 px-2.5 py-1.5 text-center text-[11px] text-slate-400">
+                  —
+                </td>
+                <td className="px-2 py-1.5 text-center text-[10.5px] text-slate-400">—</td>
               </tr>
               <tr className="bg-sky-50/70 border-t border-slate-200 font-semibold text-sky-900">
                 <td className="sticky left-0 z-10 bg-sky-50 border-r border-slate-200 px-3 py-1.5 text-[11px]">
                   Calendar RSVPs (Yes)
-                </td>
-                <td className="border-r border-slate-200 px-2 py-1.5 text-center text-[10.5px] text-sky-800">
-                  {summary.rsvpResponders} active
-                </td>
-                <td className="border-r border-slate-200 px-2 py-1.5 text-center text-[10.5px] text-slate-400">
-                  —
                 </td>
                 {visibleSessions.map((s) => {
                   const rsvpCount = s.calendarRsvps
@@ -818,7 +761,12 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     </td>
                   );
                 })}
-                <td className="px-2.5 py-1.5 text-center text-[11px] text-slate-400">—</td>
+                <td className="border-r border-slate-200 px-2.5 py-1.5 text-center text-[11px] text-slate-400">
+                  —
+                </td>
+                <td className="px-2 py-1.5 text-center text-[10.5px] text-sky-800">
+                  {summary.rsvpResponders} active
+                </td>
               </tr>
             </tfoot>
           </table>

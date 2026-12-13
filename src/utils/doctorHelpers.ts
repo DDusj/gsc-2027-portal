@@ -123,20 +123,24 @@ export function createDefaultEventPreferences(): EventPreferences {
   };
 }
 
+export const FACULTY_DISPLAY_ORDER = [
+  'michael-russamano',
+  'jack-stockwell',
+  'marcella-ziska',
+  'daiki-ishiyama',
+  'lisa-dickholtz',
+];
+
 export function sortDoctors(doctors: DoctorProfile[]): DoctorProfile[] {
-  const roleOrder = (cred: DoctorProfile['credential']) => {
-    if (cred === 'GSC Chair') return 0;
-    if (cred === 'GSC Director') return 1;
-    if (cred === 'GSC Instructor') return 2;
-    return 3;
-  };
   return [...doctors].sort((a, b) => {
-    // 1. Chair, Director, and Instructors first
+    // 1. Faculty & Leadership first in exact LP order: Michael > Jack > Marcella > Daiki > Lisa
     if (a.isInstructor !== b.isInstructor) {
       return a.isInstructor ? -1 : 1;
     }
     if (a.isInstructor && b.isInstructor) {
-      const rDiff = roleOrder(a.credential) - roleOrder(b.credential);
+      const ia = FACULTY_DISPLAY_ORDER.indexOf(a.id);
+      const ib = FACULTY_DISPLAY_ORDER.indexOf(b.id);
+      const rDiff = (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
       if (rDiff !== 0) return rDiff;
     }
     // 2. Higher candidacy level next
