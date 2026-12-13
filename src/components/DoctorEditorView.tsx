@@ -938,28 +938,83 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           doctor.readingAssignment?.january2027?.signedDate ||
           doctor.readingAssignment?.december2026?.signedDate ||
           '';
+        const listenedChaptersCount = (doctor.readingAssignment?.listenedChapters || []).length;
+        const readingHasDraft = Boolean(
+          (doctor.readingAssignment?.january2027?.discovered ||
+            doctor.readingAssignment?.december2026?.discovered ||
+            '').trim()
+        );
+        const readingPct = readingDone
+          ? 100
+          : Math.min(90, Math.round((listenedChaptersCount / 7) * 70) + (readingHasDraft ? 20 : 0));
 
         const gscSet = doctor.caseSubmissions?.gsc2027Sets?.[0];
-        const gscHasFiles = Boolean(
-          gscSet &&
-            Object.keys(gscSet.files || {}).some((k) => k.startsWith('pre')) &&
-            Object.keys(gscSet.files || {}).some((k) => k.startsWith('post'))
+        const gscHasPre = Boolean(
+          gscSet && Object.keys(gscSet.files || {}).some((k) => k.startsWith('pre'))
         );
+        const gscHasPost = Boolean(
+          gscSet && Object.keys(gscSet.files || {}).some((k) => k.startsWith('post'))
+        );
+        const gscHasFiles = gscHasPre && gscHasPost;
         const gscCaseDone = Boolean(gscSet?.submitted || gscHasFiles);
+        const gscCasePct = gscCaseDone ? 100 : gscHasPre || gscHasPost ? 50 : 0;
 
+        const peerSets = doctor.caseSubmissions?.peerReviewSets || [];
         const peerPresentedDone = Boolean(
           doctor.caseSubmissions?.presentationCompletedOverride ||
             (doctor.casePresentedSessions || []).length > 0 ||
-            (doctor.caseSubmissions?.peerReviewSets || []).some(
-              (s) => s.gscRemoteStatus === 'presented_completed'
-            )
+            peerSets.some((s) => s.gscRemoteStatus === 'presented_completed')
         );
+        const peerReviewedInGroup = peerSets.some(
+          (s) => s.peerGroupStatus === 'reviewed_approved' || s.gscRemoteStatus === 'scheduled_remote'
+        );
+        const peerPct = peerPresentedDone
+          ? 100
+          : peerReviewedInGroup
+            ? 70
+            : peerSets.length > 0
+              ? 35
+              : 0;
 
         const certReqStatus = doctor.gsc2027Requirement?.status;
         const certReqDone = certReqStatus === 'Qualified' || certReqStatus === 'Exempt';
-        const consentDone = Boolean(
-          form.noRecordingConsent?.agreed && form.noRecordingConsent?.signedName?.trim()
-        );
+        const certStepsCompleted = new Set(getDoctorCompletedSteps(form));
+        const activePhaseKey =
+          form.candidacyLevel === 'Board Cert Candidacy'
+            ? 'board'
+            : form.candidacyLevel === 'Level 3 Candidacy'
+              ? 'level3'
+              : form.candidacyLevel === 'Level 2 Candidacy'
+                ? 'level2'
+                : 'level1';
+        const activePhase = CERT_PHASES.find((p) => p.id === activePhaseKey);
+        const phaseSteps = activePhase
+          ? ALL_CERT_STEPS.filter((s) => s.phase === activePhase.id)
+          : [];
+        const phaseDoneCount = phaseSteps.filter((s) => certStepsCompleted.has(s.id)).length;
+        const certReqPct = certReqDone
+          ? 100
+          : certReqStatus === 'In Review'
+            ? Math.max(75, phaseSteps.length > 0 ? Math.round((phaseDoneCount / phaseSteps.length) * 100) : 75)
+            : phaseSteps.length > 0
+              ? Math.round((phaseDoneCount / phaseSteps.length) * 100)
+              : 0;
+
+        const consentAgreed = Boolean(form.noRecordingConsent?.agreed);
+        const consentHasName = Boolean(form.noRecordingConsent?.signedName?.trim());
+        const consentDone = consentAgreed && consentHasName;
+        const consentPct = consentDone ? 100 : consentAgreed || consentHasName ? 50 : 0;
+
+        const hasPeerTeam = getDoctorPeerTeams(doctor.id).length > 0;
+        const slotsPicked = Math.min(3, (form.eventPreferences.xrayPracticalTop3 || []).length);
+        const leadersPicked = Math.min(2, (form.eventPreferences.adjustmentGroupLeaders || []).length);
+        const practicalDone =
+          slotsPicked === 3 && (!hasPeerTeam || leadersPicked === 2);
+        const practicalTotal = hasPeerTeam ? 5 : 3;
+        const practicalCompleted = slotsPicked + (hasPeerTeam ? leadersPicked : 0);
+        const practicalPct = practicalDone
+          ? 100
+          : Math.round((practicalCompleted / practicalTotal) * 100);
 
         const assignments = [
           {
@@ -968,6 +1023,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             subtitle: 'Mandatory agreement prohibiting any audio, video, screen, or AI recording',
             due: 'Required Before Course',
             done: consentDone,
+            pct: consentPct,
             statusLabel: consentDone
               ? `Signed ✓ (${form.noRecordingConsent?.signedDate || ''})`
               : 'Signature Needed',
@@ -979,6 +1035,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             subtitle: '“Integrity: Without It, Nothing Works” — Read or listen, write discovery & sign off',
             due: 'Due 1/15/2027',
             done: readingDone,
+            pct: readingPct,
             statusLabel: readingDone ? `Signed Off ✓${readingDate ? ` (${readingDate})` : ''}` : 'Pending',
             onOpen: () => jumpToSection('sec-reading'),
           },
@@ -988,7 +1045,8 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             subtitle: 'Upload 1 Pre & Post X-ray set + short case history & questions',
             due: 'Due 1/15/2027',
             done: gscCaseDone,
-            statusLabel: gscCaseDone ? '1/1 Set Ready ✓' : '0/1 Uploaded',
+            pct: gscCasePct,
+            statusLabel: gscCaseDone ? '1/1 Set Ready ✓' : gscCasePct > 0 ? 'Partial Upload' : '0/1 Uploaded',
             onOpen: () => {
               setLocalCaseTab('gsc_2027');
               jumpToSection('sec-case-uploads');
@@ -1000,7 +1058,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             subtitle: 'Review in Peer Team first & present once on a GSC Remote Session',
             due: 'Due 1/20/2027',
             done: peerPresentedDone,
-            statusLabel: peerPresentedDone ? 'Presented ✓' : 'Action Needed',
+            pct: peerPct,
+            statusLabel: peerPresentedDone
+              ? 'Presented ✓'
+              : peerReviewedInGroup
+                ? 'Group Reviewed'
+                : peerSets.length > 0
+                  ? 'Uploaded — Pending Review'
+                  : 'Action Needed',
             onOpen: () => {
               setLocalCaseTab('peer_review');
               jumpToSection('sec-case-uploads');
@@ -1014,9 +1079,10 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               'Pass 1 candidacy level (or 5 sets for Board Cert Candidates)',
             due: 'Due 1/15/2027',
             done: certReqDone,
+            pct: certReqPct,
             statusLabel:
               doctor.gsc2027Requirement?.summary ||
-              (certReqDone ? 'Qualified ✓' : 'In Progress'),
+              (certReqDone ? 'Qualified ✓' : `${certReqPct}% of current level`),
             onOpen: () => jumpToSection('sec-personal'),
           },
           {
@@ -1024,13 +1090,11 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             title: 'X-Ray Practical Slots & Group Leaders',
             subtitle: 'Pick Top 3 1-hr X-ray slots (FCFS) + 2 Group Leaders for pre-class practice',
             due: 'First Come First Served',
-            done:
-              (form.eventPreferences.xrayPracticalTop3 || []).length === 3 &&
-              (getDoctorPeerTeams(doctor.id).length === 0 ||
-                (form.eventPreferences.adjustmentGroupLeaders || []).length === 2),
+            done: practicalDone,
+            pct: practicalPct,
             statusLabel: form.eventPreferences.xrayPracticalAssignedSlot
               ? `Assigned: ${getXraySlotLabel(form.eventPreferences.xrayPracticalAssignedSlot)}`
-              : `${(form.eventPreferences.xrayPracticalTop3 || []).length}/3 slots · ${(form.eventPreferences.adjustmentGroupLeaders || []).length}/2 leaders`,
+              : `${slotsPicked}/3 slots · ${leadersPicked}/2 leaders`,
             onOpen: () => jumpToSection('sec-practical-slots'),
           },
           {
@@ -1039,6 +1103,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             subtitle: 'Nickname, certificate name, photos, SNS, room/roommate, meals & tools',
             due: 'Before Course',
             done: completion.isComplete,
+            pct: completion.percentage,
             statusLabel: completion.isComplete
               ? '100% Complete ✓'
               : `${completion.percentage}% (${completion.missingFields.length} left)`,
@@ -1050,6 +1115,9 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
         ];
 
         const doneCount = assignments.filter((a) => a.done).length;
+        const overallReqPct = Math.round(
+          assignments.reduce((sum, a) => sum + a.pct, 0) / assignments.length
+        );
 
         return (
           <div className="bg-white rounded-2xl border-2 border-navy-900/15 shadow-card p-5 space-y-4">
@@ -1068,15 +1136,87 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                   </p>
                 </div>
               </div>
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-extrabold ${
-                  doneCount === assignments.length
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-navy-900 text-gold-300'
-                }`}
+              <div className="flex items-center gap-2">
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-extrabold whitespace-nowrap ${
+                    doneCount === assignments.length
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : overallReqPct >= 60
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-rose-100 text-rose-800'
+                  }`}
+                >
+                  {overallReqPct}% Ready
+                </span>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-extrabold whitespace-nowrap ${
+                    doneCount === assignments.length
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-navy-900 text-gold-300'
+                  }`}
+                >
+                  {doneCount} / {assignments.length} Completed
+                </span>
+              </div>
+            </div>
+
+            {/* Overall Pre-Course Requirements Progress Bar (Continuous + Clickable Segments) */}
+            <div className="rounded-xl bg-slate-50/90 border border-slate-200/80 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-extrabold text-navy-950">
+                  Pre-Course Requirements Progress
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {doneCount === assignments.length
+                    ? 'All GSC 2027 pre-course requirements met! ✓'
+                    : `${assignments.length - doneCount} requirement${
+                        assignments.length - doneCount !== 1 ? 's' : ''
+                      } still in progress — click any bar segment to jump`}
+                </span>
+              </div>
+
+              {/* Overall Continuous Bar */}
+              <div className="w-full h-2.5 bg-slate-200/90 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    doneCount === assignments.length
+                      ? 'bg-emerald-500'
+                      : overallReqPct >= 60
+                        ? 'bg-gold-500'
+                        : 'bg-rose-500'
+                  }`}
+                  style={{ width: `${overallReqPct}%` }}
+                />
+              </div>
+
+              {/* Clickable 7-Segment Requirement Bar */}
+              <div
+                className="grid gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${assignments.length}, minmax(0, 1fr))` }}
               >
-                {doneCount} / {assignments.length} Completed
-              </span>
+                {assignments.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={item.onOpen}
+                    title={`${item.title}: ${item.pct}% (${item.statusLabel}) — click to open`}
+                    className="group text-left space-y-1 focus:outline-none"
+                  >
+                    <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          item.done
+                            ? 'bg-emerald-500'
+                            : item.pct > 0
+                              ? 'bg-gold-500'
+                              : 'bg-rose-300'
+                        }`}
+                        style={{ width: `${Math.max(item.pct, item.done ? 100 : 12)}%` }}
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1094,7 +1234,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${
                           item.done
                             ? 'bg-emerald-600 text-white'
                             : 'bg-rose-100 text-rose-800 border border-rose-200'
@@ -1113,15 +1253,39 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     </p>
                     <p className="text-[11px] text-slate-600 leading-snug">{item.subtitle}</p>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[10.5px]">
-                    <span
-                      className={`font-bold truncate ${
-                        item.done ? 'text-emerald-800' : 'text-amber-800'
-                      }`}
-                    >
-                      {item.statusLabel}
-                    </span>
-                    <span className="font-extrabold text-navy-800 shrink-0 ml-2">Open →</span>
+
+                  {/* Per-Requirement Mini Progress Bar + Status */}
+                  <div className="space-y-1.5 pt-2 border-t border-slate-200/70">
+                    <div className="w-full h-1.5 bg-slate-200/90 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          item.done
+                            ? 'bg-emerald-500'
+                            : item.pct >= 50
+                              ? 'bg-gold-500'
+                              : item.pct > 0
+                                ? 'bg-amber-400'
+                                : 'bg-rose-300'
+                        }`}
+                        style={{ width: `${item.pct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                      <span
+                        className={`font-bold leading-snug ${
+                          item.done ? 'text-emerald-800' : 'text-amber-800'
+                        }`}
+                      >
+                        {item.statusLabel}
+                      </span>
+                      <span
+                        className={`font-extrabold shrink-0 whitespace-nowrap ${
+                          item.done ? 'text-emerald-700' : 'text-navy-800'
+                        }`}
+                      >
+                        {item.pct}% · Open →
+                      </span>
+                    </div>
                   </div>
                 </button>
               ))}
