@@ -97,11 +97,12 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     events: [
       {
         id: 'tue-service',
-        startHour: 17,
-        endHour: 21,
-        timeLabel: 'Evening (Pre-Course)',
-        title: 'Dr. Michael Russamano Service',
-        subtitle: 'Advance reservation required · Unreserved requests not accepted',
+        startHour: 10,
+        endHour: 20,
+        timeLabel: 'Starting 10:00 AM',
+        title: 'Dr. Michael Russamano Service · @ Office',
+        subtitle:
+          'Fee: $100 Checkup/Adjustment · $300 New X-Rays & Adjustment · Advance reservation required (unreserved not accepted)',
         kind: 'service',
         targetSection: 'sec-russamano',
         ctaLabel: 'Reserve Slot →',
@@ -120,10 +121,11 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
       {
         id: 'wed-service',
         startHour: 9,
-        endHour: 16,
+        endHour: 16.5,
         timeLabel: 'Daytime (Pre-Course)',
-        title: 'Dr. Michael Russamano Service',
-        subtitle: 'Advance reservation required · Offered Tue evening & Wed only',
+        title: 'Dr. Michael Russamano Service · @ Office',
+        subtitle:
+          'Fee: $100 Checkup/Adjustment · $300 New X-Rays & Adjustment · Offered Tue (from 10 AM) & Wed only',
         kind: 'service',
         targetSection: 'sec-russamano',
         ctaLabel: 'Reserve Slot →',
@@ -168,7 +170,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     dateNum: '4',
     monthLabel: 'Feb 2027',
     tag: 'Day 2 · Required',
-    mealNote: 'Lunch & Dinner Included',
+    mealNote: 'Restaurant Lunch & Catered Dinner Incl.',
     events: [
       {
         id: 'thu-xray-0530',
@@ -204,15 +206,51 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         ctaLabel: 'Pick Leaders →',
       },
       {
-        id: 'thu-class',
+        id: 'thu-class-am',
         startHour: 9,
-        endHour: 21,
-        timeLabel: '9:00 AM – 9:00 PM',
-        title: 'Full-Day Intensive & Hands-On Practice',
-        subtitle: 'Lunch & Dinner Included · RSVP for Thu Dinner (+ paid guests)',
+        endHour: 12.25,
+        timeLabel: '9:00 AM – 12:15 PM',
+        title: 'Morning Class Sessions',
+        subtitle: 'Opening, Monograph, Scorecard & Guest Speaker (Hampton Inn)',
         kind: 'class',
+      },
+      {
+        id: 'thu-lunch',
+        startHour: 12.25,
+        endHour: 13.5,
+        timeLabel: '12:15 – 1:30 PM',
+        title: 'Lunch at Restaurant (@ 12:30 PM)',
+        subtitle: 'Included · Local Carefree Restaurant',
+        kind: 'special',
+      },
+      {
+        id: 'thu-class-pm',
+        startHour: 13.5,
+        endHour: 18,
+        timeLabel: '1:30 – 6:00 PM',
+        title: 'Office Practice & Afternoon Class',
+        subtitle: 'Hands-on @ Carefree Office (Anatometer/Leg Check) + BB, Line Chart & Contact Point',
+        kind: 'class',
+      },
+      {
+        id: 'thu-dinner',
+        startHour: 18,
+        endHour: 19.5,
+        timeLabel: '6:00 – 7:30 PM',
+        title: 'Catered Dinner & Video Session',
+        subtitle: 'Included @ Hotel · RSVP (+ any paid guests)',
+        kind: 'special',
         targetSection: 'sec-dinner',
         ctaLabel: 'Dinner RSVP →',
+      },
+      {
+        id: 'thu-class-eve',
+        startHour: 19.5,
+        endHour: 21,
+        timeLabel: '7:30 – 9:00 PM',
+        title: 'Evening X-Ray Case Group Presentation',
+        subtitle: 'Small group case presentations & instructor review',
+        kind: 'class',
       },
       {
         id: 'thu-xray-2130',
@@ -234,7 +272,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     dateNum: '5',
     monthLabel: 'Feb 2027',
     tag: 'Day 3 · Required',
-    mealNote: 'Lunch & Dinner Included',
+    mealNote: 'Luncheon Seminar & Special Event Dinner Incl.',
     events: [
       {
         id: 'fri-xray-0530',
@@ -270,12 +308,30 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         ctaLabel: 'Pick Leaders →',
       },
       {
-        id: 'fri-class',
+        id: 'fri-class-am',
         startHour: 8.0,
+        endHour: 12.25,
+        timeLabel: '8:00 AM – 12:15 PM',
+        title: 'Morning Class Sessions',
+        subtitle: 'Monograph, Athletic Performance, Quality Control & NUCCA Science',
+        kind: 'class',
+      },
+      {
+        id: 'fri-luncheon',
+        startHour: 12.25,
+        endHour: 13.5,
+        timeLabel: '12:15 – 1:30 PM',
+        title: 'Luncheon Seminar (Lunch in Room)',
+        subtitle: 'Included · Catered Lunch + Guest Speaker / Luncheon Seminar',
+        kind: 'special',
+      },
+      {
+        id: 'fri-class-pm',
+        startHour: 13.5,
         endHour: 17,
-        timeLabel: '8:00 AM – 5:00 PM',
-        title: 'Course Sessions & Carefree Office Hands-On',
-        subtitle: 'Lunch Included · Exclusive clinic adjusting & review',
+        timeLabel: '1:30 – 5:00 PM',
+        title: 'Afternoon Class & Adjusting Practice',
+        subtitle: "Performance Psychology, Marshall's Adjusting Inventions & Case Group Review",
         kind: 'class',
       },
       {
@@ -309,7 +365,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     dateNum: '6',
     monthLabel: 'Feb 2027',
     tag: 'Day 4 · Required',
-    mealNote: 'Lunch Included · Opt. Dinner',
+    mealNote: 'Luncheon Seminar Incl. · Opt. Dinner',
     events: [
       {
         id: 'sat-xray-0530',
@@ -345,12 +401,30 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         ctaLabel: 'Pick Leaders →',
       },
       {
-        id: 'sat-class',
+        id: 'sat-class-am',
         startHour: 8.0,
+        endHour: 12.0,
+        timeLabel: '8:00 AM – 12:00 PM',
+        title: 'Morning Class Sessions',
+        subtitle: 'Monograph, Quality Control, Pre-Shot Routine & Mindset / Motivation',
+        kind: 'class',
+      },
+      {
+        id: 'sat-luncheon',
+        startHour: 12.0,
+        endHour: 13.0,
+        timeLabel: '12:00 – 1:00 PM',
+        title: 'Luncheon Seminar (Lunch in Room)',
+        subtitle: 'Included · Catered Lunch + Luncheon Session Seminar / Video',
+        kind: 'special',
+      },
+      {
+        id: 'sat-class-pm',
+        startHour: 13.0,
         endHour: 17,
-        timeLabel: '8:00 AM – 5:00 PM',
-        title: 'Final Day Mastery & Official Group Photo',
-        subtitle: 'Lunch Included · Closing sessions & GSC 2027 Group Photo',
+        timeLabel: '1:00 – 5:00 PM',
+        title: 'Afternoon Mastery, Closing & Group Photo',
+        subtitle: 'Advanced Imaging, Practice Adjusting, Closing Remarks & Official Group Photo',
         kind: 'class',
       },
       {
@@ -641,10 +715,18 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 mt-0.5">
                 Offered <strong>ONLY</strong> on{' '}
-                <strong className="text-navy-950">Tuesday Evening, Feb 2nd, 2027</strong> &amp;{' '}
-                <strong className="text-navy-950">Wednesday, Feb 3rd, 2027</strong>. Unreserved
-                requests will not be accepted.
+                <strong className="text-navy-950">Tuesday, Feb 2nd (Starting 10:00 AM)</strong> &amp;{' '}
+                <strong className="text-navy-950">Wednesday, Feb 3rd, 2027</strong> at Dr.
+                Dickholtz&apos;s Carefree Office. Unreserved requests will not be accepted.
               </p>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-gold-300 text-xs font-extrabold text-navy-950">
+                  $100 — Checkup / Adjustment
+                </span>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-gold-300 text-xs font-extrabold text-navy-950">
+                  $300 — New X-Rays &amp; Adjustment
+                </span>
+              </div>
             </div>
           </div>
           <button
@@ -677,7 +759,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-3 h-3 rounded bg-emerald-600" />
-              Special Event / Dinner
+              Meals / Luncheon Seminars / Special Event
             </span>
           </div>
           <span className="text-[11px] font-bold text-navy-800">

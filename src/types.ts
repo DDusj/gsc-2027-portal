@@ -76,6 +76,11 @@ export type RussamanoReservation =
   | 'Feb 3rd'
   | 'Both Feb 2nd & 3rd';
 
+export type RussamanoServiceType =
+  | ''
+  | 'Checkup / Adjustment ($100)'
+  | 'New X-Rays & Adjustment ($300)';
+
 export type YesNoPending = '' | 'Yes' | 'No';
 
 export type RoommateStatus = '' | 'Solo' | 'Looking' | 'Matched';
@@ -106,6 +111,7 @@ export interface EventPreferences {
   buyExtraCoordinator: YesNoPending;
   extraCoordinatorQty: number;
   russamanoService: RussamanoReservation;
+  russamanoServiceType?: RussamanoServiceType;
   russamanoNotes: string;
   wantVertexSquare: YesNoPending;
   vertexSquareQty: number;

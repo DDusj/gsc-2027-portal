@@ -41,6 +41,7 @@ import {
   DoctorProfile,
   RoommateStatus,
   RussamanoReservation,
+  RussamanoServiceType,
   SocialPlatformKey,
   TShirtSize,
   YesNoPending,
@@ -151,13 +152,13 @@ const RUSSAMANO_OPTIONS: {
   },
   {
     value: 'Feb 2nd',
-    title: 'Reserve Feb 2nd',
-    desc: 'Professional service on Tuesday, Feb 2',
+    title: 'Reserve Tue, Feb 2nd (From 10:00 AM)',
+    desc: 'Professional service starting 10:00 AM on Tuesday, Feb 2',
   },
   {
     value: 'Feb 3rd',
-    title: 'Reserve Feb 3rd',
-    desc: 'Professional service on Wednesday, Feb 3',
+    title: 'Reserve Wed, Feb 3rd',
+    desc: 'Professional service on Wednesday, Feb 3 (Daytime)',
   },
   {
     value: 'Both Feb 2nd & 3rd',
@@ -2926,9 +2927,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </div>
               <div>
                 <h3 className="text-sm font-bold text-navy-950">
-                  Professional Service from Dr. Michael Russamano (Feb 2nd or Feb 3rd)
+                  Professional Service from Dr. Michael Russamano (Tue Feb 2 from 10:00 AM · Wed Feb 3)
                 </h3>
-                <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 text-[11px] font-bold">
+                <p className="text-xs text-slate-700 mt-0.5">
+                  Location: <strong>Dr. Dickholtz&apos;s Carefree Office</strong> ·{' '}
+                  <strong>Fee: $100</strong> Checkup / Adjustment · <strong>$300</strong> New X-Rays
+                  &amp; Adjustment
+                </p>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 text-[11px] font-bold">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   MUST RESERVE IN ADVANCE — Walk-ins or unreserved requests will NOT be accepted.
                 </div>
@@ -2942,7 +2948,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => updatePref('russamanoService', opt.value)}
+                    onClick={() => {
+                      updatePref('russamanoService', opt.value);
+                      if (opt.value === 'Not Needed') {
+                        updatePref('russamanoServiceType', '');
+                      }
+                    }}
                     className={`p-3.5 rounded-xl text-left border-2 transition-all ${
                       selected
                         ? 'bg-navy-900 text-white border-navy-900 shadow-md'
@@ -2961,6 +2972,71 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 );
               })}
             </div>
+
+            {/* Service Type & Fee Selection */}
+            {form.eventPreferences.russamanoService &&
+              form.eventPreferences.russamanoService !== 'Not Needed' && (
+                <div className="p-4 rounded-xl bg-white border border-gold-300 space-y-2.5">
+                  <p className="text-xs font-extrabold text-navy-950">
+                    Select Professional Service Type &amp; Fee:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {(
+                      [
+                        {
+                          val: 'Checkup / Adjustment ($100)',
+                          price: '$100',
+                          title: 'Checkup / Adjustment',
+                          desc: 'NUCCA checkup and adjustment session',
+                        },
+                        {
+                          val: 'New X-Rays & Adjustment ($300)',
+                          price: '$300',
+                          title: 'New X-Rays & Adjustment',
+                          desc: 'Full new pre/post X-rays + adjustment session',
+                        },
+                      ] as {
+                        val: RussamanoServiceType;
+                        price: string;
+                        title: string;
+                        desc: string;
+                      }[]
+                    ).map((svc) => {
+                      const active = form.eventPreferences.russamanoServiceType === svc.val;
+                      return (
+                        <button
+                          key={svc.val}
+                          type="button"
+                          onClick={() => updatePref('russamanoServiceType', svc.val)}
+                          className={`p-3 rounded-xl border-2 text-left transition-all flex items-center justify-between gap-2 ${
+                            active
+                              ? 'bg-gold-500 text-navy-950 border-gold-600 shadow-sm'
+                              : 'bg-slate-50 text-navy-900 border-slate-200 hover:border-gold-400'
+                          }`}
+                        >
+                          <div>
+                            <p className="text-xs font-extrabold">{svc.title}</p>
+                            <p
+                              className={`text-[10.5px] mt-0.5 ${
+                                active ? 'text-navy-900/80' : 'text-slate-500'
+                              }`}
+                            >
+                              {svc.desc}
+                            </p>
+                          </div>
+                          <span
+                            className={`px-2.5 py-1 rounded-lg text-sm font-extrabold shrink-0 ${
+                              active ? 'bg-navy-950 text-gold-300' : 'bg-white border border-slate-200 text-navy-950'
+                            }`}
+                          >
+                            {svc.price}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
             <div className="rounded-xl bg-rose-50 border-2 border-rose-300 px-3.5 py-2.5 text-xs text-rose-900 font-bold flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />

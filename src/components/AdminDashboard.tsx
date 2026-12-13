@@ -614,7 +614,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   Dr. Michael Russamano Professional Service — Feb 2nd &amp; Feb 3rd
                 </p>
                 <p className="text-xs text-amber-800">
-                  Reservation required in advance; unreserved requests will not be accepted.
+                  Tuesday Feb 2 starting 10:00 AM &amp; Wednesday Feb 3 · Fee: $100 Checkup/Adjustment
+                  · $300 New X-Rays &amp; Adjustment · Reservation required in advance.
                 </p>
               </div>
             </div>
@@ -631,7 +632,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* Feb 2nd Card */}
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-bold text-navy-900">Tuesday, Feb 2nd Reservations</h3>
+                <h3 className="text-sm font-bold text-navy-900">
+                  Tuesday, Feb 2nd Reservations (Starting 10:00 AM)
+                </h3>
                 <span className="px-2.5 py-0.5 rounded-full bg-gold-100 text-gold-800 text-xs font-bold">
                   {stats.feb2Docs.length} Reserved
                 </span>
@@ -647,6 +650,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div>
                         <p className="font-bold text-navy-900">
                           Dr. {d.firstName} {d.lastName}
+                          {d.eventPreferences.russamanoServiceType && (
+                            <span className="ml-1.5 px-2 py-0.5 rounded bg-gold-100 text-gold-900 text-[10px] font-extrabold">
+                              {d.eventPreferences.russamanoServiceType}
+                            </span>
+                          )}
                         </p>
                         <p className="text-[11px] text-slate-500">
                           {d.eventPreferences.russamanoNotes || d.cellPhone || d.email}
@@ -683,6 +691,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div>
                         <p className="font-bold text-navy-900">
                           Dr. {d.firstName} {d.lastName}
+                          {d.eventPreferences.russamanoServiceType && (
+                            <span className="ml-1.5 px-2 py-0.5 rounded bg-gold-100 text-gold-900 text-[10px] font-extrabold">
+                              {d.eventPreferences.russamanoServiceType}
+                            </span>
+                          )}
                         </p>
                         <p className="text-[11px] text-slate-500">
                           {d.eventPreferences.russamanoNotes || d.cellPhone || d.email}
