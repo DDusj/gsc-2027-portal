@@ -21,15 +21,18 @@ import {
   Utensils,
   Wrench,
 } from 'lucide-react';
-import { DoctorMediaItem, DoctorProfile, OverridesRecord, PortalUser } from '../types';
+import { DoctorMediaItem, DoctorOverride, DoctorProfile, OverridesRecord, PortalUser } from '../types';
 import {
   SOCIAL_PLATFORMS,
+  XRAY_PRACTICAL_SLOTS,
   exportDoctorsToCsv,
   formatMemberName,
   formatSocialUrl,
   getCompletionReport,
   getTierMeta,
+  getXraySlotLabel,
 } from '../utils/doctorHelpers';
+import { PEER_REVIEW_TEAMS } from '../data/peerReviewTeams';
 import {
   deleteDoctorMediaFile,
   fetchDoctorMedia,
@@ -45,10 +48,19 @@ interface AdminDashboardProps {
   googleClientId: string;
   onRefreshAuth: () => Promise<void>;
   onEditDoctor: (doctor: DoctorProfile) => void;
+  onSaveDoctor: (id: string, patch: DoctorOverride) => Promise<void>;
   onImportOverrides: (next: OverridesRecord) => Promise<void>;
 }
 
-type AdminTab = 'access' | 'roster' | 'russamano' | 'equipment' | 'hospitality' | 'social' | 'media';
+type AdminTab =
+  | 'access'
+  | 'roster'
+  | 'practical'
+  | 'russamano'
+  | 'equipment'
+  | 'hospitality'
+  | 'social'
+  | 'media';
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   doctors,
@@ -57,9 +69,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   googleClientId,
   onRefreshAuth,
   onEditDoctor,
+  onSaveDoctor,
   onImportOverrides,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('access');
+  const [maxPerSlot, setMaxPerSlot] = useState<number>(4);
+  const [assigningFcfs, setAssigningFcfs] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'incomplete' | 'complete'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -395,6 +410,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           [
             { id: 'access', label: 'Google Access Control', icon: KeyRound },
             { id: 'roster', label: 'Roster & Edit Links', icon: Users },
+            { id: 'practical', label: 'X-Ray Slots & Group Leaders', icon: CalendarClock },
             { id: 'russamano', label: 'Dr. Russamano (Feb 2 & 3)', icon: CalendarClock },
             { id: 'equipment', label: 'Tools, Coordinator & Shirts', icon: Wrench },
             { id: 'hospitality', label: 'Dinner RSVP, Drinks & Dietary', icon: Coffee },
@@ -1159,6 +1175,290 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
         </div>
       )}
+
+      {/* TAB: X-RAY POSITIONING PRACTICAL SLOTS (FCFS) & GROUP LEADERS */}
+      {activeTab === 'practical' && (() => {
+        const participatingDocs = doctors.filter((d) => !d.isInstructor);
+        const fcfsDocs = [...participatingDocs].sort((a, b) => {
+          const ta = a.eventPreferences.xrayPracticalRequestedAt || '9999';
+          const tb = b.eventPreferences.xrayPracticalRequestedAt || '9999';
+          if (ta !== tb) return ta.localeCompare(tb);
+          return a.lastName.localeCompare(b.lastName);
+        });
+
+        const handleAutoAssignFcfs = async () => {
+          setAssigningFcfs(true);
+          try {
+            const counts: Record<string, number> = {};
+            for (const s of XRAY_PRACTICAL_SLOTS) counts[s.id] = 0;
+            // Count already-assigned slots
+            for (const d of participatingDocs) {
+              const cur = d.eventPreferences.xrayPracticalAssignedSlot;
+              if (cur && counts[cur] !== undefined) counts[cur] += 1;
+            }
+            for (const d of fcfsDocs) {
+              if (d.eventPreferences.xrayPracticalAssignedSlot) continue;
+              const top3 = d.eventPreferences.xrayPracticalTop3 || [];
+              if (top3.length === 0) continue;
+              const chosen = top3.find((sid) => (counts[sid] || 0) < maxPerSlot);
+              if (chosen) {
+                counts[chosen] = (counts[chosen] || 0) + 1;
+                await onSaveDoctor(d.id, {
+                  eventPreferences: {
+                    ...d.eventPreferences,
+                    xrayPracticalAssignedSlot: chosen,
+                  },
+                });
+              }
+            }
+          } finally {
+            setAssigningFcfs(false);
+          }
+        };
+
+        return (
+          <div className="space-y-6">
+            {/* 8-Slot Roster Grid */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-extrabold text-navy-950">
+                    X-Ray Positioning Practice / Practical — 8 One-Hour Slots
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Wed 5:00 PM · Thu 5:30 AM, 6:30 AM, 9:30 PM · Fri 5:30 AM, 6:30 AM · Sat 5:30
+                    AM, 6:30 AM
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="text-xs font-semibold text-slate-600 inline-flex items-center gap-1.5">
+                    Max / Slot:
+                    <input
+                      type="number"
+                      min={1}
+                      max={15}
+                      value={maxPerSlot}
+                      onChange={(e) => setMaxPerSlot(Math.max(1, Number(e.target.value) || 4))}
+                      className="w-14 rounded-lg border border-slate-300 px-2 py-1 text-center font-bold text-navy-900"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={assigningFcfs}
+                    onClick={handleAutoAssignFcfs}
+                    className="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-gold-300" />
+                    {assigningFcfs ? 'Assigning...' : 'Auto-Assign First-Come, First-Served'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {XRAY_PRACTICAL_SLOTS.map((slot) => {
+                  const assignedDocs = participatingDocs.filter(
+                    (d) => d.eventPreferences.xrayPracticalAssignedSlot === slot.id
+                  );
+                  const requestedDocs = participatingDocs.filter((d) =>
+                    (d.eventPreferences.xrayPracticalTop3 || []).includes(slot.id)
+                  );
+                  return (
+                    <div
+                      key={slot.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-navy-800">
+                          {slot.day} {slot.date}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                          {assignedDocs.length}/{maxPerSlot}
+                        </span>
+                      </div>
+                      <p className="text-xs font-extrabold text-navy-950">{slot.time}</p>
+                      <p className="text-[10px] text-slate-500">
+                        {requestedDocs.length} doctor(s) picked in Top 3
+                      </p>
+                      {assignedDocs.length > 0 ? (
+                        <ul className="space-y-1 pt-1 border-t border-slate-200 text-[11px]">
+                          {assignedDocs.map((d) => (
+                            <li key={d.id} className="font-semibold text-navy-900 truncate">
+                              • {formatMemberName(d)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-[10.5px] text-slate-400 italic pt-1 border-t border-slate-200">
+                          No doctors assigned yet
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* FCFS Request Queue Table */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card overflow-hidden">
+              <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-navy-900">
+                  First-Come, First-Served Request Order ({fcfsDocs.filter((d) => (d.eventPreferences.xrayPracticalTop3 || []).length > 0).length} submitted)
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10.5px]">
+                    <tr>
+                      <th className="py-2.5 px-4">#</th>
+                      <th className="py-2.5 px-4">Doctor</th>
+                      <th className="py-2.5 px-4">Requested At</th>
+                      <th className="py-2.5 px-4">Top 3 Choices</th>
+                      <th className="py-2.5 px-4">Assigned 1-Hr Slot</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {fcfsDocs.map((d, i) => {
+                      const top3 = d.eventPreferences.xrayPracticalTop3 || [];
+                      return (
+                        <tr key={d.id} className="hover:bg-slate-50/70">
+                          <td className="py-2.5 px-4 font-bold text-slate-400">{i + 1}</td>
+                          <td className="py-2.5 px-4 font-bold text-navy-900 whitespace-nowrap">
+                            {formatMemberName(d)}
+                          </td>
+                          <td className="py-2.5 px-4 text-slate-500 whitespace-nowrap text-[11px]">
+                            {d.eventPreferences.xrayPracticalRequestedAt
+                              ? new Date(d.eventPreferences.xrayPracticalRequestedAt).toLocaleString()
+                              : '—'}
+                          </td>
+                          <td className="py-2.5 px-4">
+                            {top3.length > 0 ? (
+                              <div className="flex flex-wrap gap-1">
+                                {top3.map((sid, idx) => (
+                                  <span
+                                    key={sid}
+                                    className="px-2 py-0.5 rounded bg-navy-50 text-navy-900 border border-navy-200 text-[10.5px] font-semibold"
+                                  >
+                                    #{idx + 1}{' '}
+                                    {XRAY_PRACTICAL_SLOTS.find((s) => s.id === sid)?.shortLabel || sid}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-amber-700 italic">Pending</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <select
+                              value={d.eventPreferences.xrayPracticalAssignedSlot || ''}
+                              onChange={(e) =>
+                                onSaveDoctor(d.id, {
+                                  eventPreferences: {
+                                    ...d.eventPreferences,
+                                    xrayPracticalAssignedSlot: e.target.value,
+                                  },
+                                })
+                              }
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500"
+                            >
+                              <option value="">— Unassigned —</option>
+                              {XRAY_PRACTICAL_SLOTS.map((slot) => (
+                                <option key={slot.id} value={slot.id}>
+                                  {getXraySlotLabel(slot.id)}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Adjustment Practice & Evaluation Group Leaders (Pick 2 per Group) */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-4">
+              <div>
+                <h3 className="text-sm font-extrabold text-navy-950">
+                  Adjustment Practice &amp; Evaluation Group Leaders (30 Min Before Regular Class)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Thu 8:30 AM · Fri 7:30 AM · Sat 7:30 AM — Click to pick <strong>2 Group Leaders</strong>{' '}
+                  per Peer Review Group (auto-syncs to all 4 group members).
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {PEER_REVIEW_TEAMS.map((team) => {
+                  const members = team.memberIds
+                    .map((mid) => doctors.find((d) => d.id === mid))
+                    .filter((d): d is DoctorProfile => Boolean(d));
+                  const firstMember = members[0];
+                  const leaders = firstMember?.eventPreferences.adjustmentGroupLeaders || [];
+
+                  const toggleLeader = async (memberId: string) => {
+                    if (!firstMember) return;
+                    const exists = leaders.includes(memberId);
+                    const next = exists
+                      ? leaders.filter((id) => id !== memberId)
+                      : leaders.length >= 2
+                        ? [leaders[1], memberId]
+                        : [...leaders, memberId];
+                    await onSaveDoctor(firstMember.id, {
+                      eventPreferences: {
+                        ...firstMember.eventPreferences,
+                        adjustmentGroupLeaders: next,
+                      },
+                    });
+                  };
+
+                  return (
+                    <div
+                      key={team.teamNumber}
+                      className="rounded-xl border border-violet-200 bg-violet-50/30 p-4 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold text-navy-950">{team.name}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            leaders.length === 2
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-900'
+                          }`}
+                        >
+                          {leaders.length}/2 Leaders
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {members.map((m) => {
+                          const idx = leaders.indexOf(m.id);
+                          const active = idx >= 0;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => void toggleLeader(m.id)}
+                              className={`w-full px-3 py-2 rounded-lg border text-left text-xs font-bold flex items-center justify-between transition-all ${
+                                active
+                                  ? 'bg-violet-700 text-white border-violet-800'
+                                  : 'bg-white text-navy-900 border-slate-200 hover:border-violet-400'
+                              }`}
+                            >
+                              <span className="truncate">{formatMemberName(m)}</span>
+                              <span className={`text-[10px] ${active ? 'text-gold-300' : 'text-slate-400'}`}>
+                                {active ? `★ Leader #${idx + 1}` : 'Select'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

@@ -263,6 +263,39 @@ export default function App() {
         }
       }
 
+      // Sync 2 Adjustment Practice Group Leaders across all members of the doctor's Peer Review Group
+      const hasLeadersPatch =
+        patch.eventPreferences !== undefined &&
+        'adjustmentGroupLeaders' in patch.eventPreferences;
+      if (hasLeadersPatch) {
+        const prevLeaders = (prevDoc?.eventPreferences.adjustmentGroupLeaders || []).join(',');
+        const nextLeadersArr = (patch.eventPreferences?.adjustmentGroupLeaders || []).slice(0, 2);
+        const nextLeaders = nextLeadersArr.join(',');
+        if (nextLeaders !== prevLeaders) {
+          const teams = getDoctorPeerTeams(id);
+          const groupMemberIds = new Set<string>();
+          for (const t of teams) {
+            for (const mid of t.memberIds) {
+              if (mid !== id) groupMemberIds.add(mid);
+            }
+          }
+          for (const mid of groupMemberIds) {
+            const mate = doctors.find((d) => d.id === mid);
+            if (!mate) continue;
+            nextOverrides = await saveDoctorOverride(
+              mid,
+              {
+                eventPreferences: {
+                  ...mate.eventPreferences,
+                  adjustmentGroupLeaders: nextLeadersArr,
+                },
+              },
+              nextOverrides
+            );
+          }
+        }
+      }
+
       setOverrides(nextOverrides);
     },
     [overrides, doctors]
@@ -1167,6 +1200,7 @@ export default function App() {
               googleClientId={auth.googleClientId}
               onRefreshAuth={refreshAuth}
               onEditDoctor={handleEditDoctor}
+              onSaveDoctor={handleSaveDoctor}
               onImportOverrides={handleImportOverrides}
             />
           </div>

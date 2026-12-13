@@ -53,6 +53,8 @@ const SCHEDULE_DAYS = [
     date: 'Feb 3, 2027',
     time: '7:00 PM – 9:00 PM',
     title: 'Opening Event',
+    preClass: null as string | null,
+    xraySlots: ['5:00 PM – 6:00 PM (1-hr slot)'],
     meals: 'Evening Welcome · Optional Dinner (Not Included)',
     highlight: 'Course officially begins · All 4 days required · Optional Wed group dinner (not included)',
     accent: 'border-navy-200 bg-white',
@@ -63,6 +65,8 @@ const SCHEDULE_DAYS = [
     date: 'Feb 4, 2027',
     time: '9:00 AM – 9:00 PM',
     title: 'Full-Day Intensive & Practice',
+    preClass: '8:30 AM – 9:00 AM · Adjustment Practice & Eval (w/ Group Leaders)',
+    xraySlots: ['5:30 AM – 6:30 AM', '6:30 AM – 7:30 AM', '9:30 PM – 10:30 PM'],
     meals: 'Lunch & Dinner Included',
     highlight: 'Please RSVP for Thursday Dinner (+ any paid guests)',
     accent: 'border-gold-200 bg-white',
@@ -73,6 +77,8 @@ const SCHEDULE_DAYS = [
     date: 'Feb 5, 2027',
     time: '8:00 AM – 5:00 PM',
     title: 'Course Sessions & Special Event',
+    preClass: '7:30 AM – 8:00 AM · Adjustment Practice & Eval (w/ Group Leaders)',
+    xraySlots: ['5:30 AM – 6:30 AM', '6:30 AM – 7:30 AM'],
     meals: 'Lunch & Dinner Included',
     highlight: 'Special Event from 6:00 PM – 9:00 PM · RSVP for Friday Dinner',
     accent: 'border-gold-300 bg-gold-50/30',
@@ -83,6 +89,8 @@ const SCHEDULE_DAYS = [
     date: 'Feb 6, 2027',
     time: '8:00 AM – 5:00 PM',
     title: 'Final Day & Official Group Photo',
+    preClass: '7:30 AM – 8:00 AM · Adjustment Practice & Eval (w/ Group Leaders)',
+    xraySlots: ['5:30 AM – 6:30 AM', '6:30 AM – 7:30 AM'],
     meals: 'Lunch Included · Optional Dinner (Not Included)',
     highlight: 'Closing mastery sessions, GSC 2027 Group Photo & optional Sat dinner (not included)',
     accent: 'border-navy-200 bg-white',
@@ -355,6 +363,30 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   {item.time}
                 </div>
                 <h3 className="text-sm font-bold text-navy-900">{item.title}</h3>
+
+                {/* Pre-Class Adjustment Practice & X-Ray Positioning Slots */}
+                <div className="space-y-1.5 pt-1">
+                  {item.preClass && (
+                    <div className="rounded-lg bg-violet-50 border border-violet-200 px-2.5 py-1.5 text-[10.5px] font-semibold text-violet-950 leading-snug">
+                      <span className="font-extrabold uppercase tracking-wider text-[9.5px] text-violet-700 block">
+                        30 Min Before Class
+                      </span>
+                      {item.preClass}
+                    </div>
+                  )}
+                  {item.xraySlots.length > 0 && (
+                    <div className="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1.5 text-[10.5px] text-sky-950 leading-snug">
+                      <span className="font-extrabold uppercase tracking-wider text-[9.5px] text-sky-700 block">
+                        X-Ray Positioning Practice / Practical
+                      </span>
+                      <div className="font-semibold mt-0.5 space-y-0.5">
+                        {item.xraySlots.map((slot) => (
+                          <div key={slot}>• {slot}</div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100 space-y-1.5">
@@ -366,6 +398,89 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Dedicated Practical & Pre-Class Practice Highlight Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="rounded-2xl bg-gradient-to-br from-sky-50 via-white to-slate-50 border-2 border-sky-200 p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-sky-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                  1-Hour Slots · First Come, First Served
+                </span>
+                <span className="text-[11px] font-bold text-sky-900">Choose Top 3 Spots</span>
+              </div>
+              <h3 className="text-base font-extrabold text-navy-950">
+                X-Ray Positioning Practice / Practical
+              </h3>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                Select your <strong>Top 3 preferred 1-hour slots</strong> on your Individual Page
+                and you will be assigned on a <strong>first-come, first-served</strong> basis:
+              </p>
+              <div className="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-navy-900 pt-1">
+                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
+                  <strong>Wed Feb 3:</strong> 5:00 PM
+                </div>
+                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
+                  <strong>Thu Feb 4:</strong> 5:30 AM, 6:30 AM, 9:30 PM
+                </div>
+                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
+                  <strong>Fri Feb 5:</strong> 5:30 AM, 6:30 AM
+                </div>
+                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
+                  <strong>Sat Feb 6:</strong> 5:30 AM, 6:30 AM
+                </div>
+              </div>
+            </div>
+            <div>
+              <button
+                onClick={() => onGoEdit()}
+                className="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+              >
+                Choose My Top 3 X-Ray Slots
+                <ArrowRight className="w-3.5 h-3.5 text-gold-300" />
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-gradient-to-br from-violet-50 via-white to-slate-50 border-2 border-violet-200 p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-violet-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                  30 Min Before Regular Class
+                </span>
+                <span className="text-[11px] font-bold text-violet-900">2 Leaders per Group</span>
+              </div>
+              <h3 className="text-base font-extrabold text-navy-950">
+                Adjustment Practice &amp; Evaluation with Group Leaders
+              </h3>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                Held daily <strong>30 minutes before regular class</strong> — each Peer Review
+                Group picks <strong>two Group Leaders</strong> to lead hands-on adjustment practice
+                and peer evaluation:
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px] font-semibold text-navy-900 pt-1">
+                <div className="rounded-lg bg-white border border-violet-200 px-2.5 py-1.5">
+                  <strong>Thu Feb 4:</strong> 8:30 – 9:00 AM
+                </div>
+                <div className="rounded-lg bg-white border border-violet-200 px-2.5 py-1.5">
+                  <strong>Fri Feb 5:</strong> 7:30 – 8:00 AM
+                </div>
+                <div className="rounded-lg bg-white border border-violet-200 px-2.5 py-1.5">
+                  <strong>Sat Feb 6:</strong> 7:30 – 8:00 AM
+                </div>
+              </div>
+            </div>
+            <div>
+              <button
+                onClick={() => onGoEdit()}
+                className="px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+              >
+                Pick 2 Group Leaders
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 

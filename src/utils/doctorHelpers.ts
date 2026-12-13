@@ -98,6 +98,31 @@ export function createEmptySocialMedia(
   };
 }
 
+export interface XrayPracticalSlot {
+  id: string;
+  day: string;
+  date: string;
+  time: string;
+  shortLabel: string;
+}
+
+export const XRAY_PRACTICAL_SLOTS: XrayPracticalSlot[] = [
+  { id: 'wed_1700', day: 'Wednesday', date: 'Feb 3', time: '5:00 PM – 6:00 PM', shortLabel: 'Wed 5:00 PM' },
+  { id: 'thu_0530', day: 'Thursday', date: 'Feb 4', time: '5:30 AM – 6:30 AM', shortLabel: 'Thu 5:30 AM' },
+  { id: 'thu_0630', day: 'Thursday', date: 'Feb 4', time: '6:30 AM – 7:30 AM', shortLabel: 'Thu 6:30 AM' },
+  { id: 'thu_2130', day: 'Thursday', date: 'Feb 4', time: '9:30 PM – 10:30 PM', shortLabel: 'Thu 9:30 PM' },
+  { id: 'fri_0530', day: 'Friday', date: 'Feb 5', time: '5:30 AM – 6:30 AM', shortLabel: 'Fri 5:30 AM' },
+  { id: 'fri_0630', day: 'Friday', date: 'Feb 5', time: '6:30 AM – 7:30 AM', shortLabel: 'Fri 6:30 AM' },
+  { id: 'sat_0530', day: 'Saturday', date: 'Feb 6', time: '5:30 AM – 6:30 AM', shortLabel: 'Sat 5:30 AM' },
+  { id: 'sat_0630', day: 'Saturday', date: 'Feb 6', time: '6:30 AM – 7:30 AM', shortLabel: 'Sat 6:30 AM' },
+];
+
+export function getXraySlotLabel(slotId?: string): string {
+  if (!slotId) return '';
+  const found = XRAY_PRACTICAL_SLOTS.find((s) => s.id === slotId);
+  return found ? `${found.day} ${found.date} · ${found.time}` : slotId;
+}
+
 export function createDefaultEventPreferences(): EventPreferences {
   return {
     preferredDrinks: '',
@@ -106,6 +131,10 @@ export function createDefaultEventPreferences(): EventPreferences {
     roommateStatus: '',
     roommateDoctorId: '',
     roommateNotes: '',
+    xrayPracticalTop3: [],
+    xrayPracticalRequestedAt: '',
+    xrayPracticalAssignedSlot: '',
+    adjustmentGroupLeaders: [],
     thursdayDinnerRsvp: '',
     thursdayAdditionalGuests: 0,
     fridayDinnerRsvp: '',
@@ -455,6 +484,10 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'Roommate Status',
     'Synced Roommate',
     'Room Notes',
+    'X-Ray Practical Top 3 Choices',
+    'X-Ray Practical Request Time (FCFS)',
+    'X-Ray Practical Assigned Slot',
+    'Adjustment Group Leaders (2)',
     'Thursday Dinner RSVP (Included)',
     'Thursday Additional Guests (Extra Charge)',
     'Friday Dinner RSVP (Included)',
@@ -530,6 +563,15 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
           })()
         : '',
       ep.roommateNotes || '',
+      (ep.xrayPracticalTop3 || []).map((id, i) => `#${i + 1} ${getXraySlotLabel(id)}`).join(' | '),
+      ep.xrayPracticalRequestedAt || '',
+      getXraySlotLabel(ep.xrayPracticalAssignedSlot),
+      (ep.adjustmentGroupLeaders || [])
+        .map((lid) => {
+          const ldoc = doctors.find((x) => x.id === lid);
+          return ldoc ? formatMemberName(ldoc) : lid;
+        })
+        .join(', '),
       ep.thursdayDinnerRsvp,
       ep.thursdayAdditionalGuests,
       ep.fridayDinnerRsvp,

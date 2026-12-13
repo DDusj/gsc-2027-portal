@@ -87,6 +87,10 @@ export interface EventPreferences {
   roommateStatus?: RoommateStatus;
   roommateDoctorId?: string;
   roommateNotes?: string;
+  xrayPracticalTop3?: string[]; // Ordered [choice1, choice2, choice3] slot IDs
+  xrayPracticalRequestedAt?: string; // ISO timestamp for first-come, first-served order
+  xrayPracticalAssignedSlot?: string; // Assigned slot ID by Admin / FCFS
+  adjustmentGroupLeaders?: string[]; // Up to 2 doctor IDs picked as leaders from Peer Review Group
   thursdayDinnerRsvp: YesNoPending;
   thursdayAdditionalGuests: number;
   fridayDinnerRsvp: YesNoPending;

@@ -46,12 +46,15 @@ import {
 import {
   CANDIDACY_LEVELS,
   SOCIAL_PLATFORMS,
+  XRAY_PRACTICAL_SLOTS,
   formatMemberName,
   formatSocialUrl,
   getCompletionReport,
   getTierMeta,
+  getXraySlotLabel,
   normalizeSocialHandle,
 } from '../utils/doctorHelpers';
+import { getDoctorPeerTeams } from '../data/peerReviewTeams';
 import {
   ALL_CERT_STEPS,
   CERT_PHASES,
@@ -336,6 +339,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     if (sectionId === 'sec-portrait' || sectionId === 'sec-office-photo') return 'sec-business';
     if (
       sectionId === 'sec-hotel' ||
+      sectionId === 'sec-practical-slots' ||
       sectionId === 'sec-drinks' ||
       sectionId === 'sec-dietary' ||
       sectionId === 'sec-dinner' ||
@@ -839,6 +843,20 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               doctor.gsc2027Requirement?.summary ||
               (certReqDone ? 'Qualified ✓' : 'In Progress'),
             onOpen: () => jumpToSection('sec-personal'),
+          },
+          {
+            id: 'practical_slots',
+            title: 'X-Ray Practical Slots & Group Leaders',
+            subtitle: 'Pick Top 3 1-hr X-ray slots (FCFS) + 2 Group Leaders for pre-class practice',
+            due: 'First Come First Served',
+            done:
+              (form.eventPreferences.xrayPracticalTop3 || []).length === 3 &&
+              (getDoctorPeerTeams(doctor.id).length === 0 ||
+                (form.eventPreferences.adjustmentGroupLeaders || []).length === 2),
+            statusLabel: form.eventPreferences.xrayPracticalAssignedSlot
+              ? `Assigned: ${getXraySlotLabel(form.eventPreferences.xrayPracticalAssignedSlot)}`
+              : `${(form.eventPreferences.xrayPracticalTop3 || []).length}/3 slots · ${(form.eventPreferences.adjustmentGroupLeaders || []).length}/2 leaders`,
+            onOpen: () => jumpToSection('sec-practical-slots'),
           },
           {
             id: 'profile_logistics',
@@ -1996,6 +2014,262 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     placeholder="e.g. Check-in Tue Feb 2 – Check-out Sun Feb 7, or staying with spouse / nearby Airbnb"
                     className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-500"
                   />
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* X-RAY POSITIONING PRACTICAL (TOP 3 SLOTS · FCFS) & PRE-CLASS GROUP LEADERS */}
+          {(() => {
+            const top3 = form.eventPreferences.xrayPracticalTop3 || [];
+            const assignedSlot = form.eventPreferences.xrayPracticalAssignedSlot || '';
+            const teams = getDoctorPeerTeams(doctor.id);
+            const primaryTeam = teams[0] || null;
+            const teamMembers = primaryTeam
+              ? primaryTeam.memberIds
+                  .map((mid) => doctors.find((d) => d.id === mid))
+                  .filter((d): d is DoctorProfile => Boolean(d))
+              : [];
+            const selectedLeaders = form.eventPreferences.adjustmentGroupLeaders || [];
+
+            const toggleXraySlot = (slotId: string) => {
+              const idx = top3.indexOf(slotId);
+              let next: string[];
+              if (idx >= 0) {
+                next = top3.filter((id) => id !== slotId);
+              } else {
+                if (top3.length >= 3) {
+                  next = [...top3.slice(0, 2), slotId];
+                } else {
+                  next = [...top3, slotId];
+                }
+              }
+              updatePref('xrayPracticalTop3', next);
+              if (next.length > 0 && !form.eventPreferences.xrayPracticalRequestedAt) {
+                updatePref('xrayPracticalRequestedAt', new Date().toISOString());
+              }
+            };
+
+            const toggleGroupLeader = (memberId: string) => {
+              const exists = selectedLeaders.includes(memberId);
+              let next: string[];
+              if (exists) {
+                next = selectedLeaders.filter((id) => id !== memberId);
+              } else if (selectedLeaders.length >= 2) {
+                next = [selectedLeaders[1], memberId];
+              } else {
+                next = [...selectedLeaders, memberId];
+              }
+              updatePref('adjustmentGroupLeaders', next);
+            };
+
+            return (
+              <div
+                id="sec-practical-slots"
+                className={`p-5 rounded-2xl bg-gradient-to-br from-indigo-50/60 via-white to-violet-50/40 border space-y-5 transition-all ${
+                  highlightedSec === 'sec-practical-slots'
+                    ? 'border-gold-500 ring-4 ring-gold-200/70'
+                    : 'border-indigo-200/90'
+                }`}
+              >
+                {/* Part A: X-Ray Positioning Practice / Practical Top 3 Slots */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
+                        <CalendarClock className="w-4.5 h-4.5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-navy-900">
+                          X-Ray Positioning Practice / Practical — Choose Top 3 Spots (1-Hour Slots)
+                        </h3>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          Pick your <strong>Top 3 preferred 1-hour slots</strong> in order (#1, #2,
+                          #3). Slots are assigned on a <strong>first-come, first-served</strong>{' '}
+                          basis.
+                        </p>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-bold">
+                      {top3.length} / 3 Selected · First Come, First Served
+                    </span>
+                  </div>
+
+                  {assignedSlot && (
+                    <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-emerald-950 font-bold">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        Confirmed Assigned X-Ray Practical Slot:
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">
+                        {getXraySlotLabel(assignedSlot)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {XRAY_PRACTICAL_SLOTS.map((slot) => {
+                      const rank = top3.indexOf(slot.id); // 0, 1, 2 or -1
+                      const isAssigned = assignedSlot === slot.id;
+                      const demandCount = doctors.filter((d) =>
+                        (d.eventPreferences.xrayPracticalTop3 || []).includes(slot.id)
+                      ).length;
+                      const assignedCount = doctors.filter(
+                        (d) => d.eventPreferences.xrayPracticalAssignedSlot === slot.id
+                      ).length;
+
+                      return (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          onClick={() => toggleXraySlot(slot.id)}
+                          className={`p-3 rounded-xl border-2 text-left transition-all relative ${
+                            isAssigned
+                              ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
+                              : rank === 0
+                                ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
+                                : rank === 1
+                                  ? 'bg-indigo-700 text-white border-indigo-700 shadow-sm'
+                                  : rank === 2
+                                    ? 'bg-sky-700 text-white border-sky-700 shadow-sm'
+                                    : 'bg-white text-navy-900 border-slate-200 hover:border-indigo-400'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span
+                              className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                                rank >= 0 || isAssigned ? 'text-gold-300' : 'text-slate-500'
+                              }`}
+                            >
+                              {slot.day} · {slot.date}
+                            </span>
+                            {isAssigned ? (
+                              <span className="px-1.5 py-0.5 rounded bg-white text-emerald-800 text-[9.5px] font-extrabold">
+                                Assigned ✓
+                              </span>
+                            ) : rank >= 0 ? (
+                              <span className="px-1.5 py-0.5 rounded bg-gold-500 text-navy-950 text-[10px] font-extrabold">
+                                Choice #{rank + 1}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-xs font-extrabold mt-1">{slot.time}</p>
+                          <p
+                            className={`text-[10px] mt-1 ${
+                              rank >= 0 || isAssigned ? 'text-slate-200' : 'text-slate-400'
+                            }`}
+                          >
+                            1 hr · {demandCount} picked
+                            {assignedCount > 0 ? ` · ${assignedCount} assigned` : ''}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {top3.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-white rounded-xl border border-slate-200 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-navy-900">Your Top 3:</strong>
+                        {top3.map((sid, idx) => (
+                          <span
+                            key={sid}
+                            className="px-2 py-0.5 rounded-md bg-navy-50 text-navy-900 font-bold border border-navy-200"
+                          >
+                            #{idx + 1} {getXraySlotLabel(sid)}
+                          </span>
+                        ))}
+                      </div>
+                      {form.eventPreferences.xrayPracticalRequestedAt && (
+                        <span className="text-[10px] text-slate-400">
+                          FCFS Timestamp:{' '}
+                          {new Date(form.eventPreferences.xrayPracticalRequestedAt).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Part B: 30 Min Before Regular Class — Adjustment Practice & Eval Group Leaders */}
+                <div className="pt-4 border-t border-indigo-200/70 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <span className="inline-block px-2 py-0.5 rounded bg-violet-100 text-violet-900 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+                        30 Min Before Regular Class · Thu 8:30 AM · Fri 7:30 AM · Sat 7:30 AM
+                      </span>
+                      <h4 className="text-sm font-bold text-navy-900">
+                        Adjustment Practice &amp; Evaluation — Pick 2 Group Leaders
+                      </h4>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Select <strong>two leaders</strong> from{' '}
+                        <strong>{primaryTeam ? primaryTeam.name : 'your Peer Review Group'}</strong>{' '}
+                        to lead daily pre-class adjustment practice &amp; evaluation (syncs across
+                        all group members automatically).
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-900 border border-violet-200 text-[11px] font-bold shrink-0">
+                      {selectedLeaders.length} / 2 Leaders Selected
+                    </span>
+                  </div>
+
+                  {teamMembers.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      {teamMembers.map((member) => {
+                        const leaderIdx = selectedLeaders.indexOf(member.id);
+                        const isLeader = leaderIdx >= 0;
+                        return (
+                          <button
+                            key={member.id}
+                            type="button"
+                            onClick={() => toggleGroupLeader(member.id)}
+                            className={`p-3 rounded-xl border-2 text-left transition-all flex items-center gap-2.5 ${
+                              isLeader
+                                ? 'bg-violet-700 text-white border-violet-800 shadow-sm'
+                                : 'bg-white text-navy-900 border-slate-200 hover:border-violet-400'
+                            }`}
+                          >
+                            {member.doctorPhotoUrl ? (
+                              <img
+                                src={member.doctorPhotoUrl}
+                                alt={formatMemberName(member)}
+                                className="w-9 h-9 rounded-full object-cover object-top border border-white/60 shrink-0"
+                              />
+                            ) : (
+                              <span
+                                className={`w-9 h-9 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                                  isLeader
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-navy-100 text-navy-800'
+                                }`}
+                              >
+                                {member.firstName[0]}
+                                {member.lastName[0]}
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-extrabold truncate">
+                                {formatMemberName(member)}
+                              </p>
+                              <p
+                                className={`text-[10px] font-bold mt-0.5 ${
+                                  isLeader ? 'text-gold-300' : 'text-slate-400'
+                                }`}
+                              >
+                                {isLeader
+                                  ? `★ Group Leader #${leaderIdx + 1}`
+                                  : 'Click to pick as Leader'}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 italic bg-white rounded-xl border border-slate-200 px-3.5 py-2.5">
+                      Instructors &amp; Chair oversee all groups during pre-class Adjustment
+                      Practice &amp; Evaluation (30 min before regular class).
+                    </p>
+                  )}
                 </div>
               </div>
             );
