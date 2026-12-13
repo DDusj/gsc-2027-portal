@@ -873,6 +873,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10.5px]">
                   <tr>
                     <th className="py-3 px-4">Doctor</th>
+                    <th className="py-3 px-4">Hotel Room &amp; Roommate</th>
                     <th className="py-3 px-4">Thu Night Dinner</th>
                     <th className="py-3 px-4">Fri Night Dinner</th>
                     <th className="py-3 px-4">Preferred Drinks</th>
@@ -887,6 +888,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <tr key={d.id} className="hover:bg-slate-50/70">
                         <td className="py-2.5 px-4 font-bold text-navy-900 whitespace-nowrap">
                           {formatMemberName(d)}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <div className="flex flex-col gap-1">
+                            {ep.roomBooked ? (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[10.5px] w-fit ${
+                                  ep.roomBooked === 'Yes'
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                }`}
+                              >
+                                Room: {ep.roomBooked === 'Yes' ? 'Booked ✓' : 'Not Yet'}
+                              </span>
+                            ) : (
+                              <span className="text-amber-700 italic text-[11px]">Room pending</span>
+                            )}
+                            {ep.roommateStatus === 'Matched' && ep.roommateDoctorId ? (
+                              <span className="text-[10.5px] font-semibold text-navy-800">
+                                ⇄{' '}
+                                {(() => {
+                                  const mate = doctors.find((x) => x.id === ep.roommateDoctorId);
+                                  return mate ? formatMemberName(mate) : ep.roommateDoctorId;
+                                })()}
+                              </span>
+                            ) : ep.roommateStatus === 'Looking' ? (
+                              <span className="text-[10.5px] font-semibold text-violet-700">
+                                Looking for roommate
+                              </span>
+                            ) : ep.roommateStatus === 'Solo' ? (
+                              <span className="text-[10.5px] text-slate-500">Solo / Family</span>
+                            ) : null}
+                          </div>
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
                           <div className="flex flex-col gap-1">

@@ -102,6 +102,10 @@ export function createDefaultEventPreferences(): EventPreferences {
   return {
     preferredDrinks: '',
     dietaryRestrictions: '',
+    roomBooked: '',
+    roommateStatus: '',
+    roommateDoctorId: '',
+    roommateNotes: '',
     thursdayDinnerRsvp: '',
     thursdayAdditionalGuests: 0,
     fridayDinnerRsvp: '',
@@ -230,6 +234,19 @@ export function getCompletionReport(doc: DoctorProfile): CompletionReport {
       label: 'Dietary Restrictions',
       sectionId: 'sec-dietary',
       ok: Boolean(doc.eventPreferences.dietaryRestrictions.trim()),
+    },
+    {
+      key: 'hotel',
+      label: 'Hotel Room & Roommate',
+      sectionId: 'sec-hotel',
+      ok:
+        Boolean(doc.eventPreferences.roomBooked) &&
+        Boolean(
+          doc.eventPreferences.roommateStatus === 'Solo' ||
+            doc.eventPreferences.roommateStatus === 'Looking' ||
+            (doc.eventPreferences.roommateStatus === 'Matched' &&
+              Boolean(doc.eventPreferences.roommateDoctorId))
+        ),
     },
     {
       key: 'dinnerRsvp',
@@ -434,6 +451,10 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'YouTube',
     'Preferred Drinks',
     'Dietary Restrictions',
+    'Hotel Room Booked',
+    'Roommate Status',
+    'Synced Roommate',
+    'Room Notes',
     'Thursday Dinner RSVP (Included)',
     'Thursday Additional Guests (Extra Charge)',
     'Friday Dinner RSVP (Included)',
@@ -500,6 +521,15 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
       socialVal(d, 'youtube'),
       ep.preferredDrinks,
       ep.dietaryRestrictions,
+      ep.roomBooked || '',
+      ep.roommateStatus || '',
+      ep.roommateDoctorId
+        ? (() => {
+            const mate = doctors.find((x) => x.id === ep.roommateDoctorId);
+            return mate ? formatMemberName(mate) : ep.roommateDoctorId;
+          })()
+        : '',
+      ep.roommateNotes || '',
       ep.thursdayDinnerRsvp,
       ep.thursdayAdditionalGuests,
       ep.fridayDinnerRsvp,

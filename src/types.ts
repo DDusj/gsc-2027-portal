@@ -78,9 +78,15 @@ export type RussamanoReservation =
 
 export type YesNoPending = '' | 'Yes' | 'No';
 
+export type RoommateStatus = '' | 'Solo' | 'Looking' | 'Matched';
+
 export interface EventPreferences {
   preferredDrinks: string;
   dietaryRestrictions: string;
+  roomBooked?: YesNoPending;
+  roommateStatus?: RoommateStatus;
+  roommateDoctorId?: string;
+  roommateNotes?: string;
   thursdayDinnerRsvp: YesNoPending;
   thursdayAdditionalGuests: number;
   fridayDinnerRsvp: YesNoPending;

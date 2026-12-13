@@ -5,6 +5,7 @@ import {
   ArrowDownRight,
   ArrowLeft,
   Award,
+  BedDouble,
   Building2,
   CalendarClock,
   Camera,
@@ -17,6 +18,7 @@ import {
   ExternalLink,
   FolderUp,
   Image as ImageIcon,
+  RefreshCw,
   Save,
   Share2,
   Shirt,
@@ -33,6 +35,7 @@ import {
   CandidacyLevel,
   DoctorOverride,
   DoctorProfile,
+  RoommateStatus,
   RussamanoReservation,
   SocialPlatformKey,
   TShirtSize,
@@ -263,7 +266,15 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     );
 
     const ep = d.eventPreferences;
+    const hotelDone =
+      Boolean(ep.roomBooked) &&
+      Boolean(
+        ep.roommateStatus === 'Solo' ||
+          ep.roommateStatus === 'Looking' ||
+          (ep.roommateStatus === 'Matched' && Boolean(ep.roommateDoctorId))
+      );
     const prefsDone =
+      hotelDone &&
       Boolean(ep.preferredDrinks.trim()) &&
       Boolean(ep.dietaryRestrictions.trim()) &&
       Boolean(ep.thursdayDinnerRsvp) &&
@@ -309,6 +320,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   const getParentSectionKey = (sectionId: string): string => {
     if (sectionId === 'sec-portrait' || sectionId === 'sec-office-photo') return 'sec-business';
     if (
+      sectionId === 'sec-hotel' ||
       sectionId === 'sec-drinks' ||
       sectionId === 'sec-dietary' ||
       sectionId === 'sec-dinner' ||
@@ -1538,12 +1550,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </div>
               <div className="min-w-0">
                 <h2 className="text-base font-bold text-navy-900">
-                  4. GSC 2027 Preferences, Dinner RSVP, Service &amp; Equipment
+                  4. Hotel Room, Dinner RSVP, Drinks, Service &amp; Equipment
                 </h2>
                 <p className="text-xs text-slate-500 truncate">
                   {collapsedSections['sec-preferences']
-                    ? `Thu: ${form.eventPreferences.thursdayDinnerRsvp || '—'} · Fri: ${form.eventPreferences.fridayDinnerRsvp || '—'} · Service: ${form.eventPreferences.russamanoService || '—'}`
-                    : "Help our team prepare drinks, meals, extra shirts, tools, and Dr. Russamano's schedule"}
+                    ? `Room: ${form.eventPreferences.roomBooked || '—'} · Thu: ${form.eventPreferences.thursdayDinnerRsvp || '—'} · Fri: ${form.eventPreferences.fridayDinnerRsvp || '—'} · Service: ${form.eventPreferences.russamanoService || '—'}`
+                    : "Confirm hotel booking & roommate sync, meals, drinks, extra shirts, tools, and Dr. Russamano's schedule"}
                 </p>
               </div>
             </div>
@@ -1568,6 +1580,239 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
 
           {!collapsedSections['sec-preferences'] && (
           <div className="space-y-6">
+
+          {/* Hotel Room Booked & Synced Roommate */}
+          {(() => {
+            const otherMembers = doctors
+              .filter((d) => d.id !== doctor.id)
+              .sort((a, b) => a.lastName.localeCompare(b.lastName));
+            const lookingMembers = otherMembers.filter(
+              (d) => d.eventPreferences.roommateStatus === 'Looking'
+            );
+            const matchedMate = form.eventPreferences.roommateDoctorId
+              ? doctors.find((d) => d.id === form.eventPreferences.roommateDoctorId) || null
+              : null;
+
+            return (
+              <div
+                id="sec-hotel"
+                className={`p-5 rounded-2xl bg-gradient-to-br from-sky-50/70 via-white to-slate-50 border space-y-4 transition-all ${
+                  highlightedSec === 'sec-hotel'
+                    ? 'border-gold-500 ring-4 ring-gold-200/70'
+                    : 'border-sky-200/90'
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
+                      <BedDouble className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-navy-900">
+                        Hotel Room &amp; Roommate (Hampton Inn Carefree)
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Let us know if your hotel room is booked and whether you are sharing with
+                        another GSC 2027 member — selecting a roommate{' '}
+                        <strong>automatically syncs both profiles</strong>.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold border border-sky-200">
+                    <RefreshCw className="w-3 h-3" />
+                    2-Way Member Sync
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  {/* Room Booked? */}
+                  <div className="md:col-span-5 p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-navy-900">Room Booked?</span>
+                      <span className="text-[10px] font-semibold text-slate-400">
+                        Hampton Inn Carefree
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => updatePref('roomBooked', val)}
+                          className={`py-2.5 rounded-lg text-xs font-bold border transition-all ${
+                            form.eventPreferences.roomBooked === val
+                              ? val === 'Yes'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-amber-600 text-white border-amber-600'
+                              : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                          }`}
+                        >
+                          {val === 'Yes' ? 'Yes, Booked ✓' : 'Not Booked Yet'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Roommate Status */}
+                  <div className="md:col-span-7 p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-navy-900">Roommate?</span>
+                      <span className="text-[10px] font-semibold text-sky-700">
+                        Syncs automatically with selected member
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {(
+                        [
+                          { val: 'Solo', label: 'No / Solo Room' },
+                          { val: 'Looking', label: 'Looking for One' },
+                          { val: 'Matched', label: 'Share w/ Member' },
+                        ] as { val: RoommateStatus; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => {
+                            updatePref('roommateStatus', opt.val);
+                            if (opt.val !== 'Matched') {
+                              updatePref('roommateDoctorId', '');
+                            }
+                          }}
+                          className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all ${
+                            form.eventPreferences.roommateStatus === opt.val
+                              ? opt.val === 'Matched'
+                                ? 'bg-navy-900 text-white border-navy-900'
+                                : opt.val === 'Looking'
+                                  ? 'bg-violet-600 text-white border-violet-600'
+                                  : 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Looking for Roommate -> Quick pair chips */}
+                    {form.eventPreferences.roommateStatus === 'Looking' && (
+                      <div className="rounded-xl bg-violet-50/80 border border-violet-200 p-3 space-y-2">
+                        <p className="text-[11px] font-bold text-violet-900">
+                          Other GSC 2027 Members Looking for a Roommate ({lookingMembers.length}):
+                        </p>
+                        {lookingMembers.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {lookingMembers.map((m) => (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => {
+                                  updatePref('roommateStatus', 'Matched');
+                                  updatePref('roommateDoctorId', m.id);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-600 hover:text-white border border-violet-300 text-violet-950 text-[11px] font-bold transition-colors"
+                              >
+                                Pair with {formatMemberName(m)}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-violet-800/80">
+                            You&apos;re listed as looking! Other doctors will see you here so you
+                            can pair up.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Matched -> Member selector + synced roommate status card */}
+                    {form.eventPreferences.roommateStatus === 'Matched' && (
+                      <div className="space-y-2.5 pt-1">
+                        <select
+                          value={form.eventPreferences.roommateDoctorId || ''}
+                          onChange={(e) => updatePref('roommateDoctorId', e.target.value)}
+                          className="w-full rounded-xl border border-navy-300 bg-slate-50 px-3 py-2 text-xs font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:bg-white"
+                        >
+                          <option value="">— Select your GSC 2027 roommate —</option>
+                          {otherMembers.map((m) => {
+                            const mStatus = m.eventPreferences.roommateStatus;
+                            const mMateId = m.eventPreferences.roommateDoctorId;
+                            const mMate = mMateId
+                              ? doctors.find((x) => x.id === mMateId)
+                              : null;
+                            const tag =
+                              mMateId === doctor.id
+                                ? ' (Synced with you ✓)'
+                                : mStatus === 'Looking'
+                                  ? ' (Looking for roommate)'
+                                  : mMate
+                                    ? ` (Currently w/ ${formatMemberName(mMate)})`
+                                    : '';
+                            return (
+                              <option key={m.id} value={m.id}>
+                                {formatMemberName(m)} — {m.city}, {m.stateRegion}
+                                {tag}
+                              </option>
+                            );
+                          })}
+                        </select>
+
+                        {matchedMate && (
+                          <div className="rounded-xl bg-emerald-50/80 border border-emerald-200 p-3 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {matchedMate.doctorPhotoUrl ? (
+                                <img
+                                  src={matchedMate.doctorPhotoUrl}
+                                  alt={formatMemberName(matchedMate)}
+                                  className="w-10 h-10 rounded-full object-cover object-top border border-emerald-300 shrink-0"
+                                />
+                              ) : (
+                                <div className="w-10 h-10 rounded-full bg-navy-900 text-gold-300 text-xs font-bold flex items-center justify-center shrink-0">
+                                  {matchedMate.firstName[0]}
+                                  {matchedMate.lastName[0]}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-navy-950 truncate">
+                                  {formatMemberName(matchedMate)}
+                                </p>
+                                <p className="text-[11px] text-slate-600 truncate">
+                                  {matchedMate.city}, {matchedMate.stateRegion} · Room:{' '}
+                                  <strong>
+                                    {matchedMate.eventPreferences.roomBooked === 'Yes'
+                                      ? 'Booked ✓'
+                                      : matchedMate.eventPreferences.roomBooked === 'No'
+                                        ? 'Not booked yet'
+                                        : 'Pending'}
+                                  </strong>
+                                </p>
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">
+                              <RefreshCw className="w-3 h-3" />
+                              Synced ⇄
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-navy-800 mb-1">
+                    Hotel / Check-in Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={form.eventPreferences.roommateNotes || ''}
+                    onChange={(e) => updatePref('roommateNotes', e.target.value)}
+                    placeholder="e.g. Check-in Tue Feb 2 – Check-out Sun Feb 7, or staying with spouse / nearby Airbnb"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-500"
+                  />
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Preferred Drinks */}
           <div

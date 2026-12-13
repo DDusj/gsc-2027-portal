@@ -156,10 +156,80 @@ export default function App() {
 
   const handleSaveDoctor = useCallback(
     async (id: string, patch: DoctorOverride) => {
-      const next = await saveDoctorOverride(id, patch, overrides);
-      setOverrides(next);
+      const prevDoc = doctors.find((d) => d.id === id);
+      const prevMateId =
+        prevDoc?.eventPreferences.roommateStatus === 'Matched'
+          ? prevDoc.eventPreferences.roommateDoctorId || ''
+          : '';
+      const hasRoommatePatch =
+        patch.eventPreferences !== undefined &&
+        ('roommateDoctorId' in patch.eventPreferences ||
+          'roommateStatus' in patch.eventPreferences);
+      const nextMateId =
+        patch.eventPreferences?.roommateStatus === 'Matched'
+          ? patch.eventPreferences?.roommateDoctorId || ''
+          : '';
+
+      let nextOverrides = await saveDoctorOverride(id, patch, overrides);
+
+      // Two-way sync roommate pairing between GSC 2027 members
+      if (hasRoommatePatch && nextMateId !== prevMateId) {
+        // 1. Unlink previous roommate if they were paired with this doctor
+        if (prevMateId && prevMateId !== id) {
+          const oldMate = doctors.find((d) => d.id === prevMateId);
+          if (oldMate && oldMate.eventPreferences.roommateDoctorId === id) {
+            nextOverrides = await saveDoctorOverride(
+              prevMateId,
+              {
+                eventPreferences: {
+                  ...oldMate.eventPreferences,
+                  roommateStatus: '',
+                  roommateDoctorId: '',
+                },
+              },
+              nextOverrides
+            );
+          }
+        }
+        // 2. Link new roommate back to this doctor (and clear any previous link on new roommate)
+        if (nextMateId && nextMateId !== id) {
+          const newMate = doctors.find((d) => d.id === nextMateId);
+          if (newMate) {
+            const oldPartnerOfNewMate = newMate.eventPreferences.roommateDoctorId || '';
+            if (oldPartnerOfNewMate && oldPartnerOfNewMate !== id) {
+              const third = doctors.find((d) => d.id === oldPartnerOfNewMate);
+              if (third && third.eventPreferences.roommateDoctorId === nextMateId) {
+                nextOverrides = await saveDoctorOverride(
+                  oldPartnerOfNewMate,
+                  {
+                    eventPreferences: {
+                      ...third.eventPreferences,
+                      roommateStatus: '',
+                      roommateDoctorId: '',
+                    },
+                  },
+                  nextOverrides
+                );
+              }
+            }
+            nextOverrides = await saveDoctorOverride(
+              nextMateId,
+              {
+                eventPreferences: {
+                  ...newMate.eventPreferences,
+                  roommateStatus: 'Matched',
+                  roommateDoctorId: id,
+                },
+              },
+              nextOverrides
+            );
+          }
+        }
+      }
+
+      setOverrides(nextOverrides);
     },
-    [overrides]
+    [overrides, doctors]
   );
 
   const handleImportOverrides = useCallback(async (next: OverridesRecord) => {
