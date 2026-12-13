@@ -292,8 +292,12 @@ export default function App() {
             onClick={() => navigate({ view: 'home' })}
             className="flex items-center gap-3 text-left group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-white font-display font-bold text-sm tracking-wide flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              GSC
+            <div className="w-11 h-11 rounded-xl bg-white border border-slate-200/90 p-0.5 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+              <img
+                src="/images/gsc-logo.png"
+                alt="The Gregory Standard — Next Level Performance"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
               <div className="text-sm sm:text-base font-extrabold tracking-tight leading-none text-navy-950">

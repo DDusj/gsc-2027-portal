@@ -146,16 +146,30 @@ export const LoginGate: React.FC<LoginGateProps> = ({
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-gold-50/40 flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200/90 shadow-xl overflow-hidden">
         {/* Top Brand Header */}
-        <div className="bg-navy-950 text-white px-7 py-6 text-center space-y-2">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 text-white font-display font-bold text-xl flex items-center justify-center shadow-lg">
-            GSC
+        <div className="bg-white border-b border-slate-200/90 px-7 pt-6 pb-5 text-center space-y-3">
+          <img
+            src="/images/gsc-logo-card.jpg"
+            alt="The Gregory Standard — Next Level Performance · Pathway to Mastery"
+            className="h-28 mx-auto object-contain"
+          />
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-navy-950">
+              GSC 2027 Doctor Portal
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Feb 3–6, 2027 · Carefree, Arizona
+            </p>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">
-            GSC 2027 Doctor Portal
-          </h1>
-          <p className="text-xs text-slate-300">
-            The Gregory Standard · Feb 3–6, 2027 · Carefree, Arizona
-          </p>
+          <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200/80 mx-auto">
+            <img
+              src="/images/dr-marshall-dickholtz-jr.jpg"
+              alt="Dr. Marshall Dickholtz Jr."
+              className="w-7 h-7 rounded-full object-cover object-top border border-gold-300"
+            />
+            <span className="text-[11px] font-semibold text-navy-900">
+              Honoring Dr. Marshall Dickholtz Jr.
+            </span>
+          </div>
         </div>
 
         <div className="p-7 space-y-5">

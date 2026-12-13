@@ -122,20 +122,34 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Left Editorial Headline */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-navy-950 text-gold-300 text-[11px] font-extrabold tracking-widest uppercase">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  The Gregory Standard · Pathway to Mastery
-                </span>
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gold-50 border border-gold-200 text-gold-800 text-[11px] font-bold">
-                  Honoring Dr. Marshall Dickholtz Jr.
-                </span>
-              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <img
+                  src="/images/gsc-logo.png"
+                  alt="The Gregory Standard — Next Level Performance · Pathway to Mastery"
+                  className="w-24 h-24 sm:w-28 sm:h-28 object-contain shrink-0"
+                />
+                <div className="space-y-2 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-navy-950 text-gold-300 text-[11px] font-extrabold tracking-widest uppercase">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      The Gregory Standard · Pathway to Mastery
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold-50 border border-gold-200 text-gold-800 text-[11px] font-bold">
+                      <img
+                        src="/images/dr-marshall-dickholtz-jr.jpg"
+                        alt="Dr. Marshall Dickholtz Jr."
+                        className="w-4 h-4 rounded-full object-cover object-top"
+                      />
+                      Honoring Dr. Marshall Dickholtz Jr.
+                    </span>
+                  </div>
 
-              <h1 className="font-display text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05] text-navy-950">
-                GSC 2027:{' '}
-                <span className="text-gold-600 italic">Next Level Performance</span>
-              </h1>
+                  <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-semibold tracking-tight leading-[1.05] text-navy-950">
+                    GSC 2027:{' '}
+                    <span className="text-gold-600 italic">Next Level Performance</span>
+                  </h1>
+                </div>
+              </div>
 
               <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
                 We look forward to seeing you in{' '}
@@ -497,9 +511,52 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
       </section>
 
       {/* ================================================================= */}
-      {/* 4. FACULTY & GSC COURSE DETAILS                                   */}
+      {/* 4. HONORING DR. MARSHALL DICKHOLTZ JR. & FACULTY DETAILS          */}
       {/* ================================================================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+        {/* Honoring Dr. Marshall Dickholtz Jr. Legacy Tribute Banner */}
+        <div className="rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-950 text-white p-6 sm:p-8 shadow-card border border-gold-500/25 overflow-hidden relative">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div className="md:col-span-3 flex justify-center">
+              <div className="relative">
+                <div className="w-40 h-48 sm:w-44 sm:h-52 rounded-2xl overflow-hidden border-2 border-gold-400/70 shadow-2xl">
+                  <img
+                    src="/images/dr-marshall-dickholtz-jr.jpg"
+                    alt="Dr. Marshall Dickholtz Jr."
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+                <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full bg-gold-500 text-navy-950 text-[10px] font-extrabold uppercase tracking-wider shadow-md">
+                  In Loving Honor
+                </div>
+              </div>
+            </div>
+            <div className="md:col-span-6 space-y-3 text-center md:text-left">
+              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-300">
+                The Legacy of Precision NUCCA
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-white leading-tight">
+                Honoring Dr. Marshall Dickholtz Jr.
+              </h2>
+              <p className="text-sm text-navy-100/90 leading-relaxed">
+                GSC 2027 continues the lifelong clinical mastery and teaching legacy of{' '}
+                <strong className="text-white">Dr. Marshall Dickholtz Jr.</strong> — featuring his
+                original and newly presented material alongside exclusive hands-on clinical practice
+                at his Carefree, Arizona office.
+              </p>
+            </div>
+            <div className="md:col-span-3 flex justify-center">
+              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-2xl bg-white p-3 shadow-xl flex items-center justify-center">
+                <img
+                  src="/images/gsc-logo.png"
+                  alt="The Gregory Standard — Next Level Performance"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Course Details Column */}
           <div className="lg:col-span-5 space-y-5">
