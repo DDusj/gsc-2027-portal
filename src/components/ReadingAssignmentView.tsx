@@ -271,7 +271,7 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
           <div className="space-y-1.5 max-w-3xl">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold-50 border border-gold-200 text-gold-700 text-[11px] font-bold uppercase tracking-wider">
               <BookOpen className="w-3.5 h-3.5" />
-              GSC 2027 Required Reading &amp; Audiobook Assignment
+              GSC 2027 Required Reading or Listening Assignment
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 leading-tight">
               {READING_ASSIGNMENT_META.title}
@@ -297,7 +297,7 @@ export const ReadingAssignmentView: React.FC<ReadingAssignmentViewProps> = ({
           <div className="rounded-xl border border-navy-200 bg-navy-50/50 px-3.5 py-2.5 flex items-center justify-between">
             <div>
               <div className="text-[10.5px] font-bold uppercase tracking-wider text-navy-800">
-                Full Audiobook
+                Read or Listen (Audiobook)
               </div>
               <div className="text-[11px] text-slate-600">
                 {READING_CHAPTERS.length} Chapters · Natural Voices · up to 2.0x

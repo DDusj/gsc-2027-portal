@@ -829,8 +829,8 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
         const assignments = [
           {
             id: 'reading',
-            title: 'Reading & Audiobook Assignment',
-            subtitle: '“Integrity: Without It, Nothing Works” — Listen, write discovery & sign off',
+            title: 'Reading or Listening Assignment',
+            subtitle: '“Integrity: Without It, Nothing Works” — Read or listen, write discovery & sign off',
             due: 'Due 1/15/2027',
             done: readingDone,
             statusLabel: readingDone ? `Signed Off ✓${readingDate ? ` (${readingDate})` : ''}` : 'Pending',
@@ -3408,11 +3408,11 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </div>
               <div className="min-w-0">
                 <h2 className="text-base font-bold text-navy-900">
-                  7. Pre-Course Reading &amp; Audiobook — “Integrity: Without It, Nothing Works”
+                  7. Pre-Course Reading or Listening — “Integrity: Without It, Nothing Works”
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Listen with natural narration up to 2.0x speed, record what you discovered, and
-                  sign off by January 15, 2027.
+                  Read the article or listen to the audiobook (up to 2.0x speed), record what you
+                  discovered, and sign off by January 15, 2027.
                 </p>
               </div>
             </div>
