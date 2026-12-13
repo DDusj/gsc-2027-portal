@@ -55,8 +55,11 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
   const [showNoTranscriptCols, setShowNoTranscriptCols] = useState(true);
 
   const visibleSessions = useMemo(() => {
-    if (showNoTranscriptCols) return GSC_SESSIONS;
-    return GSC_SESSIONS.filter((s) => s.kind === 'in_person' || s.hasTranscript || s.upcoming);
+    const base = showNoTranscriptCols
+      ? [...GSC_SESSIONS]
+      : GSC_SESSIONS.filter((s) => s.kind === 'in_person' || s.hasTranscript || s.upcoming);
+    // Exact chronological date order, latest on the LEFT -> oldest on the RIGHT
+    return base.sort((a, b) => b.date.localeCompare(a.date));
   }, [showNoTranscriptCols]);
 
   // Exclude GSC Chair (Lisa Dickholtz) from doctor session attendance roster
