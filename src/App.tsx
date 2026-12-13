@@ -235,11 +235,11 @@ export default function App() {
     const levelSubtitles: Record<CandidacyLevel, string> = {
       'GSC Chair': 'Chair of the Gregory Standard',
       'Board Certified': 'Board Certified NUCCA Participating Doctors',
-      'Board Cert Candidacy': 'Level 3 Certified — Working on NUCCA Board Certification',
-      'Level 3 Candidacy': 'Level 2 Certified — Working on Level 3 Certification',
-      'Level 2 Candidacy': 'Level 1 Certified — Working on Level 2 Certification',
-      'Level 1 Candidacy': 'Working on Level 1 NUCCA Certification',
-      'Working on Level 1': 'Doctors Completing Level 1 Certification',
+      'Board Cert Candidacy': 'Passed Level 3 — Working on NUCCA Board Certification',
+      'Level 3 Candidacy': 'Passed Level 2 — Working on Level 3',
+      'Level 2 Candidacy': 'Passed Level 1 — Working on Level 2',
+      'Level 1 Candidacy': 'Working on Level 1',
+      'Working on Level 1': 'Doctors Working on Level 1',
     };
 
     CANDIDACY_LEVELS.forEach((lvl) => {
@@ -290,6 +290,32 @@ export default function App() {
   }
 
   const currentUser = auth.user;
+
+  // Normalize display identity (e.g. nuccajp@gmail.com -> Dr. Daiki Ishiyama, Admin · Director · Instructor)
+  const currentUserEmailLower = currentUser.email.trim().toLowerCase();
+  const isDaikiAccount =
+    currentUserEmailLower === 'nuccajp@gmail.com' ||
+    currentUserEmailLower === 'dr.daikii@gmail.com' ||
+    currentUserEmailLower === 'daiki.dc@gmail.com' ||
+    currentUserEmailLower === 'dr.daikii@nucca.jp' ||
+    currentUser.doctorId === 'daiki-ishiyama';
+  const isLisaAccount =
+    currentUserEmailLower === 'ldickholtz@comcast.net' ||
+    currentUserEmailLower === 'lisa@dickholtzhw.com' ||
+    currentUser.doctorId === 'lisa-dickholtz';
+
+  const displayUserName = isDaikiAccount
+    ? 'Dr. Daiki Ishiyama'
+    : isLisaAccount
+      ? 'Lisa Dickholtz'
+      : currentUser.name;
+  const displayUserRole = isDaikiAccount
+    ? 'Admin · Director · Instructor'
+    : isLisaAccount
+      ? 'Admin · Chair of the GSC'
+      : currentUser.accessLevel === 'instructor'
+        ? 'GSC Instructor'
+        : currentUser.accessLevel.toUpperCase();
 
   // Role-based access tiers:
   // 1. Admin (Lisa Dickholtz & Dr. Daiki ONLY) -> ALL pages
@@ -490,19 +516,23 @@ export default function App() {
               </button>
             )}
             <div className="pl-2 ml-1 border-l border-slate-200 flex items-center gap-2">
+              <div className="hidden xl:flex flex-col items-end leading-tight mr-0.5">
+                <span className="text-[11px] font-bold text-navy-950">{displayUserName}</span>
+                <span className="text-[9.5px] font-semibold text-gold-700">{displayUserRole}</span>
+              </div>
               {currentUser.picture ? (
                 <img
                   src={currentUser.picture}
-                  alt={currentUser.name}
-                  title={`${currentUser.name} (${currentUser.email}) — ${currentUser.accessLevel.toUpperCase()}`}
+                  alt={displayUserName}
+                  title={`${displayUserName} (${currentUser.email}) — ${displayUserRole}`}
                   className="w-7 h-7 rounded-full border border-slate-200"
                 />
               ) : (
                 <div
-                  title={`${currentUser.name} (${currentUser.email}) — ${currentUser.accessLevel.toUpperCase()}`}
+                  title={`${displayUserName} (${currentUser.email}) — ${displayUserRole}`}
                   className="w-7 h-7 rounded-full bg-navy-900 text-gold-300 text-[11px] font-bold flex items-center justify-center"
                 >
-                  {currentUser.name.slice(0, 1).toUpperCase()}
+                  {displayUserName.slice(0, 1).toUpperCase()}
                 </div>
               )}
               <button
@@ -695,38 +725,117 @@ export default function App() {
                 </div>
               ) : (
                 <div className="space-y-10">
-                  {groupedSections.map((group) => (
-                    <section key={group.id} className="space-y-4">
-                      <div className="flex flex-wrap items-end justify-between gap-2 pb-2 border-b border-slate-200">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            {group.isInstructorGroup && (
-                              <span className="w-2.5 h-2.5 rounded-full bg-gold-500" />
-                            )}
-                            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
-                              {group.title}
-                            </h2>
-                            <span className="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800 text-xs font-bold">
-                              {group.items.length}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-500 mt-0.5">{group.subtitle}</p>
-                        </div>
-                      </div>
+                  {(() => {
+                    const boardCertGroup = groupedSections.find((g) => g.id === 'Board Certified');
+                    const passedL3Group = groupedSections.find(
+                      (g) => g.id === 'Board Cert Candidacy'
+                    );
+                    const combineBoardAndL3 = Boolean(boardCertGroup && passedL3Group);
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {group.items.map((doc) => (
-                          <DoctorCard
-                            key={doc.id}
-                            doctor={doc}
-                            onViewProfile={setSelectedDoctor}
-                            onEditDoctor={handleEditDoctor}
-                            onLocateOnMap={handleLocateOnMap}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  ))}
+                    return groupedSections.map((group) => {
+                      if (combineBoardAndL3 && group.id === 'Board Cert Candidacy') {
+                        return null;
+                      }
+
+                      if (combineBoardAndL3 && group.id === 'Board Certified' && boardCertGroup && passedL3Group) {
+                        return (
+                          <section
+                            key="board-and-l3-combined"
+                            className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start"
+                          >
+                            {/* Left: Board Certified (1 column) */}
+                            <div className="lg:col-span-1 space-y-4">
+                              <div className="pb-2 border-b border-slate-200">
+                                <div className="flex items-center gap-2">
+                                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
+                                    {boardCertGroup.title}
+                                  </h2>
+                                  <span className="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800 text-xs font-bold">
+                                    {boardCertGroup.items.length}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                  {boardCertGroup.subtitle}
+                                </p>
+                              </div>
+                              <div className="grid grid-cols-1 gap-4">
+                                {boardCertGroup.items.map((doc) => (
+                                  <DoctorCard
+                                    key={doc.id}
+                                    doctor={doc}
+                                    onViewProfile={setSelectedDoctor}
+                                    onEditDoctor={handleEditDoctor}
+                                    onLocateOnMap={handleLocateOnMap}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Right: Passed Level 3 / Board Cert Candidacy (3 columns with vertical divider) */}
+                            <div className="lg:col-span-3 lg:border-l-2 lg:border-gold-300/80 lg:pl-6 space-y-4">
+                              <div className="pb-2 border-b border-slate-200">
+                                <div className="flex items-center gap-2">
+                                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
+                                    Passed Level 3 · Board Cert Candidacy
+                                  </h2>
+                                  <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">
+                                    {passedL3Group.items.length}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                  {passedL3Group.subtitle}
+                                </p>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {passedL3Group.items.map((doc) => (
+                                  <DoctorCard
+                                    key={doc.id}
+                                    doctor={doc}
+                                    onViewProfile={setSelectedDoctor}
+                                    onEditDoctor={handleEditDoctor}
+                                    onLocateOnMap={handleLocateOnMap}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </section>
+                        );
+                      }
+
+                      return (
+                        <section key={group.id} className="space-y-4">
+                          <div className="flex flex-wrap items-end justify-between gap-2 pb-2 border-b border-slate-200">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                {group.isInstructorGroup && (
+                                  <span className="w-2.5 h-2.5 rounded-full bg-gold-500" />
+                                )}
+                                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
+                                  {group.title}
+                                </h2>
+                                <span className="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800 text-xs font-bold">
+                                  {group.items.length}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500 mt-0.5">{group.subtitle}</p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            {group.items.map((doc) => (
+                              <DoctorCard
+                                key={doc.id}
+                                doctor={doc}
+                                onViewProfile={setSelectedDoctor}
+                                onEditDoctor={handleEditDoctor}
+                                onLocateOnMap={handleLocateOnMap}
+                              />
+                            ))}
+                          </div>
+                        </section>
+                      );
+                    });
+                  })()}
                 </div>
               )}
             </div>
@@ -764,7 +873,7 @@ export default function App() {
             <ReadingAssignmentView
               doctors={doctors}
               currentUserEmail={currentUser.email}
-              currentUserName={currentUser.name}
+              currentUserName={displayUserName}
               onSaveReading={handleSaveDoctor}
             />
           </div>
@@ -775,7 +884,7 @@ export default function App() {
             <DoctorEditorView
               doctors={doctors}
               selectedDoctorId={effectiveRoute.doctorId}
-              currentUserName={currentUser.name}
+              currentUserName={displayUserName}
               currentUserEmail={currentUser.email}
               isParticipantOnly={isParticipant}
               mustCompleteBeforeLP={participantNeedsCompletion}
@@ -793,7 +902,7 @@ export default function App() {
             <AdminDashboard
               doctors={doctors}
               overrides={overrides}
-              authUser={currentUser}
+              authUser={{ ...currentUser, name: displayUserName }}
               googleClientId={auth.googleClientId}
               onRefreshAuth={refreshAuth}
               onEditDoctor={handleEditDoctor}

@@ -1,5 +1,3 @@
-import { GSC_WHATSAPP_GROUP_URL } from './gscSessions';
-
 export interface PeerReviewTeam {
   teamNumber: number;
   name: string;
@@ -12,73 +10,52 @@ export const PEER_REVIEW_DRIVE_FOLDER_URL =
   'https://drive.google.com/drive/folders/11uxWzh-ZDNUxNmJwwxgJL_S0KofarTdi?usp=drive_link';
 
 /**
- * Official Peer Review Program Teams from "GSC 2027 Progress" (Peer Review Program tab).
- * Team-specific WhatsApp links default to the main GSC 2027 WhatsApp group until a
- * team-specific invite link is saved by the team or an Admin.
+ * Official Peer Review Program Teams & WhatsApp Group Links
+ * Synced directly from "GSC 2027 Progress" -> "Peer Review Program" tab (Dec 13, 2026).
+ * All 28 participating doctors assigned across 7 four-doctor teams (Groups 3–9).
  */
 export const PEER_REVIEW_TEAMS: PeerReviewTeam[] = [
   {
-    teamNumber: 1,
-    name: 'Peer Review Team 1',
-    memberIds: ['kinjal-shah', 'patrick-lin'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 1',
-  },
-  {
-    teamNumber: 2,
-    name: 'Peer Review Team 2',
-    memberIds: ['charlie-ross', 'chad-frandsen'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 2',
-  },
-  {
     teamNumber: 3,
-    name: 'Peer Review Team 3',
-    memberIds: ['joe-perin', 'landon-burris', 'alan-barnes'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 3',
+    name: 'Peer Review Group 3',
+    memberIds: ['joe-perin', 'landon-burris', 'alan-barnes', 'miguel-flores'],
+    defaultWhatsappUrl: 'https://chat.whatsapp.com/JNUDazSWFLkBuvxh5B3YMt?s=cl&p=i&iam=2',
   },
   {
     teamNumber: 4,
-    name: 'Peer Review Team 4',
-    memberIds: ['hutan-ghojallu', 'stanley-dombroski', 'tania-siqueira'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 4',
+    name: 'Peer Review Group 4',
+    memberIds: ['hutan-ghojallu', 'stanley-dombroski', 'tania-siqueira', 'luke-mccully'],
+    defaultWhatsappUrl: 'https://chat.whatsapp.com/GLaigZoQccOF5rGj68wxQT?s=cl&p=i&iam=2',
   },
   {
     teamNumber: 5,
-    name: 'Peer Review Team 5',
-    memberIds: ['jim-moore', 'takanobu-nakaseko', 'bill-dawson'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 5',
+    name: 'Peer Review Group 5',
+    memberIds: ['jim-moore', 'takanobu-nakaseko', 'bill-dawson', 'charlie-ross'],
+    defaultWhatsappUrl: 'https://chat.whatsapp.com/BTuGCj9tWNJ9s3hwFMKwtK?s=cl&p=i&iam=2',
   },
   {
     teamNumber: 6,
-    name: 'Peer Review Team 6',
-    memberIds: ['amninder-gill', 'chris-dawson', 'drew-drummond'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 6',
+    name: 'Peer Review Group 6',
+    memberIds: ['amninder-gill', 'chris-dawson', 'drew-drummond', 'chad-frandsen'],
+    defaultWhatsappUrl: 'https://chat.whatsapp.com/KqsjqDU08pVL7H6OdWOvI7?s=cl&p=i&iam=2',
   },
   {
     teamNumber: 7,
-    name: 'Peer Review Team 7',
-    memberIds: ['marie-biek', 'gabriel-tung', 'aaron-erhardt'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 7',
+    name: 'Peer Review Group 7',
+    memberIds: ['marie-biek', 'gabriel-tung', 'aaron-erhardt', 'carol-stoutland'],
+    defaultWhatsappUrl: 'https://chat.whatsapp.com/He3cdDMUn7RB29vuBi1Acz?s=cl&p=i&iam=2',
   },
   {
     teamNumber: 8,
-    name: 'Peer Review Team 8',
-    memberIds: ['reanna-plancich', 'kevin-carlson', 'patrick-lin'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 8',
+    name: 'Peer Review Group 8',
+    memberIds: ['reanna-plancich', 'kevin-carlson', 'patrick-lin', 'kinjal-shah'],
+    defaultWhatsappUrl: 'https://chat.whatsapp.com/C5BaYn6LiPHIUmJ6i6EfRQ?s=cl&p=i&iam=2',
   },
   {
     teamNumber: 9,
-    name: 'Peer Review Team 9',
-    memberIds: ['tonia-rogers', 'nathaniel-rossi', 'vivek-soham'],
-    defaultWhatsappUrl: GSC_WHATSAPP_GROUP_URL,
-    sheetNote: 'Group 9',
+    name: 'Peer Review Group 9',
+    memberIds: ['tonia-rogers', 'nathaniel-rossi', 'vivek-soham', 'john-dunn'],
+    defaultWhatsappUrl: 'https://chat.whatsapp.com/ENtToj3EWLL7eS3a7K8fa8?s=cl&p=i&iam=2',
   },
 ];
 

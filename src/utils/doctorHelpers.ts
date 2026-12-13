@@ -106,6 +106,8 @@ export function createDefaultEventPreferences(): EventPreferences {
     thursdayAdditionalGuests: 0,
     fridayDinnerRsvp: '',
     fridayAdditionalGuests: 0,
+    wednesdayDinnerRsvp: '',
+    saturdayDinnerRsvp: '',
     dinnerGuestNotes: '',
     extraTShirtSize: '',
     extraTShirtQty: 0,
@@ -360,16 +362,36 @@ export function getTierMeta(doc: DoctorProfile): {
   }
 }
 
+export function normalizeSocialHandle(rawValue: string): string {
+  const val = rawValue.trim();
+  if (!val) return '';
+  // Leave full URLs or domain paths untouched
+  if (
+    /^https?:\/\//i.test(val) ||
+    val.includes('.com') ||
+    val.includes('.net') ||
+    val.includes('.org') ||
+    val.includes('/')
+  ) {
+    return val;
+  }
+  return val.startsWith('@') ? val : `@${val}`;
+}
+
 export function formatSocialUrl(platform: SocialPlatformKey, rawValue: string): string {
   const val = rawValue.trim();
   if (!val) return '';
   if (/^https?:\/\//i.test(val)) return val;
-  const clean = val.replace(/^@/, '');
+  if (val.includes('.com') || val.includes('.net') || val.includes('.org')) {
+    return `https://${val.replace(/^\/+/, '')}`;
+  }
+  const clean = val.replace(/^@+/, '');
+  if (!clean) return '';
+  if (platform === 'youtube') {
+    return `https://www.youtube.com/@${clean}`;
+  }
   const meta = SOCIAL_PLATFORMS.find((p) => p.key === platform);
   if (!meta) return val;
-  if (val.includes('.com') || val.includes('.net')) {
-    return `https://${val}`;
-  }
   return `${meta.baseUrl}${clean}`;
 }
 
@@ -383,6 +405,8 @@ export function formatWebsiteUrl(raw: string): string {
 export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
   const headers = [
     'Name',
+    'Nickname',
+    'Official Certificate Name',
     'Role',
     'Candidacy Level',
     'Years Practicing',
@@ -406,10 +430,12 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'YouTube',
     'Preferred Drinks',
     'Dietary Restrictions',
-    'Thursday Dinner RSVP',
+    'Thursday Dinner RSVP (Included)',
     'Thursday Additional Guests (Extra Charge)',
-    'Friday Dinner RSVP',
+    'Friday Dinner RSVP (Included)',
     'Friday Additional Guests (Extra Charge)',
+    'Wednesday Optional Dinner (Not Included)',
+    'Saturday Optional Dinner (Not Included)',
     'Dinner Guest Notes',
     'Extra GSC T-Shirt Size',
     'Extra GSC T-Shirt Qty',
@@ -444,7 +470,9 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     const rep = getCompletionReport(d);
     const ep = d.eventPreferences;
     return [
-      `Dr. ${d.firstName} ${d.lastName}`,
+      formatMemberName(d),
+      d.preferredNickname || '',
+      d.certificateName || '',
       d.credential,
       d.candidacyLevel,
       d.yearsPracticing,
@@ -472,6 +500,8 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
       ep.thursdayAdditionalGuests,
       ep.fridayDinnerRsvp,
       ep.fridayAdditionalGuests,
+      ep.wednesdayDinnerRsvp || '',
+      ep.saturdayDinnerRsvp || '',
       ep.dinnerGuestNotes,
       ep.extraTShirtSize,
       ep.extraTShirtQty,

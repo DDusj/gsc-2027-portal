@@ -85,6 +85,8 @@ export interface EventPreferences {
   thursdayAdditionalGuests: number;
   fridayDinnerRsvp: YesNoPending;
   fridayAdditionalGuests: number;
+  wednesdayDinnerRsvp?: YesNoPending;
+  saturdayDinnerRsvp?: YesNoPending;
   dinnerGuestNotes: string;
   extraTShirtSize: TShirtSize;
   extraTShirtQty: number;
@@ -144,6 +146,8 @@ export interface DoctorProfile {
   caseSubmissions?: DoctorCaseSubmissions;
   // Required Reading Assignment ("Integrity: Without It, Nothing Works")
   readingAssignment?: DoctorReadingAssignment;
+  // NUCCA Certification Goal Setting & Auto-Suggested Set Schedule
+  certGoals?: DoctorCertGoals;
   // Metadata
   updatedAt?: string;
 }
@@ -178,6 +182,7 @@ export interface DoctorOverride {
   casePresentedSessions?: string[];
   caseSubmissions?: DoctorCaseSubmissions;
   readingAssignment?: DoctorReadingAssignment;
+  certGoals?: DoctorCertGoals;
   updatedAt?: string;
 }
 
@@ -281,5 +286,14 @@ export interface DoctorReadingAssignment {
   listenedChapters?: string[];
   december2026?: ReadingSignOffEntry;
   january2027?: ReadingSignOffEntry;
+}
+
+export interface DoctorCertGoals {
+  level1TargetDate?: string; // YYYY-MM-DD
+  level2TargetDate?: string; // YYYY-MM-DD
+  level3TargetDate?: string; // YYYY-MM-DD
+  boardCertTargetDate?: string; // YYYY-MM-DD
+  commitmentNote?: string;
+  updatedAt?: string;
 }
 

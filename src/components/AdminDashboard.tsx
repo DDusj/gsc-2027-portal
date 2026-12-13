@@ -25,6 +25,7 @@ import { DoctorMediaItem, DoctorProfile, OverridesRecord, PortalUser } from '../
 import {
   SOCIAL_PLATFORMS,
   exportDoctorsToCsv,
+  formatMemberName,
   formatSocialUrl,
   getCompletionReport,
   getTierMeta,
@@ -885,43 +886,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     return (
                       <tr key={d.id} className="hover:bg-slate-50/70">
                         <td className="py-2.5 px-4 font-bold text-navy-900 whitespace-nowrap">
-                          Dr. {d.firstName} {d.lastName}
+                          {formatMemberName(d)}
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
-                          {ep.thursdayDinnerRsvp ? (
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                                ep.thursdayDinnerRsvp === 'Yes'
-                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                  : 'bg-slate-100 text-slate-500'
-                              }`}
-                            >
-                              {ep.thursdayDinnerRsvp}
-                              {ep.thursdayDinnerRsvp === 'Yes' && ep.thursdayAdditionalGuests > 0
-                                ? ` +${ep.thursdayAdditionalGuests} guest${ep.thursdayAdditionalGuests > 1 ? 's' : ''}`
-                                : ''}
-                            </span>
-                          ) : (
-                            <span className="text-amber-700 italic">Pending</span>
-                          )}
+                          <div className="flex flex-col gap-1">
+                            {ep.thursdayDinnerRsvp ? (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[11px] w-fit ${
+                                  ep.thursdayDinnerRsvp === 'Yes'
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : 'bg-slate-100 text-slate-500'
+                                }`}
+                              >
+                                {ep.thursdayDinnerRsvp}
+                                {ep.thursdayDinnerRsvp === 'Yes' && ep.thursdayAdditionalGuests > 0
+                                  ? ` +${ep.thursdayAdditionalGuests} guest${ep.thursdayAdditionalGuests > 1 ? 's' : ''}`
+                                  : ''}
+                              </span>
+                            ) : (
+                              <span className="text-amber-700 italic">Pending</span>
+                            )}
+                            {ep.wednesdayDinnerRsvp && (
+                              <span className="text-[10px] text-slate-500">
+                                Wed (opt): <strong>{ep.wednesdayDinnerRsvp}</strong>
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
-                          {ep.fridayDinnerRsvp ? (
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                                ep.fridayDinnerRsvp === 'Yes'
-                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                  : 'bg-slate-100 text-slate-500'
-                              }`}
-                            >
-                              {ep.fridayDinnerRsvp}
-                              {ep.fridayDinnerRsvp === 'Yes' && ep.fridayAdditionalGuests > 0
-                                ? ` +${ep.fridayAdditionalGuests} guest${ep.fridayAdditionalGuests > 1 ? 's' : ''}`
-                                : ''}
-                            </span>
-                          ) : (
-                            <span className="text-amber-700 italic">Pending</span>
-                          )}
+                          <div className="flex flex-col gap-1">
+                            {ep.fridayDinnerRsvp ? (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[11px] w-fit ${
+                                  ep.fridayDinnerRsvp === 'Yes'
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : 'bg-slate-100 text-slate-500'
+                                }`}
+                              >
+                                {ep.fridayDinnerRsvp}
+                                {ep.fridayDinnerRsvp === 'Yes' && ep.fridayAdditionalGuests > 0
+                                  ? ` +${ep.fridayAdditionalGuests} guest${ep.fridayAdditionalGuests > 1 ? 's' : ''}`
+                                  : ''}
+                              </span>
+                            ) : (
+                              <span className="text-amber-700 italic">Pending</span>
+                            )}
+                            {ep.saturdayDinnerRsvp && (
+                              <span className="text-[10px] text-slate-500">
+                                Sat (opt): <strong>{ep.saturdayDinnerRsvp}</strong>
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-2.5 px-4 text-slate-700">
                           {ep.preferredDrinks || (

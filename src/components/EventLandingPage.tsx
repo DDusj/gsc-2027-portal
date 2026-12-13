@@ -53,8 +53,8 @@ const SCHEDULE_DAYS = [
     date: 'Feb 3, 2027',
     time: '7:00 PM – 9:00 PM',
     title: 'Opening Event',
-    meals: 'Evening Welcome & Kickoff',
-    highlight: 'Course officially begins · All 4 days required',
+    meals: 'Evening Welcome · Optional Dinner (Not Included)',
+    highlight: 'Course officially begins · All 4 days required · Optional Wed group dinner (not included)',
     accent: 'border-navy-200 bg-white',
     badge: 'bg-navy-900 text-white',
   },
@@ -83,8 +83,8 @@ const SCHEDULE_DAYS = [
     date: 'Feb 6, 2027',
     time: '8:00 AM – 5:00 PM',
     title: 'Final Day & Official Group Photo',
-    meals: 'Lunch Included',
-    highlight: 'Closing mastery sessions & GSC 2027 Group Photo',
+    meals: 'Lunch Included · Optional Dinner (Not Included)',
+    highlight: 'Closing mastery sessions, GSC 2027 Group Photo & optional Sat dinner (not included)',
     accent: 'border-navy-200 bg-white',
     badge: 'bg-navy-900 text-white',
   },
@@ -104,7 +104,21 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const instructors = doctors.filter((d) => d.isInstructor);
+  // Exact LP leadership & faculty display order: Michael > Jack > Marcella > Daiki > Lisa
+  const LP_FACULTY_ORDER = [
+    'michael-russamano',
+    'jack-stockwell',
+    'marcella-ziska',
+    'daiki-ishiyama',
+    'lisa-dickholtz',
+  ];
+  const instructors = doctors
+    .filter((d) => d.isInstructor)
+    .sort((a, b) => {
+      const ia = LP_FACULTY_ORDER.indexOf(a.id);
+      const ib = LP_FACULTY_ORDER.indexOf(b.id);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
   const countryCount = new Set(doctors.map((d) => d.country).filter(Boolean)).size;
 
   return (
@@ -575,7 +589,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
 
             <ul className="space-y-3.5 text-sm text-slate-700">
               {[
-                'Chaired by Lisa Dickholtz (Chair of the GSC) & featuring Board Certified NUCCA Doctors & GSC Graduates: Dr. Daiki Ishiyama (Director), Dr. Michael Russamano, Dr. Jack Stockwell, and Dr. Marcy Ziska (plus Guest Speakers TBD).',
+                'Featuring Board Certified NUCCA Doctors & GSC Graduates: Dr. Michael Russamano, Dr. Jack Stockwell, Dr. Marcy Ziska, and Dr. Daiki Ishiyama (Director), chaired by Lisa Dickholtz (Chair of the GSC) — plus Guest Speakers TBD.',
                 "Dr. Marshall Dickholtz Jr.'s Original and New Material.",
                 "Exclusive Hands-On Practice at Dr. Marshall Dickholtz's Carefree Office.",
                 'Course price includes Monthly Online Group Sessions and Individual Mentoring, beginning May 2026.',

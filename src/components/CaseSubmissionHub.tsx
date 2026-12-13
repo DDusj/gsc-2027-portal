@@ -420,14 +420,11 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
     };
   }, [doctor.casePresentedSessions, data.peerReviewSets, data.presentationCompletedOverride]);
 
-  const gsc2027CompletedCount = useMemo(
-    () =>
-      data.gsc2027Sets.filter((s) => {
-        const counts = countPrePost(s.files);
-        return s.submitted || counts.hasBothPreAndPost;
-      }).length,
-    [data.gsc2027Sets]
-  );
+  const gsc2027PrimarySet = data.gsc2027Sets[0];
+  const gsc2027SetReady = useMemo(() => {
+    const counts = countPrePost(gsc2027PrimarySet.files);
+    return gsc2027PrimarySet.submitted || counts.hasBothPreAndPost;
+  }, [gsc2027PrimarySet]);
 
   const daysToPresentationDeadline = daysUntil('2027-01-20');
   const daysToGsc2027Deadline = daysUntil('2027-01-15');
@@ -698,7 +695,11 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
     }
   };
 
-  const activeWhatsappUrl = data.teamWhatsappUrl?.trim() || GSC_WHATSAPP_GROUP_URL;
+  const defaultTeamWhatsapp = peerTeams[0]?.defaultWhatsappUrl || GSC_WHATSAPP_GROUP_URL;
+  const activeWhatsappUrl = data.teamWhatsappUrl?.trim() || defaultTeamWhatsapp;
+  const hasDedicatedTeamWhatsapp = Boolean(
+    data.teamWhatsappUrl?.trim() || peerTeams[0]?.defaultWhatsappUrl
+  );
 
   return (
     <div className="space-y-5">
@@ -740,14 +741,14 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
             2. For GSC 2027
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                gsc2027CompletedCount === 2
+                gsc2027SetReady
                   ? 'bg-emerald-500 text-white'
                   : activeTab === 'gsc_2027'
                     ? 'bg-amber-400 text-navy-950'
                     : 'bg-slate-200 text-slate-700'
               }`}
             >
-              {gsc2027CompletedCount}/2 sets
+              {gsc2027SetReady ? '1/1 ready ✓' : '0/1 set'}
             </span>
           </button>
         </div>
@@ -876,7 +877,9 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
-                  {data.teamWhatsappUrl ? 'Team WhatsApp Group' : 'GSC WhatsApp Group'}
+                  {hasDedicatedTeamWhatsapp
+                    ? `${peerTeams[0]?.name || 'Team'} WhatsApp`
+                    : 'GSC WhatsApp Group'}
                   <ExternalLink className="w-3 h-3 opacity-80" />
                 </a>
 
@@ -1358,14 +1361,14 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* CATEGORY 2: FOR GSC 2027 (Two Sets of Pre & Post · Due 1/15/2027)  */}
+      {/* CATEGORY 2: FOR GSC 2027 (One Set of Pre & Post · Due 1/15/2027)   */}
       {/* ================================================================= */}
       {activeTab === 'gsc_2027' && (
         <div className="space-y-5">
           {/* Strict Deadline Banner */}
           <div
             className={`rounded-2xl border-2 p-4 flex flex-wrap items-center justify-between gap-3 ${
-              gsc2027CompletedCount === 2
+              gsc2027SetReady
                 ? 'bg-emerald-50/70 border-emerald-300'
                 : 'bg-rose-50/70 border-rose-300'
             }`}
@@ -1374,13 +1377,13 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider ${
-                    gsc2027CompletedCount === 2
+                    gsc2027SetReady
                       ? 'bg-emerald-600 text-white'
                       : 'bg-rose-600 text-white'
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  For GSC 2027 — {gsc2027CompletedCount} / 2 Sets Ready
+                  For GSC 2027 — {gsc2027SetReady ? '1 Set Ready ✓' : '0 / 1 Set Uploaded'}
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-800 text-[10.5px] font-extrabold">
                   <CalendarClock className="w-3 h-3" />
@@ -1388,15 +1391,15 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-navy-950 font-semibold">
-                Upload <strong>two complete sets of Pre &amp; Post X-rays</strong> (Set #1 and Set
-                #2) along with a short case history and questions for the group before{' '}
+                Upload <strong>one complete set of Pre &amp; Post X-rays</strong> for GSC 2027
+                along with a short case history and questions for the group before{' '}
                 <strong>January 15, 2027</strong>.
               </p>
             </div>
           </div>
 
-          {/* Two Dedicated Pre & Post Sets */}
-          {data.gsc2027Sets.map((gSet) => {
+          {/* Single Required Pre & Post Set for GSC 2027 */}
+          {[gsc2027PrimarySet].map((gSet) => {
             const counts = countPrePost(gSet.files);
             const draftKey = `gsc2027:${gSet.setNumber}`;
 
@@ -1408,9 +1411,9 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                 <div className="bg-navy-950 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="px-2 py-0.5 rounded bg-gold-500 text-navy-950 text-[10.5px] font-extrabold">
-                      SET {gSet.setNumber} OF 2
+                      GSC 2027 SET
                     </span>
-                    <span className="text-sm font-bold">{gSet.title}</span>
+                    <span className="text-sm font-bold">GSC 2027 Pre &amp; Post Case Set</span>
                     <span className="text-[11px] text-slate-300">
                       Pre: {counts.preCore}/3 · Post: {counts.postCore}/3
                     </span>
@@ -1426,8 +1429,8 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                           submittedAt: !gSet.submitted ? new Date().toISOString() : undefined,
                         },
                         !gSet.submitted
-                          ? `Marked Set #${gSet.setNumber} Submitted for GSC 2027 ✓`
-                          : `Re-opened Set #${gSet.setNumber}`
+                          ? 'Marked GSC 2027 Set Submitted ✓'
+                          : 'Re-opened GSC 2027 Set'
                       )
                     }
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
@@ -1437,7 +1440,7 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    {gSet.submitted ? 'Submitted for GSC 2027 ✓' : `Mark Set #${gSet.setNumber} Submitted`}
+                    {gSet.submitted ? 'Submitted for GSC 2027 ✓' : 'Mark GSC 2027 Set Submitted'}
                   </button>
                 </div>
 
@@ -1447,7 +1450,7 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-sky-500" />
-                        Set #{gSet.setNumber} — Pre-Adjustment X-Rays
+                        GSC 2027 — Pre-Adjustment X-Rays
                       </span>
                       <span className="text-[11px] font-semibold text-slate-500">
                         {counts.preCore}/3 core views
@@ -1478,7 +1481,7 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                        Set #{gSet.setNumber} — Post-Adjustment X-Rays
+                        GSC 2027 — Post-Adjustment X-Rays
                       </span>
                       <span className="text-[11px] font-semibold text-slate-500">
                         {counts.postCore}/3 core views
@@ -1508,7 +1511,7 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-navy-900">
-                        Set #{gSet.setNumber} — Short Case History
+                        Short Case History
                       </label>
                       <textarea
                         rows={3}
@@ -1522,7 +1525,7 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-navy-900">
-                        Set #{gSet.setNumber} — Questions to the Group
+                        Questions to the Group
                       </label>
                       <textarea
                         rows={3}
@@ -1546,13 +1549,13 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                             caseHistory: gSet.caseHistory,
                             questionsToGroup: gSet.questionsToGroup,
                           },
-                          `Saved Set #${gSet.setNumber} case notes`
+                          'Saved GSC 2027 case notes'
                         )
                       }
                       className="px-3.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <Save className="w-3.5 h-3.5 text-gold-300" />
-                      Save Set #{gSet.setNumber} Notes
+                      Save Case Notes
                     </button>
                   </div>
 

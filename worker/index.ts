@@ -40,8 +40,35 @@ const JSON_HEADERS = {
   'Cache-Control': 'no-store',
 };
 
+const DAIKI_EMAILS = new Set([
+  'dr.daikii@gmail.com',
+  'nuccajp@gmail.com',
+  'daiki.dc@gmail.com',
+  'dr.daikii@nucca.jp',
+]);
+
+const LISA_EMAILS = new Set([
+  'lisa@dickholtzhw.com',
+  'ldickholtz@comcast.net',
+]);
+
 function isAdminEmail(email: string): boolean {
   return ADMIN_EMAILS.has(email.trim().toLowerCase());
+}
+
+function resolveCanonicalIdentity(
+  email: string,
+  rawName: string,
+  rawDoctorId: string
+): { name: string; doctorId: string } {
+  const em = email.trim().toLowerCase();
+  if (DAIKI_EMAILS.has(em)) {
+    return { name: 'Dr. Daiki Ishiyama', doctorId: 'daiki-ishiyama' };
+  }
+  if (LISA_EMAILS.has(em)) {
+    return { name: 'Lisa Dickholtz', doctorId: 'lisa-dickholtz' };
+  }
+  return { name: rawName || em, doctorId: rawDoctorId || '' };
 }
 
 function parseCookies(request: Request): Record<string, string> {
@@ -125,13 +152,18 @@ async function getAuthenticatedUser(request: Request, env: Env): Promise<Session
 
   const admin = isAdminEmail(email);
   const effectiveLevel = admin ? 'admin' : userRow?.access_level || 'pending';
+  const canon = resolveCanonicalIdentity(
+    email,
+    userRow?.name || sess.name || email,
+    userRow?.doctor_id || ''
+  );
 
   return {
     email,
-    name: userRow?.name || sess.name || email,
+    name: canon.name,
     picture: userRow?.picture || sess.picture || '',
     accessLevel: effectiveLevel,
-    doctorId: userRow?.doctor_id || '',
+    doctorId: canon.doctorId,
     grantedBy: userRow?.granted_by || (admin ? 'System (GSC Admin)' : ''),
     lastLoginAt: userRow?.last_login_at || '',
     createdAt: userRow?.created_at || '',
@@ -191,12 +223,13 @@ async function listAllPortalUsers(db: D1Database): Promise<SessionUser[]> {
 
   return (results || []).map((r) => {
     const admin = isAdminEmail(r.email);
+    const canon = resolveCanonicalIdentity(r.email, r.name, r.doctor_id);
     return {
       email: r.email,
-      name: r.name,
+      name: canon.name,
       picture: r.picture,
       accessLevel: admin ? 'admin' : r.access_level,
-      doctorId: r.doctor_id,
+      doctorId: canon.doctorId,
       grantedBy: r.granted_by,
       lastLoginAt: r.last_login_at,
       createdAt: r.created_at,
@@ -343,11 +376,6 @@ export default {
           });
         }
 
-        const name = payload.name || email;
-        const picture = payload.picture || '';
-        const now = new Date().toISOString();
-        const admin = isAdminEmail(email);
-
         const existing = await env.GSC_DB.prepare(
           'SELECT email, access_level, doctor_id, granted_by, created_at FROM portal_users WHERE email = ?'
         )
@@ -360,6 +388,17 @@ export default {
             created_at: string;
           }>();
 
+        const canon = resolveCanonicalIdentity(
+          email,
+          payload.name || email,
+          existing?.doctor_id || ''
+        );
+        const name = canon.name;
+        const doctorId = canon.doctorId;
+        const picture = payload.picture || '';
+        const now = new Date().toISOString();
+        const admin = isAdminEmail(email);
+
         const accessLevel = admin ? 'admin' : existing?.access_level || 'pending';
         const grantedBy = admin
           ? 'System (GSC Admin)'
@@ -367,15 +406,15 @@ export default {
 
         if (existing) {
           await env.GSC_DB.prepare(
-            'UPDATE portal_users SET name = ?, picture = ?, access_level = ?, last_login_at = ?, updated_at = ? WHERE email = ?'
+            'UPDATE portal_users SET name = ?, picture = ?, access_level = ?, doctor_id = ?, last_login_at = ?, updated_at = ? WHERE email = ?'
           )
-            .bind(name, picture, accessLevel, now, now, email)
+            .bind(name, picture, accessLevel, doctorId, now, now, email)
             .run();
         } else {
           await env.GSC_DB.prepare(
             'INSERT INTO portal_users (email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
           )
-            .bind(email, name, picture, accessLevel, '', grantedBy, now, now, now)
+            .bind(email, name, picture, accessLevel, doctorId, grantedBy, now, now, now)
             .run();
         }
 
@@ -392,7 +431,7 @@ export default {
           name,
           picture,
           accessLevel,
-          doctorId: existing?.doctor_id || '',
+          doctorId,
           grantedBy,
           lastLoginAt: now,
           createdAt: existing?.created_at || now,

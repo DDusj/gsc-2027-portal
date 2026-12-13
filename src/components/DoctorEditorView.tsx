@@ -10,8 +10,11 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Coffee,
   Copy,
+  ExternalLink,
   FolderUp,
   Image as ImageIcon,
   Save,
@@ -23,6 +26,8 @@ import {
   Utensils,
   UtensilsCrossed,
   Wrench,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import {
   CandidacyLevel,
@@ -37,8 +42,10 @@ import {
   CANDIDACY_LEVELS,
   SOCIAL_PLATFORMS,
   formatMemberName,
+  formatSocialUrl,
   getCompletionReport,
   getTierMeta,
+  normalizeSocialHandle,
 } from '../utils/doctorHelpers';
 import {
   ALL_CERT_STEPS,
@@ -50,6 +57,7 @@ import { SocialIcon } from './SocialIcons';
 import { MediaUploadFolder } from './MediaUploadFolder';
 import { CaseSubmissionHub } from './CaseSubmissionHub';
 import { ReadingAssignmentView } from './ReadingAssignmentView';
+import { CertificationGoalPlanner } from './CertificationGoalPlanner';
 
 interface DoctorEditorViewProps {
   doctors: DoctorProfile[];
@@ -162,13 +170,96 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   const [portraitError, setPortraitError] = useState(false);
   const [mediaCount, setMediaCount] = useState(0);
   const [highlightedSec, setHighlightedSec] = useState<string | null>(null);
+  const [photoLightbox, setPhotoLightbox] = useState<{ url: string; title: string } | null>(null);
+
+  const computeSectionCompletion = (d: DoctorProfile, filesCount: number) => {
+    const personalDone =
+      Boolean(d.firstName.trim()) &&
+      Boolean(d.lastName.trim()) &&
+      Boolean((d.preferredNickname || '').trim()) &&
+      Boolean((d.certificateName || '').trim()) &&
+      Boolean(d.email.trim());
+
+    const businessDone =
+      Boolean(d.clinicName.trim()) &&
+      Boolean(d.clinicAddress.trim()) &&
+      Boolean(d.businessPhone.trim()) &&
+      Boolean(d.doctorPhotoUrl.trim()) &&
+      Boolean(d.officePhotoUrl.trim());
+
+    const socialDone = SOCIAL_PLATFORMS.every(
+      (p) => d.socialMedia[p.key].optOut || Boolean(d.socialMedia[p.key].value.trim())
+    );
+
+    const ep = d.eventPreferences;
+    const prefsDone =
+      Boolean(ep.preferredDrinks.trim()) &&
+      Boolean(ep.dietaryRestrictions.trim()) &&
+      Boolean(ep.thursdayDinnerRsvp) &&
+      Boolean(ep.fridayDinnerRsvp) &&
+      Boolean(ep.extraTShirtSize) &&
+      Boolean(ep.hasGscCoordinator) &&
+      Boolean(ep.buyExtraCoordinator) &&
+      Boolean(ep.russamanoService) &&
+      Boolean(ep.wantVertexSquare) &&
+      Boolean(ep.wantStansHipCalipers);
+
+    const casesDone =
+      Boolean(
+        d.caseSubmissions?.presentationCompletedOverride ||
+          d.caseSubmissions?.peerReviewSets?.some((s) => s.gscRemoteStatus === 'presented_completed')
+      ) && Boolean(d.caseSubmissions?.gsc2027Sets?.[0]?.submitted);
+
+    const mediaDone = filesCount > 0;
+
+    const readingDone =
+      Boolean(d.readingAssignment?.december2026?.completed) &&
+      Boolean(d.readingAssignment?.january2027?.completed);
+
+    return {
+      'sec-personal': personalDone,
+      'sec-business': businessDone,
+      'sec-social': socialDone,
+      'sec-preferences': prefsDone,
+      'sec-case-uploads': casesDone,
+      'sec-media-folder': mediaDone,
+      'sec-reading': readingDone,
+    };
+  };
+
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() =>
+    computeSectionCompletion(doctor, 0)
+  );
+
+  const toggleSectionCollapse = (secKey: string) => {
+    setCollapsedSections((prev) => ({ ...prev, [secKey]: !prev[secKey] }));
+  };
+
+  const getParentSectionKey = (sectionId: string): string => {
+    if (sectionId === 'sec-portrait' || sectionId === 'sec-office-photo') return 'sec-business';
+    if (
+      sectionId === 'sec-drinks' ||
+      sectionId === 'sec-dietary' ||
+      sectionId === 'sec-dinner' ||
+      sectionId === 'sec-tshirt' ||
+      sectionId === 'sec-russamano' ||
+      sectionId === 'sec-equipment'
+    ) {
+      return 'sec-preferences';
+    }
+    return sectionId;
+  };
 
   const jumpToSection = (sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setHighlightedSec(sectionId);
-    setTimeout(() => setHighlightedSec(null), 1800);
+    const parentKey = getParentSectionKey(sectionId);
+    setCollapsedSections((prev) => ({ ...prev, [parentKey]: false }));
+    setTimeout(() => {
+      const el = document.getElementById(sectionId);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightedSec(sectionId);
+      setTimeout(() => setHighlightedSec(null), 1800);
+    }, 60);
   };
 
   useEffect(() => {
@@ -176,7 +267,10 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     setImgError(false);
     setPortraitError(false);
     setSavedBanner(false);
+    setCollapsedSections(computeSectionCompletion(doctor, 0));
   }, [doctor.id]);
+
+  const sectionStatus = computeSectionCompletion(form, mediaCount);
 
   const completion = getCompletionReport(form);
   const tier = getTierMeta(form);
@@ -295,9 +389,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
         eventPreferences: form.eventPreferences,
         ...(form.completedCertSteps ? { completedCertSteps: form.completedCertSteps } : {}),
         ...(form.certSubmission ? { certSubmission: form.certSubmission } : {}),
+        ...(form.certGoals ? { certGoals: form.certGoals } : {}),
       };
       await onSave(doctor.id, patch);
       setSavedBanner(true);
+      // Auto-collapse completed sections after saving
+      setCollapsedSections(computeSectionCompletion(form, mediaCount));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
@@ -551,26 +648,57 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
         {/* SECTION 1: PERSONAL INFO & CANDIDACY LEVEL */}
         <section
           id="sec-personal"
-          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+          className={`bg-white rounded-2xl border shadow-card p-6 transition-all ${
+            collapsedSections['sec-personal'] ? '' : 'space-y-5'
+          } ${
             highlightedSec === 'sec-personal'
               ? 'border-gold-500 ring-4 ring-gold-200/70'
               : 'border-slate-200/80'
           }`}
         >
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
-            <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
-              <User className="w-4.5 h-4.5" />
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-personal')}
+            className={`w-full flex items-center justify-between gap-3 text-left ${
+              collapsedSections['sec-personal'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center shrink-0">
+                <User className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-navy-900">
+                  1. Personal Info, Candidacy Level &amp; Certification Goals
+                </h2>
+                <p className="text-xs text-slate-500 truncate">
+                  {collapsedSections['sec-personal']
+                    ? `${formatMemberName(form)} · Nickname: ${form.preferredNickname || '—'} · ${form.candidacyLevel}`
+                    : 'Verify your contact details, nickname, certificate name, and certification target dates'}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-navy-900">
-                1. Personal Info &amp; Current Candidacy Level
-              </h2>
-              <p className="text-xs text-slate-500">
-                Verify your contact details and current NUCCA certification level
-              </p>
+            <div className="flex items-center gap-2 shrink-0">
+              {sectionStatus['sec-personal'] ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Completed
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                  Action Needed
+                </span>
+              )}
+              {collapsedSections['sec-personal'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
             </div>
-          </div>
+          </button>
 
+          {!collapsedSections['sec-personal'] && (
+          <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-navy-800 mb-1">First Name</label>
@@ -787,31 +915,74 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 />
               </div>
             </div>
+
+            {/* Certification Goal Setting & Auto-Suggested Set Schedule */}
+            <div className="pt-3">
+              <CertificationGoalPlanner
+                doctor={form}
+                goals={form.certGoals || {}}
+                onChange={(nextGoals) => updateField('certGoals', nextGoals)}
+              />
+            </div>
           </div>
+          </div>
+          )}
         </section>
 
         {/* SECTION 2: BUSINESS INFO & OFFICE PHOTO */}
         <section
           id="sec-business"
-          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+          className={`bg-white rounded-2xl border shadow-card p-6 transition-all ${
+            collapsedSections['sec-business'] ? '' : 'space-y-5'
+          } ${
             highlightedSec === 'sec-business'
               ? 'border-gold-500 ring-4 ring-gold-200/70'
               : 'border-slate-200/80'
           }`}
         >
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
-            <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
-              <Building2 className="w-4.5 h-4.5" />
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-business')}
+            className={`w-full flex items-center justify-between gap-3 text-left ${
+              collapsedSections['sec-business'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center shrink-0">
+                <Building2 className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-navy-900">
+                  2. Business / Clinic Info &amp; Photos
+                </h2>
+                <p className="text-xs text-slate-500 truncate">
+                  {collapsedSections['sec-business']
+                    ? `${form.clinicName || 'Clinic'} · ${form.city}, ${form.stateRegion}`
+                    : 'Verify your clinic details, official portrait, and office photo (click photos to inspect full size)'}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-navy-900">
-                2. Business / Clinic Info &amp; Office Photo
-              </h2>
-              <p className="text-xs text-slate-500">
-                Verify your clinic details and office photo shown on the directory &amp; map
-              </p>
+            <div className="flex items-center gap-2 shrink-0">
+              {sectionStatus['sec-business'] ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Completed
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                  Action Needed
+                </span>
+              )}
+              {collapsedSections['sec-business'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
             </div>
-          </div>
+          </button>
+
+          {!collapsedSections['sec-business'] && (
+          <div className="space-y-5">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
@@ -911,17 +1082,35 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           >
             <label className="block text-xs font-semibold text-navy-800 mb-2 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-gold-600" />
-              Doctor Official Portrait Photo (Displayed Over State / Country Map)
+              Doctor Official Portrait Photo (Displayed Over State / Country Map — Uncropped Preview)
             </label>
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
-              <div className="md:col-span-2 h-36 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
+              <div
+                onClick={() => {
+                  if (form.doctorPhotoUrl && !portraitError) {
+                    setPhotoLightbox({
+                      url: form.doctorPhotoUrl,
+                      title: `${formatMemberName(form)} — Official Portrait Photo`,
+                    });
+                  }
+                }}
+                className={`md:col-span-2 h-52 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center relative group ${
+                  form.doctorPhotoUrl && !portraitError ? 'cursor-zoom-in' : ''
+                }`}
+              >
                 {form.doctorPhotoUrl && !portraitError ? (
-                  <img
-                    src={form.doctorPhotoUrl}
-                    alt="Doctor portrait preview"
-                    className="w-full h-full object-cover object-top"
-                    onError={() => setPortraitError(true)}
-                  />
+                  <>
+                    <img
+                      src={form.doctorPhotoUrl}
+                      alt="Doctor portrait preview"
+                      className="w-full h-full object-contain p-1"
+                      onError={() => setPortraitError(true)}
+                    />
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-navy-950/80 text-white text-[10px] font-bold shadow-sm group-hover:bg-gold-600 transition-colors">
+                      <ZoomIn className="w-3 h-3" />
+                      Click for full size
+                    </span>
+                  </>
                 ) : (
                   <div className="text-center px-3 text-slate-400">
                     <User className="w-7 h-7 mx-auto mb-1" />
@@ -978,17 +1167,35 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           >
             <label className="block text-xs font-semibold text-navy-800 mb-2 flex items-center gap-1.5">
               <Camera className="w-3.5 h-3.5 text-gold-600" />
-              Office / Clinic Photo
+              Office / Clinic Photo (Uncropped Preview)
             </label>
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
-              <div className="md:col-span-2 h-36 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
+              <div
+                onClick={() => {
+                  if (form.officePhotoUrl && !imgError) {
+                    setPhotoLightbox({
+                      url: form.officePhotoUrl,
+                      title: `${form.clinicName || formatMemberName(form)} — Office / Clinic Photo`,
+                    });
+                  }
+                }}
+                className={`md:col-span-2 h-52 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center relative group ${
+                  form.officePhotoUrl && !imgError ? 'cursor-zoom-in' : ''
+                }`}
+              >
                 {form.officePhotoUrl && !imgError ? (
-                  <img
-                    src={form.officePhotoUrl}
-                    alt="Clinic preview"
-                    className="w-full h-full object-cover"
-                    onError={() => setImgError(true)}
-                  />
+                  <>
+                    <img
+                      src={form.officePhotoUrl}
+                      alt="Clinic preview"
+                      className="w-full h-full object-contain p-1"
+                      onError={() => setImgError(true)}
+                    />
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-navy-950/80 text-white text-[10px] font-bold shadow-sm group-hover:bg-gold-600 transition-colors">
+                      <ZoomIn className="w-3 h-3" />
+                      Click for full size
+                    </span>
+                  </>
                 ) : (
                   <div className="text-center px-3 text-slate-400">
                     <ImageIcon className="w-7 h-7 mx-auto mb-1" />
@@ -1031,35 +1238,69 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </div>
             </div>
           </div>
+          </div>
+          )}
         </section>
 
         {/* SECTION 3: SOCIAL MEDIA TAGGING WITH PER-PLATFORM N/A OPT OUT */}
         <section
           id="sec-social"
-          className={`bg-white rounded-2xl border shadow-card p-6 space-y-4 transition-all ${
+          className={`bg-white rounded-2xl border shadow-card p-6 transition-all ${
+            collapsedSections['sec-social'] ? '' : 'space-y-4'
+          } ${
             highlightedSec === 'sec-social'
               ? 'border-gold-500 ring-4 ring-gold-200/70'
               : 'border-slate-200/80'
           }`}
         >
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
-            <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
-              <Share2 className="w-4.5 h-4.5" />
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-social')}
+            className={`w-full flex items-center justify-between gap-3 text-left ${
+              collapsedSections['sec-social'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center shrink-0">
+                <Share2 className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-navy-900">
+                  3. Social Media Accounts to Be Tagged
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Enter your handle (<strong>@ is added automatically</strong>) or URL, click{' '}
+                  <strong>Open</strong> to confirm the link, or select <strong>N/A (Opt Out)</strong>{' '}
+                  one by one.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-navy-900">
-                3. Social Media Accounts to Be Tagged
-              </h2>
-              <p className="text-xs text-slate-500">
-                Enter the page or handle you want tagged during GSC 2027, or select{' '}
-                <strong>N/A (Opt Out)</strong> one by one for any platform you don&apos;t use.
-              </p>
+            <div className="flex items-center gap-2 shrink-0">
+              {sectionStatus['sec-social'] ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Completed
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                  Action Needed
+                </span>
+              )}
+              {collapsedSections['sec-social'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
             </div>
-          </div>
+          </button>
 
+          {!collapsedSections['sec-social'] && (
           <div className="space-y-3">
             {SOCIAL_PLATFORMS.map((platform) => {
               const entry = form.socialMedia[platform.key];
+              const openUrl = !entry.optOut && entry.value.trim()
+                ? formatSocialUrl(platform.key, entry.value)
+                : '';
               return (
                 <div
                   key={platform.key}
@@ -1092,9 +1333,27 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     type="text"
                     disabled={entry.optOut}
                     value={entry.optOut ? '' : entry.value}
-                    onChange={(e) =>
-                      updateSocial(platform.key, { value: e.target.value, optOut: false })
-                    }
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      // Auto-add @ on first character unless typing a URL (http/www/domain)
+                      let next = raw;
+                      if (
+                        raw &&
+                        !raw.startsWith('@') &&
+                        !/^(h|ht|htt|http|w|ww|www|fb|fac|ins|thr|tik|you)/i.test(raw) &&
+                        !raw.includes('.') &&
+                        !raw.includes('/')
+                      ) {
+                        next = `@${raw}`;
+                      }
+                      updateSocial(platform.key, { value: next, optOut: false });
+                    }}
+                    onBlur={(e) => {
+                      const normalized = normalizeSocialHandle(e.target.value);
+                      if (normalized !== entry.value) {
+                        updateSocial(platform.key, { value: normalized, optOut: false });
+                      }
+                    }}
                     placeholder={
                       entry.optOut
                         ? 'Opted out — will not be tagged on this platform'
@@ -1107,43 +1366,93 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     }`}
                   />
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateSocial(platform.key, {
-                        optOut: !entry.optOut,
-                        value: !entry.optOut ? '' : entry.value,
-                      })
-                    }
-                    className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-all shrink-0 ${
-                      entry.optOut
-                        ? 'bg-slate-700 text-white border-slate-700'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-200 hover:text-navy-900'
-                    }`}
-                  >
-                    {entry.optOut ? '✓ N/A (Opted Out)' : 'N/A — Opt Out'}
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {openUrl && (
+                      <a
+                        href={openUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Open ${openUrl} in a new tab to confirm`}
+                        className="px-3 py-2 rounded-lg bg-navy-50 hover:bg-navy-900 text-navy-800 hover:text-white border border-navy-200 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Open
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSocial(platform.key, {
+                          optOut: !entry.optOut,
+                          value: !entry.optOut ? '' : entry.value,
+                        })
+                      }
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-all ${
+                        entry.optOut
+                          ? 'bg-slate-700 text-white border-slate-700'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-200 hover:text-navy-900'
+                      }`}
+                    >
+                      {entry.optOut ? '✓ N/A (Opted Out)' : 'N/A — Opt Out'}
+                    </button>
+                  </div>
                 </div>
               );
             })}
           </div>
+          )}
         </section>
 
         {/* SECTION 4: GSC 2027 HOSPITALITY, DR. RUSSAMANO SERVICE & EQUIPMENT */}
-        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 space-y-6">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
-            <div className="w-9 h-9 rounded-xl bg-gold-100 text-gold-700 flex items-center justify-center">
-              <Wrench className="w-4.5 h-4.5" />
+        <section
+          id="sec-preferences"
+          className={`bg-white rounded-2xl border border-slate-200/80 shadow-card p-6 transition-all ${
+            collapsedSections['sec-preferences'] ? '' : 'space-y-6'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-preferences')}
+            className={`w-full flex items-center justify-between gap-3 text-left ${
+              collapsedSections['sec-preferences'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-gold-100 text-gold-700 flex items-center justify-center shrink-0">
+                <Wrench className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-navy-900">
+                  4. GSC 2027 Preferences, Dinner RSVP, Service &amp; Equipment
+                </h2>
+                <p className="text-xs text-slate-500 truncate">
+                  {collapsedSections['sec-preferences']
+                    ? `Thu: ${form.eventPreferences.thursdayDinnerRsvp || '—'} · Fri: ${form.eventPreferences.fridayDinnerRsvp || '—'} · Service: ${form.eventPreferences.russamanoService || '—'}`
+                    : "Help our team prepare drinks, meals, extra shirts, tools, and Dr. Russamano's schedule"}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-navy-900">
-                4. GSC 2027 Preferences, Service Reservations &amp; Equipment
-              </h2>
-              <p className="text-xs text-slate-500">
-                Help our team prepare drinks, meals, extra shirts, tools, and Dr. Russamano&apos;s schedule
-              </p>
+            <div className="flex items-center gap-2 shrink-0">
+              {sectionStatus['sec-preferences'] ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Completed
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                  Action Needed
+                </span>
+              )}
+              {collapsedSections['sec-preferences'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
             </div>
-          </div>
+          </button>
+
+          {!collapsedSections['sec-preferences'] && (
+          <div className="space-y-6">
 
           {/* Preferred Drinks */}
           <div
@@ -1281,25 +1590,35 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-navy-900">
-                    Dinner RSVP — Thursday &amp; Friday Night
+                    Dinner RSVP — Thursday &amp; Friday Nights (Included with Registration)
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Let us know if you will attend dinner and whether you are bringing any additional guests.
+                    <strong>Dinner on Thursday and Friday nights is included</strong> for all
+                    registered doctors. Please RSVP below and note any additional guests (extra
+                    charge per guest).
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-200">
-                <Users className="w-3 h-3" />
-                Additional Guests = Extra Charge
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold border border-emerald-200">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Thu &amp; Fri Included
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-200">
+                  <Users className="w-3 h-3" />
+                  Additional Guests = Extra Charge
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Thursday Night */}
               <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-navy-900">Thursday Night Dinner</span>
-                  <span className="text-[10.5px] font-semibold text-slate-400 uppercase">Night 1</span>
+                  <span className="text-xs font-bold text-navy-900">Thursday Night Dinner (Feb 4)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase">
+                    Included
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {(['Yes', 'No'] as YesNoPending[]).map((val) => (
@@ -1350,8 +1669,10 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               {/* Friday Night */}
               <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-navy-900">Friday Night Dinner</span>
-                  <span className="text-[10.5px] font-semibold text-slate-400 uppercase">Night 2</span>
+                  <span className="text-xs font-bold text-navy-900">Friday Night Dinner (Feb 5)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase">
+                    Included
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {(['Yes', 'No'] as YesNoPending[]).map((val) => (
@@ -1415,6 +1736,79 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 />
               </div>
             )}
+
+            {/* Optional Group Dinners — Wednesday & Saturday Nights (NOT Included) */}
+            <div className="pt-4 border-t border-navy-200/60 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-navy-900">
+                    Willing to Join Group Dinner on Wednesday &amp; Saturday Nights?
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Optional group dinners — <strong>not included</strong> in course registration
+                    (separate check / self-pay).
+                  </p>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-extrabold uppercase">
+                  Not Included · Optional
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-navy-900">
+                      Wednesday Night Dinner (Feb 3)
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Not Included</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => updatePref('wednesdayDinnerRsvp', val)}
+                        className={`py-2 rounded-lg text-xs font-bold border transition-all ${
+                          form.eventPreferences.wednesdayDinnerRsvp === val
+                            ? val === 'Yes'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-navy-900 text-white border-navy-900'
+                            : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                        }`}
+                      >
+                        {val === 'Yes' ? 'Yes, Willing to Join' : 'No Thanks'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-navy-900">
+                      Saturday Night Dinner (Feb 6)
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Not Included</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['Yes', 'No'] as YesNoPending[]).map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => updatePref('saturdayDinnerRsvp', val)}
+                        className={`py-2 rounded-lg text-xs font-bold border transition-all ${
+                          form.eventPreferences.saturdayDinnerRsvp === val
+                            ? val === 'Yes'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-navy-900 text-white border-navy-900'
+                            : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                        }`}
+                      >
+                        {val === 'Yes' ? 'Yes, Willing to Join' : 'No Thanks'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Extra GSC T-Shirt Size */}
@@ -1729,35 +2123,63 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </div>
             </div>
           </div>
+          </div>
+          )}
         </section>
 
         {/* SECTION 5: CLINICAL X-RAY CASE UPLOADS (PEER REVIEW & FOR GSC 2027) */}
         <section
           id="sec-case-uploads"
-          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+          className={`bg-white rounded-2xl border shadow-card p-6 transition-all ${
+            collapsedSections['sec-case-uploads'] ? '' : 'space-y-5'
+          } ${
             highlightedSec === 'sec-case-uploads'
               ? 'border-gold-500 ring-4 ring-gold-200/70'
               : 'border-slate-200/80'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-case-uploads')}
+            className={`w-full flex flex-wrap items-center justify-between gap-2 text-left ${
+              collapsedSections['sec-case-uploads'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
                 <FolderUp className="w-4.5 h-4.5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-bold text-navy-900">
                   5. X-Ray Case Uploads (Peer Review &amp; For GSC 2027)
                 </h2>
                 <p className="text-xs text-slate-500">
                   Certification-style Pre &amp; Post X-ray uploads: unlimited single Pre/Post sets
-                  for Peer Review (present once before 1/20/2027) and 2 Pre/Post sets for GSC 2027
+                  for Peer Review (present once before 1/20/2027) and 1 Pre/Post set for GSC 2027
                   (due 1/15/2027).
                 </p>
               </div>
             </div>
-          </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {sectionStatus['sec-case-uploads'] ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Completed
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-navy-50 text-navy-800 text-[11px] font-bold">
+                  In Progress
+                </span>
+              )}
+              {collapsedSections['sec-case-uploads'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
+            </div>
+          </button>
 
+          {!collapsedSections['sec-case-uploads'] && (
           <CaseSubmissionHub
             doctor={doctor}
             allDoctors={doctors}
@@ -1772,23 +2194,32 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 : undefined
             }
           />
+          )}
         </section>
 
         {/* SECTION 6: DRAG-AND-DROP PHOTO & VIDEO UPLOAD FOLDER */}
         <section
           id="sec-media-folder"
-          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+          className={`bg-white rounded-2xl border shadow-card p-6 transition-all ${
+            collapsedSections['sec-media-folder'] ? '' : 'space-y-5'
+          } ${
             highlightedSec === 'sec-media-folder'
               ? 'border-gold-500 ring-4 ring-gold-200/70'
               : 'border-slate-200/80'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-media-folder')}
+            className={`w-full flex flex-wrap items-center justify-between gap-2 text-left ${
+              collapsedSections['sec-media-folder'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
                 <FolderUp className="w-4.5 h-4.5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-bold text-navy-900">
                   6. Photo &amp; Video Upload Folder (Drag &amp; Drop)
                 </h2>
@@ -1798,14 +2229,22 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 </p>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-navy-50 text-navy-800 text-xs font-bold">
-              {mediaCount} file{mediaCount !== 1 ? 's' : ''}
-            </span>
-          </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="px-2.5 py-1 rounded-full bg-navy-50 text-navy-800 text-xs font-bold">
+                {mediaCount} file{mediaCount !== 1 ? 's' : ''}
+              </span>
+              {collapsedSections['sec-media-folder'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
+            </div>
+          </button>
 
+          {!collapsedSections['sec-media-folder'] && (
           <MediaUploadFolder
             doctorId={doctor.id}
-            doctorName={`Dr. ${form.firstName} ${form.lastName}`}
+            doctorName={formatMemberName(form)}
             onSetPortrait={(url) => {
               setPortraitError(false);
               updateField('doctorPhotoUrl', url);
@@ -1816,26 +2255,56 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             }}
             onCountChange={setMediaCount}
           />
+          )}
         </section>
 
         {/* SECTION 7: REQUIRED READING & AUDIOBOOK ASSIGNMENT */}
         <section
           id="sec-reading"
-          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+          className={`bg-white rounded-2xl border shadow-card p-6 transition-all ${
+            collapsedSections['sec-reading'] ? '' : 'space-y-5'
+          } ${
             highlightedSec === 'sec-reading'
               ? 'border-gold-500 ring-4 ring-gold-200/70'
               : 'border-slate-200/80'
           }`}
         >
-          <div className="border-b border-slate-100 pb-3.5">
-            <h2 className="text-base font-bold text-navy-900">
-              7. Reading &amp; Audiobook Assignment — “Integrity: Without It, Nothing Works”
-            </h2>
-            <p className="text-xs text-slate-500">
-              Listen up to 2.0x speed, record what you discovered, and sign off for December 2026
-              and January 15, 2027.
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-reading')}
+            className={`w-full flex items-center justify-between gap-3 text-left ${
+              collapsedSections['sec-reading'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-navy-900">
+                7. Reading &amp; Audiobook Assignment — “Integrity: Without It, Nothing Works”
+              </h2>
+              <p className="text-xs text-slate-500">
+                Listen up to 2.0x speed, record what you discovered, and sign off for December 2026
+                and January 15, 2027.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {sectionStatus['sec-reading'] ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Completed
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-gold-50 text-gold-900 border border-gold-300 text-[11px] font-bold">
+                  Required Dec &amp; Jan 15
+                </span>
+              )}
+              {collapsedSections['sec-reading'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
+            </div>
+          </button>
+
+          {!collapsedSections['sec-reading'] && (
           <ReadingAssignmentView
             doctors={doctors}
             currentUserEmail={currentUserEmail}
@@ -1843,6 +2312,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             singleDoctorId={doctor.id}
             onSaveReading={onSave}
           />
+          )}
         </section>
 
         {/* Sticky Bottom Save Bar */}
@@ -1850,7 +2320,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           <div className="bg-navy-950/95 backdrop-blur-md text-white rounded-2xl px-5 py-3.5 shadow-xl border border-navy-700/60 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs">
               <p className="font-bold">
-                Editing: Dr. {form.firstName} {form.lastName}
+                Editing: {formatMemberName(form)}
               </p>
               <p className="text-navy-200 text-[11px]">
                 {completion.isComplete
@@ -1869,6 +2339,40 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
         </div>
       </form>
+
+      {/* Full-Size Photo Confirmation Lightbox */}
+      {photoLightbox && (
+        <div
+          className="fixed inset-0 z-50 bg-navy-950/90 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPhotoLightbox(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50">
+              <p className="text-xs sm:text-sm font-bold text-navy-950 truncate">
+                {photoLightbox.title}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPhotoLightbox(null)}
+                className="p-1.5 rounded-lg bg-white hover:bg-slate-200 text-slate-600 transition-colors"
+                aria-label="Close full-size photo"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="bg-slate-950 flex items-center justify-center p-4 max-h-[80vh] overflow-auto">
+              <img
+                src={photoLightbox.url}
+                alt={photoLightbox.title}
+                className="max-h-[74vh] max-w-full object-contain rounded-lg shadow-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
