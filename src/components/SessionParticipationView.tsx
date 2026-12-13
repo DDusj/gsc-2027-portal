@@ -40,7 +40,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
 
   const visibleSessions = useMemo(() => {
     if (showNoTranscriptCols) return GSC_SESSIONS;
-    return GSC_SESSIONS.filter((s) => s.kind === 'in_person' || s.hasTranscript);
+    return GSC_SESSIONS.filter((s) => s.kind === 'in_person' || s.hasTranscript || s.upcoming);
   }, [showNoTranscriptCols]);
 
   const filteredDoctors = useMemo(() => {
@@ -111,10 +111,11 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-3xl">
               Tracking participation across all <strong>13 Remote GSC 2027 Sessions</strong>{' '}
-              (May–Dec 2026) and the <strong>Mini-GSC at the Minneapolis Fall Conference</strong>{' '}
-              (Nov 12–14, 2026). Pre-populated from Google Meet transcripts &amp; conference
-              records — use <strong>Quick Edit Attendance</strong> to check off muted attendees or
-              confirm photo/calendar rosters.
+              (May–Dec 2026), upcoming <strong>Session #14 (Dec 17)</strong>, and the{' '}
+              <strong>Mini-GSC at the Minneapolis Fall Conference</strong> (Nov 12–14, 2026).
+              Synced from <strong>Google Calendar ([The GSC]) RSVPs</strong>,{' '}
+              <strong>Google Meet Transcripts</strong>, and conference records — use{' '}
+              <strong>Quick Edit Attendance</strong> to confirm muted attendees or photo rosters.
             </p>
           </div>
 
@@ -242,7 +243,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
               className="ml-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 inline-flex items-center gap-1.5"
             >
               <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              {showNoTranscriptCols ? 'Showing All #1–#13' : 'Showing Transcript Calls (#6–#13)'}
+              {showNoTranscriptCols ? 'Showing All #1–#14' : 'Showing Transcript & Upcoming (#6–#14)'}
             </button>
           </div>
 
@@ -251,17 +252,31 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
               <span className="w-3.5 h-3.5 rounded bg-gold-500 inline-flex items-center justify-center text-white">
                 <Check className="w-2.5 h-2.5" strokeWidth={3} />
               </span>
-              Mini-GSC Minneapolis
+              Mini-GSC
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-3.5 h-3.5 rounded bg-emerald-500 inline-flex items-center justify-center text-white">
                 <Check className="w-2.5 h-2.5" strokeWidth={3} />
               </span>
-              Verified Remote
+              Verified Attended
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded bg-slate-100 border border-dashed border-slate-300" />
-              Video Only (#1–#5)
+              <span className="px-1 h-3.5 rounded bg-sky-100 border border-sky-300 text-sky-800 text-[8.5px] font-extrabold inline-flex items-center justify-center">
+                Yes
+              </span>
+              Calendar RSVP
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded bg-amber-50 border border-amber-300 text-amber-700 text-[9px] font-bold inline-flex items-center justify-center">
+                ?
+              </span>
+              Maybe
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded bg-rose-50 border border-rose-200 text-rose-500 text-[9px] font-bold inline-flex items-center justify-center">
+                ×
+              </span>
+              Declined
             </span>
           </div>
         </div>
@@ -302,9 +317,11 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     className={`px-1 py-2 text-center border-r border-white/15 cursor-help ${
                       s.kind === 'in_person'
                         ? 'bg-gold-600 text-white min-w-[74px]'
-                        : s.hasTranscript
-                          ? 'bg-navy-900 text-white min-w-[48px]'
-                          : 'bg-slate-700 text-slate-200 min-w-[44px]'
+                        : s.upcoming
+                          ? 'bg-indigo-700 text-white min-w-[54px]'
+                          : s.hasTranscript
+                            ? 'bg-navy-900 text-white min-w-[48px]'
+                            : 'bg-slate-700 text-slate-200 min-w-[46px]'
                     }`}
                   >
                     <div className="text-[10.5px] font-extrabold leading-tight flex items-center justify-center gap-0.5">
@@ -312,7 +329,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                       {s.shortLabel}
                     </div>
                     <div className="text-[9px] font-medium opacity-85 mt-0.5 whitespace-nowrap">
-                      {s.displayDate}
+                      {s.upcoming ? `${s.displayDate} ★` : s.displayDate}
                     </div>
                   </th>
                 ))}
@@ -372,34 +389,60 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     {visibleSessions.map((s) => {
                       const present = attended.has(s.id);
                       const isMini = s.kind === 'in_person';
+                      const rsvpAccepted = s.calendarRsvps?.accepted.includes(doc.id) ?? false;
+                      const rsvpTentative = s.calendarRsvps?.tentative.includes(doc.id) ?? false;
+                      const rsvpDeclined = s.calendarRsvps?.declined.includes(doc.id) ?? false;
+
+                      const rsvpNote = rsvpAccepted
+                        ? 'Calendar RSVP: Accepted'
+                        : rsvpTentative
+                          ? 'Calendar RSVP: Maybe'
+                          : rsvpDeclined
+                            ? 'Calendar RSVP: Declined'
+                            : '';
+
+                      const statusDesc = present
+                        ? `Attended ✓${rsvpNote ? ` (${rsvpNote})` : ''}`
+                        : rsvpNote
+                          ? `${rsvpNote}${s.hasTranscript ? ' · not spoken in transcript' : ''}`
+                          : s.upcoming
+                            ? 'Upcoming — No Calendar RSVP yet'
+                            : s.hasTranscript
+                              ? 'Not listed in transcript'
+                              : 'Video-only session (no Calendar RSVP)';
+
                       return (
                         <td
                           key={s.id}
                           className={`p-1 text-center border-r ${
                             isMini
                               ? 'border-gold-200 bg-gold-50/25'
-                              : 'border-slate-100'
+                              : s.upcoming
+                                ? 'border-indigo-200 bg-indigo-50/25'
+                                : 'border-slate-100'
                           }`}
                         >
                           <button
                             type="button"
                             disabled={!quickEditMode || isSaving}
                             onClick={() => handleToggleSession(doc, s.id)}
-                            title={`Dr. ${doc.firstName} ${doc.lastName} · ${s.title} (${s.displayDate}) — ${
-                              present
-                                ? 'Attended ✓'
-                                : s.hasTranscript
-                                  ? 'Not listed in transcript'
-                                  : 'Video-only session (not yet logged)'
-                            }${quickEditMode ? ' · Click to toggle' : ''}`}
+                            title={`${formatMemberName(doc)} · ${s.title} (${s.displayDate}) — ${statusDesc}${
+                              quickEditMode ? ' · Click to toggle' : ''
+                            }`}
                             className={`w-full h-6.5 rounded-md flex items-center justify-center transition-all ${
                               present
                                 ? isMini
                                   ? 'bg-gold-500 text-white shadow-xs'
                                   : 'bg-emerald-500 text-white shadow-xs'
-                                : !s.hasTranscript
-                                  ? 'bg-slate-100/70 border border-dashed border-slate-200 text-slate-300'
-                                  : 'bg-slate-50 border border-slate-200/70 text-slate-300'
+                                : rsvpAccepted
+                                  ? 'bg-sky-100 border border-sky-300 text-sky-800 font-extrabold'
+                                  : rsvpTentative
+                                    ? 'bg-amber-50 border border-amber-300 text-amber-700 font-bold'
+                                    : rsvpDeclined
+                                      ? 'bg-rose-50/80 border border-rose-200 text-rose-500 font-bold'
+                                      : !s.hasTranscript
+                                        ? 'bg-slate-100/70 border border-dashed border-slate-200 text-slate-300'
+                                        : 'bg-slate-50 border border-slate-200/70 text-slate-300'
                             } ${
                               quickEditMode
                                 ? 'cursor-pointer hover:scale-105 hover:ring-2 hover:ring-navy-400'
@@ -408,6 +451,12 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                           >
                             {present ? (
                               <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                            ) : rsvpAccepted ? (
+                              <span className="text-[9px] tracking-tight">Yes</span>
+                            ) : rsvpTentative ? (
+                              <span className="text-[10px]">?</span>
+                            ) : rsvpDeclined ? (
+                              <span className="text-[10px]">×</span>
                             ) : (
                               <span className="text-[10px]">·</span>
                             )}
@@ -436,11 +485,11 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
               })}
             </tbody>
 
-            {/* Totals Footer Row */}
+            {/* Totals Footer Rows */}
             <tfoot>
               <tr className="bg-slate-100/90 border-t-2 border-slate-200 font-bold text-navy-900">
                 <td className="sticky left-0 z-10 bg-slate-100 border-r border-slate-200 px-3.5 py-2 text-xs">
-                  Verified Attendees per Session
+                  Verified Attended per Session
                 </td>
                 {visibleSessions.map((s) => {
                   const count = filteredDoctors.filter((d) =>
@@ -457,18 +506,38 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                 })}
                 <td className="px-2.5 py-2 text-center text-[11px] text-slate-500">—</td>
               </tr>
+              <tr className="bg-sky-50/70 border-t border-slate-200 font-semibold text-sky-900">
+                <td className="sticky left-0 z-10 bg-sky-50 border-r border-slate-200 px-3.5 py-1.5 text-[11px]">
+                  Google Calendar RSVPs (Yes)
+                </td>
+                {visibleSessions.map((s) => {
+                  const rsvpCount = s.calendarRsvps
+                    ? filteredDoctors.filter((d) => s.calendarRsvps!.accepted.includes(d.id)).length
+                    : 0;
+                  return (
+                    <td
+                      key={s.id}
+                      className="px-1 py-1.5 text-center text-[11px] border-r border-slate-200"
+                    >
+                      {rsvpCount > 0 ? rsvpCount : '—'}
+                    </td>
+                  );
+                })}
+                <td className="px-2.5 py-1.5 text-center text-[11px] text-slate-400">—</td>
+              </tr>
             </tfoot>
           </table>
         </div>
 
         <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
           <div>
-            <strong>Data Sources:</strong> Google Drive Meet Transcripts (Sessions #6–#13 &amp; #4
-            chat) + NUCCA Fall 2026 Minneapolis Conference Practical/Instructor roster.
+            <strong>Data Sources:</strong> Google Calendar <em>[The GSC]</em> RSVPs (#1–#14) +
+            Google Drive Meet Transcripts (#6–#13 &amp; #4 chat) + Minneapolis Fall 2026 Conference
+            roster.
           </div>
           <div className="text-[10.5px] text-slate-500">
-            Note: Speakers who stayed muted during calls #6–#13 or attended #1–#5 can be added via
-            Quick Edit after checking group photos.
+            Note: Use Quick Edit Attendance to confirm muted attendees or verify #1–#5 recordings
+            &amp; group photos.
           </div>
         </div>
       </div>

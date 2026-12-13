@@ -1,3 +1,9 @@
+export interface CalendarRsvpGroup {
+  accepted: string[];
+  tentative: string[];
+  declined: string[];
+}
+
 export interface GscSessionDef {
   id: string;
   shortLabel: string;
@@ -7,6 +13,8 @@ export interface GscSessionDef {
   kind: 'remote' | 'in_person';
   sourceNote: string;
   hasTranscript: boolean;
+  upcoming?: boolean;
+  calendarRsvps?: CalendarRsvpGroup;
 }
 
 export const GSC_SESSIONS: GscSessionDef[] = [
@@ -17,7 +25,8 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-11-14',
     displayDate: 'Nov 12–14',
     kind: 'in_person',
-    sourceNote: 'NUCCA Fall 2026 Minneapolis Conference (Instructors & Practical Exam roster — editable for Mini-GSC photo verification)',
+    sourceNote:
+      'NUCCA Fall 2026 Minneapolis Conference (Fri Nov 13 & Sat Nov 14 miniGSC + Practical Exam/Instructor roster)',
     hasTranscript: true,
   },
   {
@@ -27,8 +36,23 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-05-14',
     displayDate: 'May 14',
     kind: 'remote',
-    sourceNote: 'Video recording in Drive (no transcript — add via photo/calendar)',
+    sourceNote: 'Google Calendar [The GSC] RSVPs + Video recording in Drive (no group transcript)',
     hasTranscript: false,
+    calendarRsvps: {
+      accepted: [
+        'aaron-erhardt',
+        'alan-barnes',
+        'chris-dawson',
+        'gabriel-tung',
+        'jack-stockwell',
+        'john-dunn',
+        'patrick-lin',
+        'stanley-dombroski',
+        'tania-siqueira',
+      ],
+      tentative: ['amninder-gill'],
+      declined: ['daiki-ishiyama', 'reanna-plancich'],
+    },
   },
   {
     id: 'gsc_s02',
@@ -37,7 +61,7 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-05-28',
     displayDate: 'May 28',
     kind: 'remote',
-    sourceNote: 'Video recording in Drive (no transcript — add via photo/calendar)',
+    sourceNote: 'Reused Session #1 Meet room — Video recording in Drive (no transcript)',
     hasTranscript: false,
   },
   {
@@ -47,8 +71,23 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-06-11',
     displayDate: 'Jun 11',
     kind: 'remote',
-    sourceNote: 'Video recording in Drive (no transcript — add via photo/calendar)',
+    sourceNote: 'Google Calendar [The GSC] RSVPs + Video recording in Drive (no transcript)',
     hasTranscript: false,
+    calendarRsvps: {
+      accepted: [
+        'aaron-erhardt',
+        'alan-barnes',
+        'charlie-ross',
+        'chris-dawson',
+        'john-dunn',
+        'michael-russamano',
+        'patrick-lin',
+        'stanley-dombroski',
+        'vivek-soham',
+      ],
+      tentative: [],
+      declined: ['amninder-gill', 'bill-dawson', 'daiki-ishiyama', 'takanobu-nakaseko'],
+    },
   },
   {
     id: 'gsc_s04',
@@ -57,8 +96,13 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-06-25',
     displayDate: 'Jun 25',
     kind: 'remote',
-    sourceNote: 'Chat log + video in Drive (partial — add muted attendees via photo)',
+    sourceNote: 'Google Calendar [The GSC] RSVPs + Chat log & video in Drive',
     hasTranscript: false,
+    calendarRsvps: {
+      accepted: ['alan-barnes', 'hutan-ghojallu', 'jack-stockwell', 'landon-burris'],
+      tentative: ['kevin-carlson'],
+      declined: ['bill-dawson', 'daiki-ishiyama'],
+    },
   },
   {
     id: 'gsc_s05',
@@ -67,7 +111,7 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-07-09',
     displayDate: 'Jul 9',
     kind: 'remote',
-    sourceNote: 'Video recording in Drive (no transcript — add via photo/calendar)',
+    sourceNote: 'Video recording in Drive (no calendar invite or transcript)',
     hasTranscript: false,
   },
   {
@@ -77,8 +121,21 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-07-30',
     displayDate: 'Jul 30',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Gemini Transcript in Drive',
+    sourceNote: 'Verified from Google Meet Gemini Transcript + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: [
+        'alan-barnes',
+        'daiki-ishiyama',
+        'jack-stockwell',
+        'michael-russamano',
+        'patrick-lin',
+        'stanley-dombroski',
+        'tania-siqueira',
+      ],
+      tentative: ['amninder-gill'],
+      declined: ['takanobu-nakaseko'],
+    },
   },
   {
     id: 'gsc_s07',
@@ -87,8 +144,13 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-08-20',
     displayDate: 'Aug 20',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Gemini Transcript in Drive',
+    sourceNote: 'Verified from Google Meet Gemini Transcript + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: [],
+      tentative: ['daiki-ishiyama', 'hutan-ghojallu'],
+      declined: ['amninder-gill', 'chris-dawson'],
+    },
   },
   {
     id: 'gsc_s08',
@@ -97,8 +159,13 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-09-10',
     displayDate: 'Sep 10',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Gemini Transcript in Drive',
+    sourceNote: 'Verified from Google Meet Gemini Transcript + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: ['aaron-erhardt', 'alan-barnes', 'kevin-carlson', 'tania-siqueira'],
+      tentative: [],
+      declined: ['amninder-gill', 'daiki-ishiyama', 'takanobu-nakaseko'],
+    },
   },
   {
     id: 'gsc_s09',
@@ -107,8 +174,22 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-09-24',
     displayDate: 'Sep 24',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Gemini Transcript in Drive',
+    sourceNote: 'Verified from Google Meet Gemini Transcript + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: [
+        'aaron-erhardt',
+        'alan-barnes',
+        'charlie-ross',
+        'daiki-ishiyama',
+        'hutan-ghojallu',
+        'john-dunn',
+        'michael-russamano',
+        'takanobu-nakaseko',
+      ],
+      tentative: ['bill-dawson'],
+      declined: ['amninder-gill'],
+    },
   },
   {
     id: 'gsc_s10',
@@ -117,8 +198,19 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-10-08',
     displayDate: 'Oct 8',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Gemini Transcript in Drive',
+    sourceNote: 'Verified from Google Meet Gemini Transcript + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: [
+        'aaron-erhardt',
+        'alan-barnes',
+        'charlie-ross',
+        'daiki-ishiyama',
+        'stanley-dombroski',
+      ],
+      tentative: ['luke-mccully'],
+      declined: ['amninder-gill', 'john-dunn', 'takanobu-nakaseko'],
+    },
   },
   {
     id: 'gsc_s11',
@@ -127,8 +219,13 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-10-29',
     displayDate: 'Oct 29',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Transcript + Chat in Drive',
+    sourceNote: 'Verified from Google Meet Transcript + Chat + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: ['alan-barnes', 'daiki-ishiyama', 'jack-stockwell', 'stanley-dombroski'],
+      tentative: [],
+      declined: ['takanobu-nakaseko'],
+    },
   },
   {
     id: 'gsc_s12',
@@ -137,8 +234,21 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-11-19',
     displayDate: 'Nov 19',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Gemini Transcript in Drive',
+    sourceNote: 'Verified from Google Meet Gemini Transcript + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: [
+        'alan-barnes',
+        'daiki-ishiyama',
+        'jack-stockwell',
+        'patrick-lin',
+        'reanna-plancich',
+        'stanley-dombroski',
+        'tania-siqueira',
+      ],
+      tentative: [],
+      declined: ['bill-dawson', 'chris-dawson'],
+    },
   },
   {
     id: 'gsc_s13',
@@ -147,13 +257,51 @@ export const GSC_SESSIONS: GscSessionDef[] = [
     date: '2026-12-03',
     displayDate: 'Dec 3',
     kind: 'remote',
-    sourceNote: 'Verified from Google Meet Gemini Transcript in Drive',
+    sourceNote: 'Verified from Google Meet Gemini Transcript + Google Calendar RSVPs',
     hasTranscript: true,
+    calendarRsvps: {
+      accepted: [
+        'aaron-erhardt',
+        'charlie-ross',
+        'daiki-ishiyama',
+        'jack-stockwell',
+        'john-dunn',
+        'reanna-plancich',
+        'stanley-dombroski',
+        'takanobu-nakaseko',
+        'tania-siqueira',
+      ],
+      tentative: [],
+      declined: ['alan-barnes'],
+    },
+  },
+  {
+    id: 'gsc_s14',
+    shortLabel: '#14',
+    title: 'Remote Session #14 (Upcoming · 9 PM CT)',
+    date: '2026-12-17',
+    displayDate: 'Dec 17',
+    kind: 'remote',
+    sourceNote: 'Upcoming Session — Live RSVPs pulled from Google Calendar [The GSC]',
+    hasTranscript: false,
+    upcoming: true,
+    calendarRsvps: {
+      accepted: [
+        'aaron-erhardt',
+        'alan-barnes',
+        'charlie-ross',
+        'daiki-ishiyama',
+        'takanobu-nakaseko',
+        'tonia-rogers',
+      ],
+      tentative: [],
+      declined: ['chris-dawson'],
+    },
   },
 ];
 
 export const GSC_WHATSAPP_GROUP_URL =
   'https://chat.whatsapp.com/Dvv3c3qtQUDKk0V0oIZrB0?mode=gi_t';
 
-export const REMOTE_SESSIONS = GSC_SESSIONS.filter((s) => s.kind === 'remote');
+export const REMOTE_SESSIONS = GSC_SESSIONS.filter((s) => s.kind === 'remote' && !s.upcoming);
 export const TRANSCRIPT_REMOTE_SESSIONS = REMOTE_SESSIONS.filter((s) => s.hasTranscript);
