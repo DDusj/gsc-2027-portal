@@ -741,24 +741,24 @@ export default function App() {
                         return (
                           <section
                             key="board-and-l3-combined"
-                            className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start"
+                            className="grid grid-cols-1 lg:grid-cols-[minmax(0,calc((100%-48px)/4))_2px_minmax(0,1fr)] gap-y-8 lg:gap-x-5 items-stretch"
                           >
-                            {/* Left: Board Certified (1 column) */}
-                            <div className="lg:col-span-1 space-y-4">
-                              <div className="pb-2 border-b border-slate-200">
-                                <div className="flex items-center gap-2">
-                                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
-                                    {boardCertGroup.title}
+                            {/* Left: Board Certified (1 card — exact 4-col card width) */}
+                            <div className="flex flex-col gap-4">
+                              <div className="pb-2.5 border-b border-slate-200">
+                                <div className="flex items-center gap-2 min-h-[36px]">
+                                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950 whitespace-nowrap leading-none">
+                                    Board Certified
                                   </h2>
-                                  <span className="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800 text-xs font-bold">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800 text-xs font-bold shrink-0">
                                     {boardCertGroup.items.length}
                                   </span>
                                 </div>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                  {boardCertGroup.subtitle}
+                                <p className="text-xs text-slate-500 mt-1 truncate">
+                                  NUCCA Board Certified Doctor
                                 </p>
                               </div>
-                              <div className="grid grid-cols-1 gap-4">
+                              <div className="grid grid-cols-1 gap-4 flex-1">
                                 {boardCertGroup.items.map((doc) => (
                                   <DoctorCard
                                     key={doc.id}
@@ -771,22 +771,28 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* Right: Passed Level 3 / Board Cert Candidacy (3 columns with vertical divider) */}
-                            <div className="lg:col-span-3 lg:border-l-2 lg:border-gold-300/80 lg:pl-6 space-y-4">
-                              <div className="pb-2 border-b border-slate-200">
-                                <div className="flex items-center gap-2">
-                                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
-                                    Passed Level 3 · Board Cert Candidacy
+                            {/* Vertical Divider */}
+                            <div
+                              aria-hidden="true"
+                              className="hidden lg:block w-[2px] rounded-full bg-gradient-to-b from-gold-300 via-gold-300/70 to-transparent self-stretch"
+                            />
+
+                            {/* Right: Passed Level 3 / Board Cert Candidacy */}
+                            <div className="flex flex-col gap-4">
+                              <div className="pb-2.5 border-b border-slate-200">
+                                <div className="flex items-center gap-2 min-h-[36px]">
+                                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950 whitespace-nowrap leading-none">
+                                    Passed Level 3
                                   </h2>
-                                  <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-xs font-bold shrink-0">
                                     {passedL3Group.items.length}
                                   </span>
                                 </div>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                  {passedL3Group.subtitle}
+                                <p className="text-xs text-slate-500 mt-1 truncate">
+                                  Board Cert Candidacy — Working on NUCCA Board Certification
                                 </p>
                               </div>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 flex-1">
                                 {passedL3Group.items.map((doc) => (
                                   <DoctorCard
                                     key={doc.id}
