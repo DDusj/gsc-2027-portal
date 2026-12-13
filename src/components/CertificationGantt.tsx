@@ -45,12 +45,49 @@ export const CertificationGantt: React.FC<CertificationGanttProps> = ({
   const [quickEditMode, setQuickEditMode] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  // Exclude instructors and already Board Certified doctors
+  // Exclude Chair, Instructors, and already Board Certified doctors from candidate tables
   const candidates = useMemo(() => {
     return doctors.filter(
-      (d) => !d.isInstructor && d.candidacyLevel !== 'Board Certified'
+      (d) =>
+        !d.isInstructor &&
+        d.candidacyLevel !== 'Board Certified' &&
+        d.candidacyLevel !== 'GSC Chair'
     );
   }, [doctors]);
+
+  // Days remaining until Jan 15, 2027 GSC 2027 Qualification Deadline
+  const daysToDeadline = useMemo(() => {
+    const deadlineUtc = Date.UTC(2027, 0, 15);
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.ceil((deadlineUtc - todayUtc) / (1000 * 60 * 60 * 24));
+  }, []);
+
+  const eligibilitySummary = useMemo(() => {
+    const qualifiedCandidates = candidates.filter(
+      (d) => d.gsc2027Requirement?.status === 'Qualified'
+    );
+    const inReviewCandidates = candidates.filter(
+      (d) => d.gsc2027Requirement?.status === 'In Review'
+    );
+    const actionNeededCandidates = candidates.filter(
+      (d) =>
+        !d.gsc2027Requirement || d.gsc2027Requirement.status === 'Action Needed'
+    );
+    const instructorsPassed = doctors.filter(
+      (d) => d.isInstructor && d.credential !== 'GSC Chair'
+    );
+    const exempted = doctors.filter(
+      (d) => d.gsc2027Requirement?.status === 'Exempt'
+    );
+    return {
+      qualifiedCandidates,
+      inReviewCandidates,
+      actionNeededCandidates,
+      instructorsPassed,
+      exempted,
+    };
+  }, [candidates, doctors]);
 
   // Group candidates by their active candidacy level (Board -> L3 -> L2 -> L1)
   const groupedSections = useMemo(() => {
@@ -274,6 +311,62 @@ export const CertificationGantt: React.FC<CertificationGanttProps> = ({
           </div>
         </div>
 
+        {/* GSC 2027 Participation Requirement & Jan 15, 2027 Deadline Banner */}
+        <div className="rounded-2xl border-2 border-navy-200 bg-gradient-to-r from-navy-50/80 via-white to-gold-50/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-navy-900">
+                GSC 2027 Participation Requirement · Deadline: January 15, 2027
+              </div>
+              <p className="text-xs text-slate-700 mt-0.5">
+                <strong>Candidates:</strong> Pass ≥1 candidacy level ·{' '}
+                <strong>Board Candidates:</strong> Pass ≥5 sets ·{' '}
+                <strong>Instructors:</strong> MCRP (all {eligibilitySummary.instructorsPassed.length} passed ✓) ·{' '}
+                <strong>Dr. John Dunn:</strong> Exempted ✓ ·{' '}
+                <strong>Lisa Dickholtz:</strong> GSC Chair ✓
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-extrabold whitespace-nowrap ${
+                daysToDeadline > 14
+                  ? 'bg-navy-900 text-gold-300'
+                  : 'bg-rose-600 text-white'
+              }`}
+            >
+              {daysToDeadline > 0
+                ? `${daysToDeadline} days until Jan 15, 2027`
+                : 'Deadline Reached'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between">
+              <span className="font-bold text-emerald-900">
+                Qualified Candidates (Passed Level)
+              </span>
+              <span className="font-extrabold text-emerald-900 text-base">
+                {eligibilitySummary.qualifiedCandidates.length}
+              </span>
+            </div>
+            <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 flex items-center justify-between">
+              <span className="font-bold text-indigo-900">
+                Pending In Review (Awaiting Result)
+              </span>
+              <span className="font-extrabold text-indigo-900 text-base">
+                {eligibilitySummary.inReviewCandidates.length}
+              </span>
+            </div>
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 flex items-center justify-between">
+              <span className="font-bold text-rose-900">
+                Action Needed Before Jan 15
+              </span>
+              <span className="font-extrabold text-rose-900 text-base">
+                {eligibilitySummary.actionNeededCandidates.length}
+              </span>
+            </div>
+          </div>
+        </div>
+
         {/* Live Status KPI Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 flex items-center justify-between">
@@ -485,6 +578,9 @@ export const CertificationGantt: React.FC<CertificationGanttProps> = ({
                       <th className="px-3 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-navy-900 min-w-[175px] border-r border-slate-200">
                         Last Result / Status
                       </th>
+                      <th className="px-3 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-navy-900 min-w-[165px] border-r border-slate-200">
+                        GSC 2027 Req. (Jan 15)
+                      </th>
                       <th className="px-2.5 py-2 text-center text-[10.5px] font-extrabold uppercase tracking-wider text-navy-900 whitespace-nowrap min-w-[72px]">
                         In Level
                       </th>
@@ -599,6 +695,43 @@ export const CertificationGantt: React.FC<CertificationGanttProps> = ({
                           {/* Last Result / In Review Status */}
                           <td className="px-3 py-2 border-r border-slate-200">
                             {renderResultBadge(doc)}
+                          </td>
+
+                          {/* GSC 2027 Requirement Eligibility (Jan 15, 2027) */}
+                          <td className="px-3 py-2 border-r border-slate-200">
+                            {(() => {
+                              const req = doc.gsc2027Requirement;
+                              const st = req?.status || 'Action Needed';
+                              const badgeCls =
+                                st === 'Qualified' || st === 'Exempt'
+                                  ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                  : st === 'In Review'
+                                    ? 'bg-indigo-100 text-indigo-900 border-indigo-300'
+                                    : 'bg-amber-100 text-amber-950 border-amber-300';
+                              return (
+                                <div className="flex flex-col items-start gap-0.5">
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold whitespace-nowrap ${badgeCls}`}
+                                  >
+                                    {st === 'Qualified'
+                                      ? '✓ Qualified'
+                                      : st === 'Exempt'
+                                        ? '✓ Exempt'
+                                        : st === 'In Review'
+                                          ? '● In Review'
+                                          : '⚠ Action Needed'}
+                                  </span>
+                                  {req?.summary && (
+                                    <span
+                                      className="text-[10px] text-slate-500 leading-tight max-w-[165px] truncate"
+                                      title={`${req.summary}${req.detail ? ` — ${req.detail}` : ''}`}
+                                    >
+                                      {req.summary}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
 
                           {/* Remaining Steps in Current Level */}

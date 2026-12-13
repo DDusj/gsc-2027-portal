@@ -21,7 +21,7 @@ import {
   Utensils,
   Wrench,
 } from 'lucide-react';
-import { DoctorMediaItem, DoctorProfile, OverridesRecord } from '../types';
+import { DoctorMediaItem, DoctorProfile, OverridesRecord, PortalUser } from '../types';
 import {
   SOCIAL_PLATFORMS,
   exportDoctorsToCsv,
@@ -35,31 +35,30 @@ import {
   formatFileSize,
 } from '../utils/mediaApi';
 import { SocialIcon } from './SocialIcons';
+import { AccessControlPanel } from './AccessControlPanel';
 
 interface AdminDashboardProps {
   doctors: DoctorProfile[];
   overrides: OverridesRecord;
+  authUser: PortalUser;
+  googleClientId: string;
+  onRefreshAuth: () => Promise<void>;
   onEditDoctor: (doctor: DoctorProfile) => void;
   onImportOverrides: (next: OverridesRecord) => Promise<void>;
 }
 
-type AdminTab = 'roster' | 'russamano' | 'equipment' | 'hospitality' | 'social' | 'media';
-
-const ADMIN_PASSCODE = 'GSC2027';
+type AdminTab = 'access' | 'roster' | 'russamano' | 'equipment' | 'hospitality' | 'social' | 'media';
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   doctors,
   overrides,
+  authUser,
+  googleClientId,
+  onRefreshAuth,
   onEditDoctor,
   onImportOverrides,
 }) => {
-  const [unlocked, setUnlocked] = useState<boolean>(() => {
-    return sessionStorage.getItem('gsc2027_admin_unlocked') === '1';
-  });
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState(false);
-
-  const [activeTab, setActiveTab] = useState<AdminTab>('roster');
+  const [activeTab, setActiveTab] = useState<AdminTab>('access');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'incomplete' | 'complete'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -71,28 +70,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const items = await fetchDoctorMedia();
     setAllMedia(items);
     setMediaLoaded(true);
-  };
-
-  const handleUnlock = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pinInput.trim().toUpperCase() === ADMIN_PASSCODE) {
-      sessionStorage.setItem('gsc2027_admin_unlocked', '1');
-      setUnlocked(true);
-      setPinError(false);
-    } else {
-      setPinError(true);
-    }
-  };
-
-  const handleQuickUnlock = () => {
-    sessionStorage.setItem('gsc2027_admin_unlocked', '1');
-    setUnlocked(true);
-  };
-
-  const handleLock = () => {
-    sessionStorage.removeItem('gsc2027_admin_unlocked');
-    setUnlocked(false);
-    setPinInput('');
   };
 
   const stats = useMemo(() => {
@@ -280,56 +257,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  if (!unlocked) {
+  if (!authUser.isAdmin) {
     return (
-      <div className="max-w-md mx-auto my-12 bg-white rounded-3xl border border-slate-200 shadow-card p-8 text-center space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-navy-900 text-gold-300 flex items-center justify-center mx-auto shadow-md">
-          <ShieldCheck className="w-7 h-7" />
+      <div className="max-w-md mx-auto my-12 bg-white rounded-3xl border border-rose-200 shadow-card p-8 text-center space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+          <Lock className="w-7 h-7" />
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">GSC 2027 Admin Console</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage all 32 doctor profiles, copy individual edit links, track Dr. Russamano
-            reservations, catering, and equipment orders.
-          </p>
-        </div>
-
-        <form onSubmit={handleUnlock} className="space-y-3">
-          <div className="relative">
-            <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="password"
-              value={pinInput}
-              onChange={(e) => {
-                setPinInput(e.target.value);
-                setPinError(false);
-              }}
-              placeholder="Enter Admin Passcode (GSC2027)"
-              className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500"
-            />
-          </div>
-          {pinError && (
-            <p className="text-xs text-rose-600 font-medium">
-              Incorrect passcode. Default organizer passcode is <strong>GSC2027</strong>.
-            </p>
-          )}
-          <button
-            type="submit"
-            className="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition-colors shadow-sm"
-          >
-            Unlock Admin Dashboard
-          </button>
-        </form>
-
-        <div className="pt-2 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={handleQuickUnlock}
-            className="text-xs font-semibold text-gold-700 hover:text-gold-600 underline underline-offset-2"
-          >
-            Organizer Quick Unlock (Passcode: GSC2027)
-          </button>
-        </div>
+        <h1 className="text-xl font-bold text-navy-900">Admin Access Restricted</h1>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          The GSC 2027 Admin Console is restricted exclusively to{' '}
+          <strong>Lisa Dickholtz (Chair of the GSC)</strong> and{' '}
+          <strong>Dr. Daiki Ishiyama (GSC Director)</strong>.
+        </p>
       </div>
     );
   }
@@ -343,9 +282,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">GSC 2027 Admin &amp; Logistics Hub</h1>
+            <h1 className="text-xl font-bold tracking-tight">GSC 2027 Admin &amp; Access Hub</h1>
             <p className="text-xs text-navy-200 mt-0.5">
-              32 registered doctors (Instructors first, ordered by candidacy level · Gary excluded)
+              Signed in as Admin: <strong>{authUser.name}</strong> ({authUser.email}) · {doctors.length} GSC members
             </p>
           </div>
         </div>
@@ -370,13 +309,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Import JSON
             <input type="file" accept="application/json" onChange={handleImportJson} className="hidden" />
           </label>
-          <button
-            onClick={handleLock}
-            className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-navy-200 text-xs font-semibold inline-flex items-center gap-1.5 border border-white/10"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            Lock
-          </button>
         </div>
       </div>
 
@@ -460,6 +392,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm">
         {(
           [
+            { id: 'access', label: 'Google Access Control', icon: KeyRound },
             { id: 'roster', label: 'Roster & Edit Links', icon: Users },
             { id: 'russamano', label: 'Dr. Russamano (Feb 2 & 3)', icon: CalendarClock },
             { id: 'equipment', label: 'Tools, Coordinator & Shirts', icon: Wrench },
@@ -491,6 +424,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           );
         })}
       </div>
+
+      {/* TAB 0: GOOGLE ACCESS CONTROL (Lisa Dickholtz & Dr. Daiki ONLY) */}
+      {activeTab === 'access' && (
+        <AccessControlPanel
+          doctors={doctors}
+          currentGoogleClientId={googleClientId}
+          onGoogleClientIdUpdated={onRefreshAuth}
+        />
+      )}
 
       {/* TAB 1: ROSTER & PERSONAL EDIT LINKS */}
       {activeTab === 'roster' && (

@@ -58,6 +58,7 @@ export const SOCIAL_PLATFORMS: {
 ];
 
 export const CANDIDACY_LEVELS: CandidacyLevel[] = [
+  'GSC Chair',
   'Board Certified',
   'Board Cert Candidacy',
   'Level 3 Candidacy',
@@ -67,6 +68,7 @@ export const CANDIDACY_LEVELS: CandidacyLevel[] = [
 ];
 
 export const CANDIDACY_RANK: Record<CandidacyLevel, number> = {
+  'GSC Chair': 0,
   'Board Certified': 1,
   'Board Cert Candidacy': 2,
   'Level 3 Candidacy': 3,
@@ -74,6 +76,13 @@ export const CANDIDACY_RANK: Record<CandidacyLevel, number> = {
   'Level 1 Candidacy': 5,
   'Working on Level 1': 6,
 };
+
+export function formatMemberName(doc: Pick<DoctorProfile, 'firstName' | 'lastName' | 'credential'>): string {
+  if (doc.credential === 'GSC Chair') {
+    return `${doc.firstName} ${doc.lastName}`;
+  }
+  return `Dr. ${doc.firstName} ${doc.lastName}`;
+}
 
 export function createEmptySocialMedia(
   initial?: Partial<Record<SocialPlatformKey, string>>
@@ -113,14 +122,20 @@ export function createDefaultEventPreferences(): EventPreferences {
 }
 
 export function sortDoctors(doctors: DoctorProfile[]): DoctorProfile[] {
+  const roleOrder = (cred: DoctorProfile['credential']) => {
+    if (cred === 'GSC Chair') return 0;
+    if (cred === 'GSC Director') return 1;
+    if (cred === 'GSC Instructor') return 2;
+    return 3;
+  };
   return [...doctors].sort((a, b) => {
-    // 1. Instructors first (Director before Instructor)
+    // 1. Chair, Director, and Instructors first
     if (a.isInstructor !== b.isInstructor) {
       return a.isInstructor ? -1 : 1;
     }
     if (a.isInstructor && b.isInstructor) {
-      if (a.credential === 'GSC Director' && b.credential !== 'GSC Director') return -1;
-      if (b.credential === 'GSC Director' && a.credential !== 'GSC Director') return 1;
+      const rDiff = roleOrder(a.credential) - roleOrder(b.credential);
+      if (rDiff !== 0) return rDiff;
     }
     // 2. Higher candidacy level next
     const rankDiff = CANDIDACY_RANK[a.candidacyLevel] - CANDIDACY_RANK[b.candidacyLevel];
@@ -248,6 +263,17 @@ export function getTierMeta(doc: DoctorProfile): {
   ringColor: string;
 } {
   if (doc.isInstructor) {
+    if (doc.credential === 'GSC Chair') {
+      return {
+        label: 'Chair of the GSC · The Gregory Standard',
+        shortLabel: 'GSC Chair',
+        pinColor: '#b45309',
+        badgeBg: 'bg-amber-100',
+        badgeText: 'text-amber-950',
+        badgeBorder: 'border-amber-400',
+        ringColor: '#b45309',
+      };
+    }
     return {
       label: doc.credential === 'GSC Director' ? 'GSC Director · Board Certified' : 'GSC Instructor · Board Certified',
       shortLabel: doc.credential === 'GSC Director' ? 'GSC Director' : 'GSC Instructor',

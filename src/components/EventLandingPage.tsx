@@ -514,7 +514,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
 
             <ul className="space-y-3.5 text-sm text-slate-700">
               {[
-                'Featuring Board Certified NUCCA Doctors & GSC Graduates: Dr. Michael Russamano, Dr. Jack Stockwell, Dr. Marcy Ziska, and Dr. Daiki Ishiyama (plus Guest Speakers TBD).',
+                'Chaired by Lisa Dickholtz (Chair of the GSC) & featuring Board Certified NUCCA Doctors & GSC Graduates: Dr. Daiki Ishiyama (Director), Dr. Michael Russamano, Dr. Jack Stockwell, and Dr. Marcy Ziska (plus Guest Speakers TBD).',
                 "Dr. Marshall Dickholtz Jr.'s Original and New Material.",
                 "Exclusive Hands-On Practice at Dr. Marshall Dickholtz's Carefree Office.",
                 'Course price includes Monthly Online Group Sessions and Individual Mentoring, beginning May 2026.',
@@ -535,18 +535,22 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
             </button>
           </div>
 
-          {/* 4 Featured Faculty Cards */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          {/* Featured Leadership & Faculty Cards (Chair + Director + Instructors) */}
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {instructors.map((inst) => (
               <div
                 key={inst.id}
                 className="rounded-2xl bg-white border border-slate-200/90 shadow-sm overflow-hidden flex flex-col"
               >
-                <div className="h-44 bg-navy-950 overflow-hidden relative">
+                <div className="h-40 bg-navy-950 overflow-hidden relative">
                   {inst.doctorPhotoUrl ? (
                     <img
                       src={inst.doctorPhotoUrl}
-                      alt={`Dr. ${inst.firstName} ${inst.lastName}`}
+                      alt={
+                        inst.credential === 'GSC Chair'
+                          ? `${inst.firstName} ${inst.lastName}`
+                          : `Dr. ${inst.firstName} ${inst.lastName}`
+                      }
                       className="w-full h-full object-cover object-top"
                     />
                   ) : (
@@ -555,16 +559,20 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                       {inst.lastName[0]}
                     </div>
                   )}
-                  <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-gold-500/95 text-white text-[9.5px] font-bold">
+                  <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-gold-500/95 text-white text-[9px] font-bold">
                     {inst.credential}
                   </span>
                 </div>
-                <div className="p-3">
+                <div className="p-2.5">
                   <p className="text-xs font-bold text-navy-950 leading-tight">
-                    Dr. {inst.firstName === 'Marcella' ? 'Marcy' : inst.firstName} {inst.lastName}
+                    {inst.credential === 'GSC Chair'
+                      ? `${inst.firstName} ${inst.lastName}`
+                      : `Dr. ${inst.firstName === 'Marcella' ? 'Marcy' : inst.firstName} ${inst.lastName}`}
                   </p>
-                  <p className="text-[10.5px] text-slate-500 mt-0.5 truncate">
-                    {inst.stateRegion} · Board Certified
+                  <p className="text-[10px] text-slate-500 mt-0.5 truncate">
+                    {inst.credential === 'GSC Chair'
+                      ? 'Carefree, AZ · Chair'
+                      : `${inst.stateRegion} · Board Certified`}
                   </p>
                 </div>
               </div>
@@ -604,20 +612,53 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
               <ul className="text-sm text-slate-700 space-y-1.5 leading-relaxed">
                 <li>• Active participation in GSC Group Chat and Email.</li>
                 <li>• Active participation in GSC Online and In-Person Sessions year-round.</li>
+                <li className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1">
+                  <strong>Dietary Note:</strong> GSC cannot accommodate all dietary requests, but we
+                  will do what we can.
+                </li>
               </ul>
             </div>
 
-            <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/40 p-6 space-y-2">
+            <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 space-y-1.5 md:col-span-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-700">
                 <ShieldAlert className="w-4 h-4" />
-                Important — Certification Requirement
+                Important Course Warning — Adjustments
               </div>
-              <p className="text-sm text-navy-950 leading-relaxed font-medium">
-                Participants need to pass their current level or next level by the{' '}
-                <strong>Fall 2026 NUCCA Conference</strong> and pass one part of X-rays submission
-                by the <strong>Spring 2026 NUCCA Conference</strong>{' '}
-                <span className="text-slate-600 font-normal">(Ask for Board Certification).</span>
+              <p className="text-sm font-bold text-rose-950 leading-relaxed">
+                No adjustment will be made by GSC Instructors once the course has started.
+                <span className="font-normal text-rose-900">
+                  {' '}
+                  Please reserve Professional Service with Dr. Michael Russamano in advance for
+                  Tuesday, Feb 2nd or Wednesday, Feb 3rd if needed.
+                </span>
               </p>
+            </div>
+
+            <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/40 p-6 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-700">
+                  <ShieldAlert className="w-4 h-4" />
+                  GSC 2027 Participation Requirement
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10.5px] font-extrabold">
+                  Deadline: Jan 15, 2027
+                </span>
+              </div>
+              <ul className="text-xs sm:text-sm text-navy-950 space-y-1.5 leading-relaxed">
+                <li>
+                  • <strong>Candidates:</strong> Must pass at least{' '}
+                  <strong>one NUCCA candidacy level</strong> for GSC 2027 by{' '}
+                  <strong>January 15, 2027</strong>.
+                </li>
+                <li>
+                  • <strong>Board Certification Candidates:</strong> Must pass at least{' '}
+                  <strong>5 sets</strong> by January 15, 2027.
+                </li>
+                <li>
+                  • <strong>Exceptions:</strong> Instructors must pass MCRP (<strong>all passed ✓</strong>);{' '}
+                  <strong>Dr. John Dunn</strong> is exempted.
+                </li>
+              </ul>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 space-y-2">

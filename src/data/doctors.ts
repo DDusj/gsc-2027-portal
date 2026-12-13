@@ -14,6 +14,37 @@ const RAW_DOCTORS: DoctorProfile[] = [
   // 1. GSC DIRECTOR & INSTRUCTORS (BOARD CERTIFIED)
   // =========================================================================
   {
+    id: 'lisa-dickholtz',
+    firstName: 'Lisa',
+    lastName: 'Dickholtz',
+    email: 'Lisa@DickholtzHW.com',
+    cellPhone: '(847) 612-9684',
+    credential: 'GSC Chair',
+    isInstructor: true,
+    candidacyLevel: 'GSC Chair',
+    yearsPracticing: '36+',
+    clinicName: 'The Gregory Standard · Dickholtz Health & Wealth',
+    clinicAddress: '7301 E. Sundance Trail, Suite B202',
+    city: 'Carefree',
+    stateRegion: 'AZ',
+    postalCode: '85377',
+    country: 'USA',
+    businessPhone: '(480) 878-1155',
+    website: 'https://dickholtzhw.com',
+    doctorPhotoUrl: '',
+    officePhotoUrl: 'https://ap.rdcpix.com/01dd719529dd20863e364f05c44528afl-m464899621od-w480_h360_x2.webp',
+    lat: 33.8223,
+    lng: -111.9182,
+    socialMedia: createEmptySocialMedia(),
+    eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: [],
+    gsc2027Requirement: {
+      status: 'Exempt',
+      summary: 'Chair of the GSC (Exempt)',
+      detail: 'GSC Chair & Portal Administrator',
+    },
+  },
+  {
     id: 'daiki-ishiyama',
     firstName: 'Daiki',
     lastName: 'Ishiyama',
@@ -37,8 +68,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -87.8289,
     socialMedia: createEmptySocialMedia({
       youtube: 'https://www.youtube.com/channel/UCjhF72kGCNcjKp5JAtZXvUQ',
+      instagram: '@drdaiki',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'MCRP Passed ✓ (Instructor)',
+      detail: 'Board Certified · All Instructors MCRP Passed',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s04', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
   {
@@ -65,8 +102,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -78.4767,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/pages/The-Body-Balancing-Center/162126903874878',
+      instagram: '@michaelrussamano',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'MCRP Passed ✓ (Instructor)',
+      detail: 'Board Certified · All Instructors MCRP Passed',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
   {
@@ -93,11 +136,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -111.9297,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/TheForbiddenDoctor/',
-      instagram: '@forbidden_doctor',
+      instagram: '@stockwell_jack',
       tiktok: '@forbidden_doctor',
       youtube: 'https://www.youtube.com/@DrJackStockwell',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'MCRP Passed ✓ (Instructor)',
+      detail: 'Board Certified · All Instructors MCRP Passed',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
   },
   {
@@ -124,10 +172,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -96.0989,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/BodyinHarmonyOmaha/',
-      instagram: '@bodyinharmonyomaha',
+      instagram: '@marcellaziska',
       youtube: 'https://www.youtube.com/@BodyinHarmonyOmaha',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'MCRP Passed ✓ (Instructor)',
+      detail: 'Board Certified · All Instructors MCRP Passed',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
 
@@ -158,6 +211,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -84.2807,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Exempt',
+      summary: 'Exempted ✓ (Board Certified)',
+      detail: 'Board Certified · Exempted from GSC 2027 requirement',
+    },
     attendedSessions: ['gsc_s08', 'gsc_s13'],
   },
 
@@ -196,6 +254,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@BHChiroCenter',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: '1 step left (L3 4th Set) · Last NO PASS Oct 23, 2026',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
@@ -230,8 +293,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -87.9249,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/BalanceChiropracticCenter/',
+      instagram: '@balance_chiropractic_center',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: 'Needs L3 1st–4th Sets · Last NO PASS Apr 1, 2026',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s08', 'gsc_s11', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
     certSubmission: {
@@ -268,6 +337,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/atlasspinal',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: 'Needs L3 3rd & 4th Sets · Last PASS Dec 10, 2024',
+    },
     attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2'],
     certSubmission: {
@@ -301,6 +375,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -75.9209,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need ≥5 BC Sets by Jan 15, 2027',
+      detail: 'Last BC 10-set review May 6, 2026 (NO PASS)',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s10'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
     certSubmission: {
@@ -337,8 +416,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/pages/Discover-Health-Chiropractic/142485102457570',
       x: '@DiscoverChiroWA',
       youtube: 'https://www.youtube.com/@discoverhealthchiropractic9975',
+      instagram: '@drreannaplancich',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'In Review',
+      summary: 'L3 3rd Set In Review (Need L3)',
+      detail: 'Review request sent Oct 6, 2026 · Needs L3 by Jan 15',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s07', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
     certSubmission: {
@@ -373,11 +458,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -122.3175,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/drcharlierossdc',
-      instagram: '@drcharlieross',
+      instagram: '@dr.charlie.ross',
       x: '@drcharlierossdc',
       youtube: 'https://www.youtube.com/channel/UCfL4DlkYJKjO8bwuZTuyO6w',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'In Review',
+      summary: 'BC 10 Sets In Review (Need ≥5 Sets)',
+      detail: 'Review request sent Nov 23, 2026 · Dr. Lapenski',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
     certSubmission: {
@@ -413,6 +503,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@LifeBalanceChiropracticToronto',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: 'Needs L3 1st–4th Sets · Last NO PASS Sep 18, 2024',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
     certSubmission: {
@@ -447,10 +542,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -117.2469,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/OriginModernHealthWellness',
-      instagram: '@origin_modernhealth',
+      instagram: '@drviveksoham',
       youtube: 'https://www.youtube.com/@_OriginHealth',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: 'Needs L3 Practical + 4th Set · Last NO PASS Apr 17, 2026',
+    },
     attendedSessions: [],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
@@ -489,8 +589,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/equilibriumspinalcare',
       youtube: 'https://www.youtube.com/@EquilibriumSpinalCare',
+      instagram: '@mariebiek',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: 'Needs L3 2nd–4th Sets · Last NO PASS Nov 3, 2024',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
@@ -530,6 +636,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@balancedhealthGR',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 2 by Jan 15, 2027',
+      detail: 'L1 passed Oct 2025 · Needs L2 Exam, Practical & 2 P/P',
+    },
     attendedSessions: ['gsc_s06'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_set1', 'l2_5pre'],
     certSubmission: {
@@ -565,6 +676,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@drewdrummond8229',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'In Review',
+      summary: 'L3 1st Set In Review (Need L3)',
+      detail: 'Review request sent Jun 4, 2026 · Needs L3 by Jan 15',
+    },
     attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
     certSubmission: {
@@ -599,8 +715,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/ReconnectionChiropractic',
       youtube: 'https://www.youtube.com/@reconnectionchiropractic8716',
+      instagram: '@aarone1811',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'In Review',
+      summary: 'L3 2nd Set In Review (Need L3)',
+      detail: 'Review request sent Dec 4, 2026 · Needs L3 by Jan 15',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
@@ -635,11 +757,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: 121.0214,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/N8uppercervical',
-      instagram: '@N8uppercervicalchiropractic',
+      instagram: '@n8uppercervicalchiropractic',
       tiktok: '@n8uppercervicalchiro',
       youtube: 'https://www.youtube.com/@N8UpperCervicalChiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'Passed Level 1 & Level 2 ✓',
+      detail: 'Completed L1 (Jul 2026) & L2 (Nov 26, 2026)',
+    },
     attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost'],
     certSubmission: {
@@ -674,8 +801,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/WasatchSpinalCare',
       x: '@DrFrandsen',
+      instagram: '@chadfrandsen',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: 'Needs L3 Reg. payment + 3rd & 4th Sets',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s11'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2'],
     certSubmission: {
@@ -709,10 +842,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -119.8398,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/gillchiropractic559',
-      instagram: '@gillchiropractic',
+      instagram: '@nindergill',
       youtube: 'https://www.youtube.com/@gillchiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: 'Needs L3 2nd–4th Sets · Last NO PASS Mar 25, 2026',
+    },
     attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
@@ -746,11 +884,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -97.8195,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/SymmetryHealthChiro/',
-      instagram: '@symmetryhealthchiropractic',
+      instagram: '@plin27',
       x: '@SymtryHlthChiro',
       youtube: 'https://www.youtube.com/@symmetryhealthchiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'Passed Level 1 & Level 2 ✓',
+      detail: 'Completed L1 (Mar 2026) & L2 (Jul/Nov 2026) · Paid L3',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s09', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg'],
     certSubmission: {
@@ -784,6 +927,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -90.5819,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 3 by Jan 15, 2027',
+      detail: '1 step left (L3 4th Set) · Last NO PASS Jun 16, 2022',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
@@ -820,8 +968,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
       'https://balancedlivingvancouver.com/wp-content/uploads/2024/07/Link_share_Perin.png',
     lat: 45.6691,
     lng: -122.5534,
-    socialMedia: createEmptySocialMedia(),
+    socialMedia: createEmptySocialMedia({
+      instagram: '@drjoeperin',
+    }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'In Review',
+      summary: 'L2 1st Set In Review (Need L2)',
+      detail: 'Review request sent Mar 29, 2026 · Needs L2 by Jan 15',
+    },
     attendedSessions: ['gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge'],
     certSubmission: {
@@ -860,6 +1015,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@RestorationSpinalCare',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'Passed Level 1 ✓',
+      detail: 'Completed L1 (Aug/Nov 2026) · 1 step left in L2',
+    },
     attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre'],
     certSubmission: {
@@ -899,6 +1059,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebookPersonal: 'https://www.facebook.com/alan.barnes.545',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'Passed Level 1 & Level 2 ✓',
+      detail: 'Completed L1 (Apr 2026) & L2 (Aug/Nov 2026)',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
@@ -931,8 +1096,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
       'https://static.wixstatic.com/media/7c5f16_d25dc67463ef4478b5a18b9948a99ea4~mv2.png/v1/fill/w_1500,h_1000,al_c/7c5f16_d25dc67463ef4478b5a18b9948a99ea4~mv2.png',
     lat: -31.9272,
     lng: 115.8528,
-    socialMedia: createEmptySocialMedia(),
+    socialMedia: createEmptySocialMedia({
+      instagram: '@kevincarlson0',
+    }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 1 by Jan 15, 2027',
+      detail: 'Needs L1 Exam & X-ray sets · Last NO PASS Oct 22, 2026',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s11'],
     completedCertSteps: ['l1_reg', 'l1_practical'],
     certSubmission: {
@@ -967,10 +1139,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -118.4731,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/Dawsonchiropractic760',
-      instagram: '@dawson_chiropractic_nucca',
+      instagram: '@bill.dawson.1800',
       youtube: 'https://www.youtube.com/@dr.billdawson2555',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'Passed Level 1 X-rays ✓',
+      detail: 'Passed L1 2 Pre/Post Dec 2, 2026 · Paid L2 Dec 8',
+    },
     attendedSessions: [],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg'],
     certSubmission: {
@@ -1005,8 +1182,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -70.7978,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/Portsmouth-Family-Chiropractic-250262648103/',
+      instagram: '@nuccachris',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 1 by Jan 15, 2027',
+      detail: 'Needs L1 Practical, Alignment & 2 P/P',
+    },
     attendedSessions: [],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_set1', 'l1_5pre'],
     certSubmission: {
@@ -1041,10 +1224,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: 136.5842,
     socialMedia: createEmptySocialMedia({
       facebook: 'https://www.facebook.com/Nakaseko.DC/',
-      instagram: '@nakasekochirosuzuka',
+      instagram: '@nakasekochiro',
       x: '@DrNakaseko',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'Passed Level 1 ✓',
+      detail: 'Completed all L1 steps (Oct/Nov 2026)',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s04', 'gsc_s09', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost'],
     certSubmission: {
@@ -1082,6 +1270,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@welcometorevivechiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 1 by Jan 15, 2027',
+      detail: 'Needs L1 Exam, 5 Pre & 2 P/P · Last PASS Nov 27, 2025',
+    },
     attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_practical', 'l1_alignment', 'l1_set1'],
     certSubmission: {
@@ -1118,6 +1311,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/Aligned-Family-Spinal-Care-8475504812-1730571743821079',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Action Needed',
+      summary: 'Need Level 1 by Jan 15, 2027',
+      detail: 'Needs L1 5 Pre & 2 P/P · Last NO PASS Jul 1, 2026',
+    },
     attendedSessions: ['mini_minneapolis', 'gsc_s09', 'gsc_s10'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1'],
     certSubmission: {
@@ -1155,6 +1353,11 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@dr.gabrieltungnuccachiropr9946',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    gsc2027Requirement: {
+      status: 'Qualified',
+      summary: 'Passed Level 1 ✓',
+      detail: 'Completed L1 (Aug 2026) · L2 1st Set In Review',
+    },
     attendedSessions: ['gsc_s11', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg'],
     certSubmission: {

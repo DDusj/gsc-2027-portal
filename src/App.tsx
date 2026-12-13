@@ -5,6 +5,7 @@ import {
   Calendar,
   Edit3,
   Globe2,
+  LogOut,
   MapPin,
   Search,
   ShieldCheck,
@@ -13,7 +14,13 @@ import {
   Video,
 } from 'lucide-react';
 import { BASE_DOCTORS } from './data/doctors';
-import { CandidacyLevel, DoctorOverride, DoctorProfile, OverridesRecord } from './types';
+import {
+  AuthSessionState,
+  CandidacyLevel,
+  DoctorOverride,
+  DoctorProfile,
+  OverridesRecord,
+} from './types';
 import {
   CANDIDACY_LEVELS,
   getCompletionReport,
@@ -21,6 +28,7 @@ import {
   sortDoctors,
 } from './utils/doctorHelpers';
 import { loadOverrides, replaceAllOverrides, saveDoctorOverride } from './utils/storage';
+import { fetchAuthMe, signOutPortal } from './utils/authApi';
 import { ParticipantMap } from './components/ParticipantMap';
 import { DoctorCard } from './components/DoctorCard';
 import { DoctorDetailModal } from './components/DoctorDetailModal';
@@ -29,6 +37,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { CertificationGantt } from './components/CertificationGantt';
 import { EventLandingPage } from './components/EventLandingPage';
 import { SessionParticipationView } from './components/SessionParticipationView';
+import { LoginGate } from './components/LoginGate';
 
 type ActiveRoute =
   | { view: 'home' }
@@ -66,6 +75,8 @@ function parseHash(): ActiveRoute {
 }
 
 export default function App() {
+  const [auth, setAuth] = useState<AuthSessionState | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [route, setRoute] = useState<ActiveRoute>(() => parseHash());
   const [overrides, setOverrides] = useState<OverridesRecord>({});
   const [search, setSearch] = useState('');
@@ -74,10 +85,35 @@ export default function App() {
   const [focusedMapDoctorId, setFocusedMapDoctorId] = useState<string | null>(null);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // Load persisted overrides on mount
-  useEffect(() => {
-    loadOverrides().then(setOverrides);
+  const refreshAuth = useCallback(async () => {
+    try {
+      const state = await fetchAuthMe();
+      setAuth(state);
+    } catch {
+      setAuth({ googleClientId: '', authenticated: false, user: null });
+    } finally {
+      setAuthLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    refreshAuth();
+  }, [refreshAuth]);
+
+  const isApprovedUser = Boolean(
+    auth?.authenticated &&
+      auth.user &&
+      (auth.user.accessLevel === 'admin' ||
+        auth.user.accessLevel === 'instructor' ||
+        auth.user.accessLevel === 'member')
+  );
+
+  // Load persisted overrides only after approved Google Login
+  useEffect(() => {
+    if (isApprovedUser) {
+      loadOverrides().then(setOverrides);
+    }
+  }, [isApprovedUser]);
 
   // Sync browser hash navigation
   useEffect(() => {
@@ -181,14 +217,15 @@ export default function App() {
     if (instructors.length > 0) {
       groups.push({
         id: 'instructors',
-        title: 'GSC Director & Instructors',
-        subtitle: 'Board Certified NUCCA Faculty leading GSC 2027',
+        title: 'GSC Chair, Director & Instructors',
+        subtitle: 'Leadership & Board Certified NUCCA Faculty leading GSC 2027',
         isInstructorGroup: true,
         items: instructors,
       });
     }
 
     const levelSubtitles: Record<CandidacyLevel, string> = {
+      'GSC Chair': 'Chair of the Gregory Standard',
       'Board Certified': 'Board Certified NUCCA Participating Doctors',
       'Board Cert Candidacy': 'Level 3 Certified — Working on NUCCA Board Certification',
       'Level 3 Candidacy': 'Level 2 Certified — Working on Level 3 Certification',
@@ -221,6 +258,30 @@ export default function App() {
     );
     return { countries, instructors, avgCompletion };
   }, [doctors]);
+
+  const handleSignOut = useCallback(async () => {
+    await signOutPortal();
+    await refreshAuth();
+  }, [refreshAuth]);
+
+  if (authLoading || !auth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="text-center space-y-2">
+          <div className="w-10 h-10 mx-auto rounded-xl bg-navy-900 text-gold-300 font-display font-bold flex items-center justify-center animate-pulse">
+            GSC
+          </div>
+          <p className="text-xs font-semibold text-slate-500">Verifying GSC 2027 access...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isApprovedUser || !auth.user) {
+    return <LoginGate auth={auth} onAuthChange={setAuth} onRefresh={refreshAuth} />;
+  }
+
+  const currentUser = auth.user;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-navy-900">
@@ -309,17 +370,44 @@ export default function App() {
               <span className="hidden lg:inline">My Profile</span>
               <span className="lg:hidden">Edit</span>
             </button>
-            <button
-              onClick={() => navigate({ view: 'admin' })}
-              className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
-                route.view === 'admin'
-                  ? 'bg-gold-500 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Admin</span>
-            </button>
+            {currentUser.isAdmin && (
+              <button
+                onClick={() => navigate({ view: 'admin' })}
+                className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                  route.view === 'admin'
+                    ? 'bg-gold-500 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-950'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Admin</span>
+              </button>
+            )}
+            <div className="pl-2 ml-1 border-l border-slate-200 flex items-center gap-2">
+              {currentUser.picture ? (
+                <img
+                  src={currentUser.picture}
+                  alt={currentUser.name}
+                  title={`${currentUser.name} (${currentUser.email}) — ${currentUser.accessLevel.toUpperCase()}`}
+                  className="w-7 h-7 rounded-full border border-slate-200"
+                />
+              ) : (
+                <div
+                  title={`${currentUser.name} (${currentUser.email}) — ${currentUser.accessLevel.toUpperCase()}`}
+                  className="w-7 h-7 rounded-full bg-navy-900 text-gold-300 text-[11px] font-bold flex items-center justify-center"
+                >
+                  {currentUser.name.slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                title="Sign out"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </nav>
         </div>
       </header>
@@ -457,8 +545,8 @@ export default function App() {
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {(
                     [
-                      { id: 'all', label: 'All Doctors (32)' },
-                      { id: 'instructors', label: '★ Instructors & Director (4)' },
+                      { id: 'all', label: `All Members (${doctors.length})` },
+                      { id: 'instructors', label: `★ Chair & Instructors (${summaryStats.instructors})` },
                       { id: 'Board Certified', label: 'Board Certified' },
                       { id: 'Board Cert Candidacy', label: 'Board Cert Candidacy' },
                       { id: 'Level 3 Candidacy', label: 'Level 3 Candidacy' },
@@ -570,11 +658,14 @@ export default function App() {
           </div>
         )}
 
-        {route.view === 'admin' && (
+        {route.view === 'admin' && currentUser.isAdmin && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <AdminDashboard
               doctors={doctors}
               overrides={overrides}
+              authUser={currentUser}
+              googleClientId={auth.googleClientId}
+              onRefreshAuth={refreshAuth}
               onEditDoctor={handleEditDoctor}
               onImportOverrides={handleImportOverrides}
             />

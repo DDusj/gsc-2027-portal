@@ -18,7 +18,7 @@ import {
   REMOTE_SESSIONS,
   TRANSCRIPT_REMOTE_SESSIONS,
 } from '../data/gscSessions';
-import { getTierMeta } from '../utils/doctorHelpers';
+import { formatMemberName, getTierMeta } from '../utils/doctorHelpers';
 
 interface SessionParticipationViewProps {
   doctors: DoctorProfile[];
@@ -346,7 +346,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                           className="text-left group min-w-0"
                         >
                           <div className="text-xs font-bold text-navy-950 group-hover:text-gold-700 truncate">
-                            {doc.isInstructor ? '★ ' : ''}Dr. {doc.firstName} {doc.lastName}
+                            {doc.isInstructor ? '★ ' : ''}{formatMemberName(doc)}
                           </div>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <span

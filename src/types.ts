@@ -1,4 +1,5 @@
 export type CandidacyLevel =
+  | 'GSC Chair'
   | 'Board Certified'
   | 'Board Cert Candidacy'
   | 'Level 3 Candidacy'
@@ -6,7 +7,40 @@ export type CandidacyLevel =
   | 'Level 1 Candidacy'
   | 'Working on Level 1';
 
-export type CredentialRole = 'GSC Director' | 'GSC Instructor' | 'Participant - Doctor';
+export type CredentialRole =
+  | 'GSC Chair'
+  | 'GSC Director'
+  | 'GSC Instructor'
+  | 'Participant - Doctor';
+
+export type Gsc2027EligibilityStatus = 'Qualified' | 'Exempt' | 'In Review' | 'Action Needed';
+
+export interface Gsc2027Requirement {
+  status: Gsc2027EligibilityStatus;
+  summary: string;
+  detail?: string;
+}
+
+export type AccessLevel = 'admin' | 'instructor' | 'member' | 'pending' | 'denied';
+
+export interface PortalUser {
+  email: string;
+  name: string;
+  picture: string;
+  accessLevel: AccessLevel;
+  doctorId: string;
+  grantedBy: string;
+  lastLoginAt: string;
+  createdAt: string;
+  updatedAt: string;
+  isAdmin: boolean;
+}
+
+export interface AuthSessionState {
+  googleClientId: string;
+  authenticated: boolean;
+  user: PortalUser | null;
+}
 
 export type SocialPlatformKey =
   | 'facebook'
@@ -98,6 +132,8 @@ export interface DoctorProfile {
   completedCertSteps?: string[];
   // Latest NUCCA X-ray submission & review request status
   certSubmission?: CertSubmissionStatus;
+  // GSC 2027 Participation Requirement (Jan 15, 2027 deadline)
+  gsc2027Requirement?: Gsc2027Requirement;
   // Remote GSC 2027 Sessions & Mini-GSC attendance IDs
   attendedSessions?: string[];
   // Metadata
@@ -127,6 +163,7 @@ export interface DoctorOverride {
   eventPreferences?: Partial<EventPreferences>;
   completedCertSteps?: string[];
   certSubmission?: CertSubmissionStatus;
+  gsc2027Requirement?: Gsc2027Requirement;
   attendedSessions?: string[];
   updatedAt?: string;
 }

@@ -36,6 +36,7 @@ import {
 import {
   CANDIDACY_LEVELS,
   SOCIAL_PLATFORMS,
+  formatMemberName,
   getCompletionReport,
   getTierMeta,
 } from '../utils/doctorHelpers';
@@ -65,6 +66,20 @@ const DRINK_PRESETS = [
   'Herbal Tea',
   'Electrolytes',
   'Kombucha',
+];
+
+const ALCOHOL_PRESETS = [
+  'Red Wine',
+  'White Wine',
+  'Champagne / Prosecco',
+  'Beer / IPA',
+  'Light Beer',
+  'Sake',
+  'Whiskey / Bourbon',
+  'Tequila',
+  'Gin & Tonic',
+  'Vodka Soda',
+  'No Alcohol',
 ];
 
 const DIETARY_PRESETS = [
@@ -317,7 +332,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               Individual Doctor Self-Service Portal
             </span>
             <h1 className="text-2xl font-bold text-navy-900 mt-0.5">
-              Dr. {form.firstName} {form.lastName}
+              {formatMemberName(form)}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">{tier.label}</p>
           </div>
@@ -335,7 +350,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 const rep = getCompletionReport(d);
                 return (
                   <option key={d.id} value={d.id}>
-                    {d.isInstructor ? '★ ' : ''}Dr. {d.firstName} {d.lastName} ({rep.percentage}%)
+                    {d.isInstructor ? '★ ' : ''}{formatMemberName(d)} ({rep.percentage}%)
                   </option>
                 );
               })}
@@ -1030,34 +1045,65 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           >
             <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
               <Coffee className="w-4 h-4 text-navy-600" />
-              Preferred Drinks
+              Preferred Drinks (Non-Alcoholic &amp; Alcohol)
             </label>
-            <div className="flex flex-wrap gap-1.5">
-              {DRINK_PRESETS.map((drink) => {
-                const active = form.eventPreferences.preferredDrinks
-                  .toLowerCase()
-                  .includes(drink.toLowerCase());
-                return (
-                  <button
-                    key={drink}
-                    type="button"
-                    onClick={() => toggleChip('preferredDrinks', drink)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                      active
-                        ? 'bg-navy-900 text-white border-navy-900'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-navy-300'
-                    }`}
-                  >
-                    {drink}
-                  </button>
-                );
-              })}
+            <div className="space-y-1.5">
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                Non-Alcoholic / Daytime
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {DRINK_PRESETS.map((drink) => {
+                  const active = form.eventPreferences.preferredDrinks
+                    .toLowerCase()
+                    .includes(drink.toLowerCase());
+                  return (
+                    <button
+                      key={drink}
+                      type="button"
+                      onClick={() => toggleChip('preferredDrinks', drink)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        active
+                          ? 'bg-navy-900 text-white border-navy-900'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-navy-300'
+                      }`}
+                    >
+                      {drink}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-gold-700">
+                Alcohol / Evening Dinner Drinks
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {ALCOHOL_PRESETS.map((drink) => {
+                  const active = form.eventPreferences.preferredDrinks
+                    .toLowerCase()
+                    .includes(drink.toLowerCase());
+                  return (
+                    <button
+                      key={drink}
+                      type="button"
+                      onClick={() => toggleChip('preferredDrinks', drink)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        active
+                          ? 'bg-gold-600 text-white border-gold-600'
+                          : 'bg-amber-50/70 text-amber-950 border-amber-200 hover:border-gold-400'
+                      }`}
+                    >
+                      {drink}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <input
               type="text"
               value={form.eventPreferences.preferredDrinks}
               onChange={(e) => updatePref('preferredDrinks', e.target.value)}
-              placeholder="Select above or type your preferred drinks (e.g. Sparkling water, Matcha, Black coffee)"
+              placeholder="Select above or type your preferred drinks & alcohol (e.g. Sparkling water, Red Wine, Sake)"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
             />
           </div>
@@ -1073,6 +1119,13 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               <Utensils className="w-4 h-4 text-navy-600" />
               Dietary Restrictions / Allergies
             </label>
+            <div className="rounded-xl bg-amber-50 border border-amber-200/90 px-3 py-2 text-[11.5px] text-amber-950 font-medium flex items-start gap-2">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Note:</strong> GSC cannot accommodate all dietary requests, but we will do
+                what we can to support your needs.
+              </span>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {DIETARY_PRESETS.map((diet) => {
                 const active = form.eventPreferences.dietaryRestrictions
@@ -1356,6 +1409,15 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                   </button>
                 );
               })}
+            </div>
+
+            <div className="rounded-xl bg-rose-50 border-2 border-rose-300 px-3.5 py-2.5 text-xs text-rose-900 font-bold flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>
+                WARNING: No adjustment will be made by GSC Instructors once the course has started.
+                If you would like professional service, you must reserve in advance for Feb 2nd or
+                Feb 3rd above.
+              </span>
             </div>
 
             {form.eventPreferences.russamanoService &&

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, Award, CheckCircle2, MapPin, Sparkles, User } from 'lucide-react';
 import { DoctorProfile } from '../types';
-import { getCompletionReport, getTierMeta } from '../utils/doctorHelpers';
+import { formatMemberName, getCompletionReport, getTierMeta } from '../utils/doctorHelpers';
 
 interface RegionMapBannerProps {
   doctor: DoctorProfile;
@@ -291,7 +291,7 @@ export const RegionMapBanner: React.FC<RegionMapBannerProps> = ({
       {/* BOTTOM LEFT: Doctor Name, Location & Years */}
       <div className="absolute bottom-2.5 left-2.5 right-[114px] xl:right-[124px] z-20">
         <h3 className="text-[15.5px] font-bold text-white leading-tight drop-shadow-sm">
-          Dr. {doctor.firstName} {doctor.lastName}
+          {formatMemberName(doctor)}
         </h3>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
           <p className="text-[11.5px] text-slate-200 flex items-center gap-1 min-w-0">

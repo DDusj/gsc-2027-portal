@@ -17,14 +17,132 @@ interface Fetcher {
 interface Env {
   GSC_DB: D1Database;
   ASSETS: Fetcher;
+  GOOGLE_CLIENT_ID?: string;
 }
 
 const CHUNK_SIZE = 196608; // 192 KB raw bytes per chunk
+const SESSION_COOKIE = 'gsc_session';
+const SESSION_TTL_DAYS = 30;
+const SETUP_CODE = 'GSC2027';
+
+// STRICTLY ONLY Lisa Dickholtz (GSC Chair) & Dr. Daiki Ishiyama (GSC Director) have Admin access
+const ADMIN_EMAILS = new Set([
+  'lisa@dickholtzhw.com',
+  'ldickholtz@comcast.net',
+  'dr.daikii@gmail.com',
+  'nuccajp@gmail.com',
+  'daiki.dc@gmail.com',
+  'dr.daikii@nucca.jp',
+]);
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
 };
+
+function isAdminEmail(email: string): boolean {
+  return ADMIN_EMAILS.has(email.trim().toLowerCase());
+}
+
+function parseCookies(request: Request): Record<string, string> {
+  const raw = request.headers.get('Cookie') || '';
+  const out: Record<string, string> = {};
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return out;
+}
+
+function buildSessionCookie(token: string, maxAgeSec: number): string {
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
+}
+
+async function getGoogleClientId(env: Env): Promise<string> {
+  if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_ID.trim()) {
+    return env.GOOGLE_CLIENT_ID.trim();
+  }
+  try {
+    const row = await env.GSC_DB.prepare(
+      'SELECT value FROM portal_config WHERE key = ?'
+    )
+      .bind('google_client_id')
+      .first<{ value: string }>();
+    return row?.value?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
+interface SessionUser {
+  email: string;
+  name: string;
+  picture: string;
+  accessLevel: string;
+  doctorId: string;
+  grantedBy: string;
+  lastLoginAt: string;
+  createdAt: string;
+  updatedAt: string;
+  isAdmin: boolean;
+}
+
+async function getAuthenticatedUser(request: Request, env: Env): Promise<SessionUser | null> {
+  const cookies = parseCookies(request);
+  const token = cookies[SESSION_COOKIE];
+  if (!token) return null;
+
+  const sess = await env.GSC_DB.prepare(
+    'SELECT token, email, name, picture, expires_at FROM portal_sessions WHERE token = ?'
+  )
+    .bind(token)
+    .first<{ token: string; email: string; name: string; picture: string; expires_at: string }>();
+
+  if (!sess) return null;
+  if (new Date(sess.expires_at).getTime() < Date.now()) {
+    await env.GSC_DB.prepare('DELETE FROM portal_sessions WHERE token = ?').bind(token).run();
+    return null;
+  }
+
+  const email = sess.email.trim().toLowerCase();
+  const userRow = await env.GSC_DB.prepare(
+    'SELECT email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at FROM portal_users WHERE email = ?'
+  )
+    .bind(email)
+    .first<{
+      email: string;
+      name: string;
+      picture: string;
+      access_level: string;
+      doctor_id: string;
+      granted_by: string;
+      last_login_at: string;
+      created_at: string;
+      updated_at: string;
+    }>();
+
+  const admin = isAdminEmail(email);
+  const effectiveLevel = admin ? 'admin' : userRow?.access_level || 'pending';
+
+  return {
+    email,
+    name: userRow?.name || sess.name || email,
+    picture: userRow?.picture || sess.picture || '',
+    accessLevel: effectiveLevel,
+    doctorId: userRow?.doctor_id || '',
+    grantedBy: userRow?.granted_by || (admin ? 'System (GSC Admin)' : ''),
+    lastLoginAt: userRow?.last_login_at || '',
+    createdAt: userRow?.created_at || '',
+    updatedAt: userRow?.updated_at || '',
+    isAdmin: admin,
+  };
+}
+
+function isApprovedLevel(level: string): boolean {
+  return level === 'admin' || level === 'instructor' || level === 'member';
+}
 
 function decodeBase64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -54,14 +172,421 @@ async function readAllOverrides(db: D1Database): Promise<Record<string, Record<s
   return out;
 }
 
+async function listAllPortalUsers(db: D1Database): Promise<SessionUser[]> {
+  const { results } = await db
+    .prepare(
+      'SELECT email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at FROM portal_users ORDER BY CASE access_level WHEN "pending" THEN 0 WHEN "admin" THEN 1 WHEN "instructor" THEN 2 WHEN "member" THEN 3 ELSE 4 END, email ASC'
+    )
+    .all<{
+      email: string;
+      name: string;
+      picture: string;
+      access_level: string;
+      doctor_id: string;
+      granted_by: string;
+      last_login_at: string;
+      created_at: string;
+      updated_at: string;
+    }>();
+
+  return (results || []).map((r) => {
+    const admin = isAdminEmail(r.email);
+    return {
+      email: r.email,
+      name: r.name,
+      picture: r.picture,
+      accessLevel: admin ? 'admin' : r.access_level,
+      doctorId: r.doctor_id,
+      grantedBy: r.granted_by,
+      lastLoginAt: r.last_login_at,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      isAdmin: admin,
+    };
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     // =========================================================================
-    // 1. DOCTOR PROFILE OVERRIDES API
+    // 0. GOOGLE AUTHENTICATION & SESSION API
+    // =========================================================================
+    if (url.pathname === '/api/auth/me' && request.method === 'GET') {
+      const googleClientId = await getGoogleClientId(env);
+      const user = await getAuthenticatedUser(request, env);
+      return new Response(
+        JSON.stringify({
+          googleClientId,
+          authenticated: Boolean(user),
+          user,
+        }),
+        { status: 200, headers: JSON_HEADERS }
+      );
+    }
+
+    if (url.pathname === '/api/auth/setup-google-client' && request.method === 'POST') {
+      try {
+        const body = (await request.json()) as { clientId?: string; setupCode?: string };
+        const clientId = (body.clientId || '').trim();
+        if (!clientId || !clientId.endsWith('.apps.googleusercontent.com')) {
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error: 'Please enter a valid Google OAuth Web Client ID ending in .apps.googleusercontent.com',
+            }),
+            { status: 400, headers: JSON_HEADERS }
+          );
+        }
+
+        const existingClientId = await getGoogleClientId(env);
+        const user = await getAuthenticatedUser(request, env);
+
+        if (existingClientId) {
+          if (!user || !user.isAdmin) {
+            return new Response(
+              JSON.stringify({ ok: false, error: 'Only Admin (Lisa Dickholtz or Dr. Daiki) can change Google Client ID' }),
+              { status: 403, headers: JSON_HEADERS }
+            );
+          }
+        } else {
+          if ((body.setupCode || '').trim() !== SETUP_CODE) {
+            return new Response(
+              JSON.stringify({ ok: false, error: 'Invalid Admin setup code' }),
+              { status: 403, headers: JSON_HEADERS }
+            );
+          }
+        }
+
+        await env.GSC_DB.prepare(
+          'INSERT INTO portal_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+        )
+          .bind('google_client_id', clientId)
+          .run();
+
+        return new Response(JSON.stringify({ ok: true, googleClientId: clientId }), {
+          status: 200,
+          headers: JSON_HEADERS,
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ ok: false, error: String(err) }), {
+          status: 400,
+          headers: JSON_HEADERS,
+        });
+      }
+    }
+
+    if (url.pathname === '/api/auth/google' && request.method === 'POST') {
+      try {
+        const googleClientId = await getGoogleClientId(env);
+        if (!googleClientId) {
+          return new Response(
+            JSON.stringify({ ok: false, error: 'Google Sign-In Client ID is not configured yet' }),
+            { status: 503, headers: JSON_HEADERS }
+          );
+        }
+
+        const body = (await request.json()) as { credential?: string };
+        const credential = (body.credential || '').trim();
+        if (!credential) {
+          return new Response(JSON.stringify({ ok: false, error: 'Missing Google credential' }), {
+            status: 400,
+            headers: JSON_HEADERS,
+          });
+        }
+
+        // Verify Google ID token with Google's official tokeninfo endpoint
+        const verifyResp = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+        );
+        if (!verifyResp.ok) {
+          return new Response(JSON.stringify({ ok: false, error: 'Invalid or expired Google token' }), {
+            status: 401,
+            headers: JSON_HEADERS,
+          });
+        }
+
+        const payload = (await verifyResp.json()) as {
+          aud?: string;
+          email?: string;
+          email_verified?: string | boolean;
+          name?: string;
+          picture?: string;
+          exp?: string;
+        };
+
+        if (payload.aud !== googleClientId) {
+          return new Response(JSON.stringify({ ok: false, error: 'Token audience mismatch' }), {
+            status: 401,
+            headers: JSON_HEADERS,
+          });
+        }
+        if (payload.email_verified !== true && payload.email_verified !== 'true') {
+          return new Response(JSON.stringify({ ok: false, error: 'Google email is not verified' }), {
+            status: 401,
+            headers: JSON_HEADERS,
+          });
+        }
+        if (payload.exp && Number(payload.exp) * 1000 < Date.now()) {
+          return new Response(JSON.stringify({ ok: false, error: 'Google token expired' }), {
+            status: 401,
+            headers: JSON_HEADERS,
+          });
+        }
+
+        const email = (payload.email || '').trim().toLowerCase();
+        if (!email) {
+          return new Response(JSON.stringify({ ok: false, error: 'Email missing in Google token' }), {
+            status: 400,
+            headers: JSON_HEADERS,
+          });
+        }
+
+        const name = payload.name || email;
+        const picture = payload.picture || '';
+        const now = new Date().toISOString();
+        const admin = isAdminEmail(email);
+
+        const existing = await env.GSC_DB.prepare(
+          'SELECT email, access_level, doctor_id, granted_by, created_at FROM portal_users WHERE email = ?'
+        )
+          .bind(email)
+          .first<{
+            email: string;
+            access_level: string;
+            doctor_id: string;
+            granted_by: string;
+            created_at: string;
+          }>();
+
+        const accessLevel = admin ? 'admin' : existing?.access_level || 'pending';
+        const grantedBy = admin
+          ? 'System (GSC Admin)'
+          : existing?.granted_by || '';
+
+        if (existing) {
+          await env.GSC_DB.prepare(
+            'UPDATE portal_users SET name = ?, picture = ?, access_level = ?, last_login_at = ?, updated_at = ? WHERE email = ?'
+          )
+            .bind(name, picture, accessLevel, now, now, email)
+            .run();
+        } else {
+          await env.GSC_DB.prepare(
+            'INSERT INTO portal_users (email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          )
+            .bind(email, name, picture, accessLevel, '', grantedBy, now, now, now)
+            .run();
+        }
+
+        const sessionToken = crypto.randomUUID() + '-' + crypto.randomUUID();
+        const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000).toISOString();
+        await env.GSC_DB.prepare(
+          'INSERT INTO portal_sessions (token, email, name, picture, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+        )
+          .bind(sessionToken, email, name, picture, expiresAt, now)
+          .run();
+
+        const user: SessionUser = {
+          email,
+          name,
+          picture,
+          accessLevel,
+          doctorId: existing?.doctor_id || '',
+          grantedBy,
+          lastLoginAt: now,
+          createdAt: existing?.created_at || now,
+          updatedAt: now,
+          isAdmin: admin,
+        };
+
+        return new Response(
+          JSON.stringify({
+            googleClientId,
+            authenticated: true,
+            user,
+          }),
+          {
+            status: 200,
+            headers: {
+              ...JSON_HEADERS,
+              'Set-Cookie': buildSessionCookie(sessionToken, SESSION_TTL_DAYS * 86400),
+            },
+          }
+        );
+      } catch (err) {
+        return new Response(JSON.stringify({ ok: false, error: String(err) }), {
+          status: 400,
+          headers: JSON_HEADERS,
+        });
+      }
+    }
+
+    if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
+      const cookies = parseCookies(request);
+      const token = cookies[SESSION_COOKIE];
+      if (token) {
+        await env.GSC_DB.prepare('DELETE FROM portal_sessions WHERE token = ?').bind(token).run();
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: {
+          ...JSON_HEADERS,
+          'Set-Cookie': buildSessionCookie('', 0),
+        },
+      });
+    }
+
+    // =========================================================================
+    // 0B. ADMIN ACCESS CONTROL API (Lisa Dickholtz & Dr. Daiki Ishiyama ONLY)
+    // =========================================================================
+    if (url.pathname === '/api/admin/users') {
+      const authUser = await getAuthenticatedUser(request, env);
+      if (!authUser || !authUser.isAdmin) {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: 'Admin access restricted strictly to Lisa Dickholtz and Dr. Daiki Ishiyama',
+          }),
+          { status: 403, headers: JSON_HEADERS }
+        );
+      }
+
+      if (request.method === 'GET') {
+        const users = await listAllPortalUsers(env.GSC_DB);
+        return new Response(JSON.stringify({ ok: true, users }), {
+          status: 200,
+          headers: JSON_HEADERS,
+        });
+      }
+
+      if (request.method === 'POST') {
+        try {
+          const body = (await request.json()) as {
+            email?: string;
+            name?: string;
+            accessLevel?: string;
+            doctorId?: string;
+            bulk?: { email: string; name?: string; accessLevel: string; doctorId?: string }[];
+          };
+          const now = new Date().toISOString();
+
+          const allowedNonAdmin = new Set(['instructor', 'member', 'pending', 'denied']);
+
+          if (Array.isArray(body.bulk)) {
+            const stmts: D1PreparedStatement[] = [];
+            for (const item of body.bulk) {
+              const em = (item.email || '').trim().toLowerCase();
+              if (!em || !em.includes('@')) continue;
+              const admin = isAdminEmail(em);
+              const lvl = admin
+                ? 'admin'
+                : allowedNonAdmin.has(item.accessLevel)
+                  ? item.accessLevel
+                  : 'pending';
+              stmts.push(
+                env.GSC_DB.prepare(
+                  `INSERT INTO portal_users (email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at)
+                   VALUES (?, ?, '', ?, ?, ?, '', ?, ?)
+                   ON CONFLICT(email) DO UPDATE SET
+                     access_level = CASE WHEN portal_users.access_level = 'admin' THEN 'admin' ELSE excluded.access_level END,
+                     doctor_id = CASE WHEN excluded.doctor_id != '' THEN excluded.doctor_id ELSE portal_users.doctor_id END,
+                     granted_by = excluded.granted_by,
+                     updated_at = excluded.updated_at`
+                ).bind(em, item.name || '', lvl, item.doctorId || '', authUser.email, now, now)
+              );
+            }
+            if (stmts.length > 0) {
+              await env.GSC_DB.batch(stmts);
+            }
+            const users = await listAllPortalUsers(env.GSC_DB);
+            return new Response(JSON.stringify({ ok: true, users }), {
+              status: 200,
+              headers: JSON_HEADERS,
+            });
+          }
+
+          const em = (body.email || '').trim().toLowerCase();
+          if (!em || !em.includes('@')) {
+            return new Response(JSON.stringify({ ok: false, error: 'Valid Google email required' }), {
+              status: 400,
+              headers: JSON_HEADERS,
+            });
+          }
+
+          const admin = isAdminEmail(em);
+          const lvl = admin
+            ? 'admin'
+            : allowedNonAdmin.has(body.accessLevel || '')
+              ? (body.accessLevel as string)
+              : 'member';
+
+          await env.GSC_DB.prepare(
+            `INSERT INTO portal_users (email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at)
+             VALUES (?, ?, '', ?, ?, ?, '', ?, ?)
+             ON CONFLICT(email) DO UPDATE SET
+               name = CASE WHEN excluded.name != '' THEN excluded.name ELSE portal_users.name END,
+               access_level = excluded.access_level,
+               doctor_id = CASE WHEN excluded.doctor_id != '' THEN excluded.doctor_id ELSE portal_users.doctor_id END,
+               granted_by = excluded.granted_by,
+               updated_at = excluded.updated_at`
+          )
+            .bind(em, body.name || '', lvl, body.doctorId || '', authUser.email, now, now)
+            .run();
+
+          const users = await listAllPortalUsers(env.GSC_DB);
+          return new Response(JSON.stringify({ ok: true, users }), {
+            status: 200,
+            headers: JSON_HEADERS,
+          });
+        } catch (err) {
+          return new Response(JSON.stringify({ ok: false, error: String(err) }), {
+            status: 400,
+            headers: JSON_HEADERS,
+          });
+        }
+      }
+
+      if (request.method === 'DELETE') {
+        const em = (url.searchParams.get('email') || '').trim().toLowerCase();
+        if (!em || isAdminEmail(em)) {
+          return new Response(
+            JSON.stringify({ ok: false, error: 'Cannot remove GSC Admin accounts' }),
+            { status: 400, headers: JSON_HEADERS }
+          );
+        }
+        await env.GSC_DB.batch([
+          env.GSC_DB.prepare('DELETE FROM portal_sessions WHERE email = ?').bind(em),
+          env.GSC_DB.prepare('DELETE FROM portal_users WHERE email = ?').bind(em),
+        ]);
+        const users = await listAllPortalUsers(env.GSC_DB);
+        return new Response(JSON.stringify({ ok: true, users }), {
+          status: 200,
+          headers: JSON_HEADERS,
+        });
+      }
+
+      return new Response('Method Not Allowed', { status: 405 });
+    }
+
+    // =========================================================================
+    // 1. DOCTOR PROFILE OVERRIDES API (Requires Approved Google Login)
     // =========================================================================
     if (url.pathname === '/api/overrides') {
+      const authUser = await getAuthenticatedUser(request, env);
+      if (!authUser) {
+        return new Response(JSON.stringify({ ok: false, error: 'Google sign-in required' }), {
+          status: 401,
+          headers: JSON_HEADERS,
+        });
+      }
+      if (!isApprovedLevel(authUser.accessLevel)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Admin approval required' }), {
+          status: 403,
+          headers: JSON_HEADERS,
+        });
+      }
+
       if (request.method === 'GET') {
         const overrides = await readAllOverrides(env.GSC_DB);
         return new Response(JSON.stringify(overrides), { status: 200, headers: JSON_HEADERS });
@@ -77,6 +602,12 @@ export default {
           };
 
           if (incoming.replaceAll && incoming.overrides && typeof incoming.overrides === 'object') {
+            if (!authUser.isAdmin) {
+              return new Response(JSON.stringify({ ok: false, error: 'Admin required for replaceAll' }), {
+                status: 403,
+                headers: JSON_HEADERS,
+              });
+            }
             const stmts: D1PreparedStatement[] = [
               env.GSC_DB.prepare('DELETE FROM doctor_overrides'),
             ];
@@ -144,8 +675,24 @@ export default {
     }
 
     // =========================================================================
-    // 2. PHOTO & VIDEO UPLOAD FOLDER API (Chunked D1 Storage + Range Streaming)
+    // 2. PHOTO & VIDEO UPLOAD FOLDER API (Requires Approved Google Login)
     // =========================================================================
+    if (url.pathname.startsWith('/api/media')) {
+      const authUser = await getAuthenticatedUser(request, env);
+      if (!authUser) {
+        return new Response(JSON.stringify({ ok: false, error: 'Google sign-in required' }), {
+          status: 401,
+          headers: JSON_HEADERS,
+        });
+      }
+      if (!isApprovedLevel(authUser.accessLevel)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Admin approval required' }), {
+          status: 403,
+          headers: JSON_HEADERS,
+        });
+      }
+    }
+
     if (url.pathname === '/api/media' && request.method === 'GET') {
       const doctorId = url.searchParams.get('doctorId');
       const stmt = doctorId
@@ -298,7 +845,7 @@ export default {
         const baseHeaders: Record<string, string> = {
           'Content-Type': meta.content_type || 'application/octet-stream',
           'Accept-Ranges': 'bytes',
-          'Cache-Control': 'public, max-age=31536000, immutable',
+          'Cache-Control': 'private, max-age=3600',
           'Content-Disposition': `${forceDownload ? 'attachment' : 'inline'}; filename="${safeName}"`,
         };
 
@@ -319,7 +866,9 @@ export default {
           if (m) {
             isPartial = true;
             start = m[1] ? parseInt(m[1], 10) : 0;
-            end = m[2] ? Math.min(parseInt(m[2], 10), total - 1) : Math.min(start + CHUNK_SIZE * 8 - 1, total - 1);
+            end = m[2]
+              ? Math.min(parseInt(m[2], 10), total - 1)
+              : Math.min(start + CHUNK_SIZE * 8 - 1, total - 1);
             if (start >= total || start > end) {
               return new Response('Range Not Satisfiable', {
                 status: 416,
