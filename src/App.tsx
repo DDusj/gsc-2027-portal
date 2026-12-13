@@ -863,8 +863,8 @@ export default function App() {
                       GSC 2027 · Membership Directory &amp; Global Map
                     </div>
                     <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-navy-950">
-                      Registered Faculty &amp;{' '}
-                      <span className="text-gold-600 italic">Participating Doctors</span>
+                      Registered{' '}
+                      <span className="text-gold-600 italic">Participants</span>
                     </h1>
                     <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
                       All {doctors.length} GSC 2027 instructors and doctors ordered by faculty role
