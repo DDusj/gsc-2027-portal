@@ -31,7 +31,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     country: 'USA',
     businessPhone: '(847) 272-1155',
     website: 'https://www.dickholtzwm.com',
-    doctorPhotoUrl: '',
+    doctorPhotoUrl: '/images/lisa-dickholtz.jpg',
     officePhotoUrl: 'https://ap.rdcpix.com/01dd719529dd20863e364f05c44528afl-m464899621od-w480_h360_x2.webp',
     lat: 33.8223,
     lng: -111.9182,
