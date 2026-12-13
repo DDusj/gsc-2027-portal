@@ -1260,11 +1260,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-extrabold text-navy-950">
-                    X-Ray Positioning Practice / Practical — 8 One-Hour Slots
+                    X-Ray Positioning Practice / Practical — {XRAY_PRACTICAL_SLOTS.length} One-Hour Slots @ Carefree Office
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Wed 5:00 PM · Thu 5:30 AM, 6:30 AM, 9:30 PM · Fri 5:30 AM, 6:30 AM · Sat 5:30
-                    AM, 6:30 AM
+                    Location: Dr. Dickholtz&apos;s Carefree Office (7301 E. Sundance Trail, Suite B202) ·
+                    Wed 5:00 PM, 9:30 PM · Thu 5:30 AM, 6:30 AM, 9:30 PM · Fri 5:30 AM, 6:30 AM, 9:30 PM · Sat 5:30 AM, 6:30 AM
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

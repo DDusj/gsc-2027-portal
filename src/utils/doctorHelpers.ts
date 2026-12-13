@@ -189,29 +189,35 @@ export function createEmptySocialMedia(
   };
 }
 
+export const CAREFREE_OFFICE_LOCATION =
+  "Dr. Dickholtz's Carefree Office (7301 E. Sundance Trail, Suite B202, Carefree, AZ 85377)";
+
 export interface XrayPracticalSlot {
   id: string;
   day: string;
   date: string;
   time: string;
   shortLabel: string;
+  location: string;
 }
 
 export const XRAY_PRACTICAL_SLOTS: XrayPracticalSlot[] = [
-  { id: 'wed_1700', day: 'Wednesday', date: 'Feb 3', time: '5:00 PM – 6:00 PM', shortLabel: 'Wed 5:00 PM' },
-  { id: 'thu_0530', day: 'Thursday', date: 'Feb 4', time: '5:30 AM – 6:30 AM', shortLabel: 'Thu 5:30 AM' },
-  { id: 'thu_0630', day: 'Thursday', date: 'Feb 4', time: '6:30 AM – 7:30 AM', shortLabel: 'Thu 6:30 AM' },
-  { id: 'thu_2130', day: 'Thursday', date: 'Feb 4', time: '9:30 PM – 10:30 PM', shortLabel: 'Thu 9:30 PM' },
-  { id: 'fri_0530', day: 'Friday', date: 'Feb 5', time: '5:30 AM – 6:30 AM', shortLabel: 'Fri 5:30 AM' },
-  { id: 'fri_0630', day: 'Friday', date: 'Feb 5', time: '6:30 AM – 7:30 AM', shortLabel: 'Fri 6:30 AM' },
-  { id: 'sat_0530', day: 'Saturday', date: 'Feb 6', time: '5:30 AM – 6:30 AM', shortLabel: 'Sat 5:30 AM' },
-  { id: 'sat_0630', day: 'Saturday', date: 'Feb 6', time: '6:30 AM – 7:30 AM', shortLabel: 'Sat 6:30 AM' },
+  { id: 'wed_1700', day: 'Wednesday', date: 'Feb 3', time: '5:00 PM – 6:00 PM', shortLabel: 'Wed 5:00 PM', location: 'Carefree Office' },
+  { id: 'wed_2130', day: 'Wednesday', date: 'Feb 3', time: '9:30 PM – 10:30 PM', shortLabel: 'Wed 9:30 PM', location: 'Carefree Office' },
+  { id: 'thu_0530', day: 'Thursday', date: 'Feb 4', time: '5:30 AM – 6:30 AM', shortLabel: 'Thu 5:30 AM', location: 'Carefree Office' },
+  { id: 'thu_0630', day: 'Thursday', date: 'Feb 4', time: '6:30 AM – 7:30 AM', shortLabel: 'Thu 6:30 AM', location: 'Carefree Office' },
+  { id: 'thu_2130', day: 'Thursday', date: 'Feb 4', time: '9:30 PM – 10:30 PM', shortLabel: 'Thu 9:30 PM', location: 'Carefree Office' },
+  { id: 'fri_0530', day: 'Friday', date: 'Feb 5', time: '5:30 AM – 6:30 AM', shortLabel: 'Fri 5:30 AM', location: 'Carefree Office' },
+  { id: 'fri_0630', day: 'Friday', date: 'Feb 5', time: '6:30 AM – 7:30 AM', shortLabel: 'Fri 6:30 AM', location: 'Carefree Office' },
+  { id: 'fri_2130', day: 'Friday', date: 'Feb 5', time: '9:30 PM – 10:30 PM', shortLabel: 'Fri 9:30 PM', location: 'Carefree Office' },
+  { id: 'sat_0530', day: 'Saturday', date: 'Feb 6', time: '5:30 AM – 6:30 AM', shortLabel: 'Sat 5:30 AM', location: 'Carefree Office' },
+  { id: 'sat_0630', day: 'Saturday', date: 'Feb 6', time: '6:30 AM – 7:30 AM', shortLabel: 'Sat 6:30 AM', location: 'Carefree Office' },
 ];
 
 export function getXraySlotLabel(slotId?: string): string {
   if (!slotId) return '';
   const found = XRAY_PRACTICAL_SLOTS.find((s) => s.id === slotId);
-  return found ? `${found.day} ${found.date} · ${found.time}` : slotId;
+  return found ? `${found.day} ${found.date} · ${found.time} (${found.location})` : slotId;
 }
 
 export function createDefaultEventPreferences(): EventPreferences {

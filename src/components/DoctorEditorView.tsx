@@ -2310,9 +2310,10 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                           X-Ray Positioning Practice / Practical — Choose Top 3 Spots (1-Hour Slots)
                         </h3>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          Pick your <strong>Top 3 preferred 1-hour slots</strong> in order (#1, #2,
-                          #3). Slots are assigned on a <strong>first-come, first-served</strong>{' '}
-                          basis.
+                          <strong>Location: Dr. Marshall Dickholtz&apos;s Carefree Office</strong>{' '}
+                          (7301 E. Sundance Trail, Suite B202, Carefree, AZ 85377) · Pick your{' '}
+                          <strong>Top 3 preferred 1-hour slots</strong> in order (#1, #2, #3) —
+                          assigned <strong>first-come, first-served</strong>.
                         </p>
                       </div>
                     </div>
