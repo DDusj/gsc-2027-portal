@@ -30,17 +30,44 @@ interface SessionParticipationViewProps {
 
 type RoleFilter = 'all' | 'candidates' | 'instructors';
 
+type BestRsvpStatus = 'yes' | 'maybe' | 'declined' | 'no_response' | '';
+
+/**
+ * Resolves a doctor's single BEST RSVP across all of their invited email addresses
+ * for a given session: Yes (accepted) > Maybe (tentative) > No (declined) > No Response.
+ */
+function getBestSessionRsvp(
+  calendarRsvps: (typeof GSC_SESSIONS)[number]['calendarRsvps'],
+  doctorId: string
+): BestRsvpStatus {
+  if (!calendarRsvps) return '';
+  if (calendarRsvps.accepted.includes(doctorId)) return 'yes';
+  if (calendarRsvps.tentative.includes(doctorId)) return 'maybe';
+  if (calendarRsvps.declined.includes(doctorId)) return 'declined';
+  if (calendarRsvps.noResponse.includes(doctorId)) return 'no_response';
+  return '';
+}
+
 function getDoctorRsvpTotals(doctorId: string) {
   let yes = 0;
   let maybe = 0;
   let declined = 0;
+  let noResponse = 0;
   for (const s of GSC_SESSIONS) {
-    if (!s.calendarRsvps) continue;
-    if (s.calendarRsvps.accepted.includes(doctorId)) yes += 1;
-    else if (s.calendarRsvps.tentative.includes(doctorId)) maybe += 1;
-    else if (s.calendarRsvps.declined.includes(doctorId)) declined += 1;
+    const best = getBestSessionRsvp(s.calendarRsvps, doctorId);
+    if (best === 'yes') yes += 1;
+    else if (best === 'maybe') maybe += 1;
+    else if (best === 'declined') declined += 1;
+    else if (best === 'no_response') noResponse += 1;
   }
-  return { yes, maybe, declined, total: yes + maybe + declined };
+  return {
+    yes,
+    maybe,
+    declined,
+    noResponse,
+    responded: yes + maybe + declined,
+    invited: yes + maybe + declined + noResponse,
+  };
 }
 
 export const SessionParticipationView: React.FC<SessionParticipationViewProps> = ({
@@ -114,7 +141,7 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
         ? Math.round((totalTranscriptAttendances / TRANSCRIPT_REMOTE_SESSIONS.length) * 10) / 10
         : 0;
 
-    const rsvpResponders = attendanceDoctors.filter((d) => getDoctorRsvpTotals(d.id).total > 0).length;
+    const rsvpResponders = attendanceDoctors.filter((d) => getDoctorRsvpTotals(d.id).responded > 0).length;
     const casePresentersCount = attendanceDoctors.filter((d) =>
       (d.casePresentedSessions || []).some(
         (sid) => !GSC_SESSIONS.find((s) => s.id === sid)?.upcoming
@@ -203,9 +230,11 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
           const present = attended.has(s.id);
           const presentedCase = casePresented.has(s.id);
           const isMini = s.kind === 'in_person';
-          const rsvpAccepted = s.calendarRsvps?.accepted.includes(doc.id) ?? false;
-          const rsvpTentative = s.calendarRsvps?.tentative.includes(doc.id) ?? false;
-          const rsvpDeclined = s.calendarRsvps?.declined.includes(doc.id) ?? false;
+          const bestRsvp = getBestSessionRsvp(s.calendarRsvps, doc.id);
+          const rsvpAccepted = bestRsvp === 'yes';
+          const rsvpTentative = bestRsvp === 'maybe';
+          const rsvpDeclined = bestRsvp === 'declined';
+          const rsvpNoResponse = bestRsvp === 'no_response';
 
           // Verified past sessions where non-attendance is shown as bold Red X
           const showAbsentRedX = !present && !s.upcoming && (isMini || s.hasTranscript);
@@ -215,17 +244,21 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
             : rsvpTentative
               ? 'Maybe'
               : rsvpDeclined
-                ? 'Decl'
-                : '';
+                ? 'No'
+                : rsvpNoResponse
+                  ? 'No Resp'
+                  : '';
 
           const statusDesc = present
             ? `Attended ✓${rsvpLabel ? ` (Calendar RSVP: ${rsvpLabel})` : ''}`
             : showAbsentRedX
               ? `Did Not Show ✕${rsvpLabel ? ` (Calendar RSVP: ${rsvpLabel})` : ''}`
               : s.upcoming
-                ? rsvpLabel
-                  ? `Upcoming — Calendar RSVP: ${rsvpLabel}`
-                  : 'Upcoming — No Calendar RSVP yet'
+                ? rsvpNoResponse
+                  ? 'Upcoming — NO RESPONSE on Google Calendar'
+                  : rsvpLabel
+                    ? `Upcoming — Calendar RSVP: ${rsvpLabel}`
+                    : 'Upcoming — Not on Calendar invite'
                 : rsvpLabel
                   ? `Video-only session (Calendar RSVP: ${rsvpLabel})`
                   : 'Video-only session (not yet logged)';
@@ -248,17 +281,27 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                     disabled={!quickEditMode || isSaving}
                     onClick={() => handleToggleSession(doc, s.id)}
                     title={`${formatMemberName(doc)} · ${s.title} (${s.displayDate}) — ${statusDesc}`}
-                    className={`w-full h-6.5 rounded-md flex items-center justify-center text-[9.5px] font-extrabold transition-all ${
+                    className={`w-full h-6.5 rounded-md flex items-center justify-center text-[9px] font-extrabold transition-all whitespace-nowrap px-0.5 ${
                       rsvpAccepted
                         ? 'bg-sky-100 border border-sky-300 text-sky-900'
                         : rsvpTentative
-                          ? 'bg-amber-100 border border-amber-300 text-amber-800'
+                          ? 'bg-amber-100 border border-amber-300 text-amber-900'
                           : rsvpDeclined
-                            ? 'bg-rose-100 border border-rose-300 text-rose-700'
-                            : 'bg-slate-50 border border-dashed border-slate-200 text-slate-300'
+                            ? 'bg-rose-100 border border-rose-300 text-rose-800'
+                            : rsvpNoResponse
+                              ? 'bg-orange-500 border border-orange-600 text-white shadow-xs ring-1 ring-orange-300'
+                              : 'bg-slate-50 border border-dashed border-slate-200 text-slate-300'
                     }`}
                   >
-                    {rsvpAccepted ? 'Yes' : rsvpTentative ? 'Maybe' : rsvpDeclined ? 'Decl' : '·'}
+                    {rsvpAccepted
+                      ? 'Yes'
+                      : rsvpTentative
+                        ? 'Maybe'
+                        : rsvpDeclined
+                          ? 'No'
+                          : rsvpNoResponse
+                            ? 'No Resp'
+                            : '·'}
                   </button>
                 ) : (
                   <button
@@ -309,12 +352,14 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                 )}
                 {!s.upcoming && rsvpLabel && (
                   <span
-                    className={`px-1 leading-[13px] rounded text-[8px] font-extrabold tracking-tight ${
+                    className={`px-1 leading-[13px] rounded text-[8px] font-extrabold tracking-tight whitespace-nowrap ${
                       rsvpAccepted
                         ? 'bg-sky-100 text-sky-800'
                         : rsvpTentative
                           ? 'bg-amber-100 text-amber-800'
-                          : 'bg-rose-100 text-rose-700'
+                          : rsvpDeclined
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-orange-500 text-white shadow-2xs'
                     }`}
                   >
                     {rsvpLabel}
@@ -342,13 +387,13 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
           </span>
         </td>
 
-        {/* Last Column: Calendar RSVPs (Yes / Maybe / Declined) */}
+        {/* Last Column: Calendar RSVPs (Yes / Maybe / No / No Response) */}
         <td className="px-2 py-1.5 bg-sky-50/20 whitespace-nowrap">
-          {rsvpTotals.total > 0 ? (
+          {rsvpTotals.invited > 0 ? (
             <div className="flex items-center justify-center gap-1 flex-wrap">
               {rsvpTotals.yes > 0 && (
                 <span
-                  title={`Accepted ${rsvpTotals.yes} Google Calendar invite(s)`}
+                  title={`Accepted ${rsvpTotals.yes} Google Calendar invite(s) (best response across emails)`}
                   className="px-1.5 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-900 text-[10px] font-extrabold"
                 >
                   {rsvpTotals.yes} Yes
@@ -367,14 +412,22 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                   title={`Declined ${rsvpTotals.declined} invite(s)`}
                   className="px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-extrabold"
                 >
-                  {rsvpTotals.declined} Decl
+                  {rsvpTotals.declined} No
+                </span>
+              )}
+              {rsvpTotals.noResponse > 0 && (
+                <span
+                  title={`No response on ${rsvpTotals.noResponse} of ${rsvpTotals.invited} Google Calendar invite(s)`}
+                  className="px-1.5 py-0.5 rounded bg-orange-500 border border-orange-600 text-white text-[10px] font-extrabold shadow-xs"
+                >
+                  {rsvpTotals.noResponse} No Resp
                 </span>
               )}
             </div>
           ) : (
             <div className="text-center">
               <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 text-[9.5px] font-semibold">
-                No RSVP
+                Not Invited
               </span>
             </div>
           )}
@@ -573,9 +626,12 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                 Maybe
               </span>
               <span className="px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-800 text-[9px] font-extrabold">
-                Decl
+                No
               </span>
-              Calendar RSVP
+              <span className="px-1.5 py-0.5 rounded bg-orange-500 border border-orange-600 text-white text-[9px] font-extrabold shadow-xs">
+                No Resp
+              </span>
+              Calendar RSVP (best across emails)
             </span>
           </div>
         </div>
@@ -659,12 +715,12 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                   Remote Total
                 </th>
                 <th
-                  title="Total Google Calendar RSVPs (Yes / Maybe / Declined) across [The GSC] invites"
-                  className="bg-sky-900 text-white text-center px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider min-w-[138px]"
+                  title="Total Google Calendar RSVPs (Yes / Maybe / No / No Response) across [The GSC] invites — multi-email accounts count the best response (Yes > Maybe > No > No Response)"
+                  className="bg-sky-900 text-white text-center px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider min-w-[168px]"
                 >
                   <div>Calendar RSVPs</div>
                   <div className="text-[9px] font-medium text-sky-200 normal-case mt-0.5">
-                    Yes · Maybe · Declined
+                    Yes · Maybe · No · No Resp
                   </div>
                 </th>
               </tr>
@@ -769,6 +825,32 @@ export const SessionParticipationView: React.FC<SessionParticipationViewProps> =
                 </td>
                 <td className="px-2 py-1.5 text-center text-[10.5px] text-sky-800">
                   {summary.rsvpResponders} active
+                </td>
+              </tr>
+              <tr className="bg-orange-50/80 border-t border-orange-200 font-semibold text-orange-950">
+                <td className="sticky left-0 z-10 bg-orange-50 border-r border-slate-200 px-3 py-1.5 text-[11px]">
+                  Calendar No Response
+                </td>
+                {visibleSessions.map((s) => {
+                  const nrCount = s.calendarRsvps
+                    ? allVisibleDoctors.filter(
+                        (d) => getBestSessionRsvp(s.calendarRsvps, d.id) === 'no_response'
+                      ).length
+                    : 0;
+                  return (
+                    <td
+                      key={s.id}
+                      className="px-1 py-1.5 text-center text-[11px] font-extrabold text-orange-700 border-r border-slate-200"
+                    >
+                      {s.calendarRsvps ? nrCount : '—'}
+                    </td>
+                  );
+                })}
+                <td className="border-r border-slate-200 px-2.5 py-1.5 text-center text-[11px] text-slate-400">
+                  —
+                </td>
+                <td className="px-2 py-1.5 text-center text-[10.5px] text-orange-700 font-bold">
+                  Best across emails
                 </td>
               </tr>
             </tfoot>

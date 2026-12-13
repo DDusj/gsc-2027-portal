@@ -20,7 +20,6 @@ import {
   Utensils,
 } from 'lucide-react';
 import { DoctorProfile } from '../types';
-import { HAMPTON_BOOKING_URL } from '../utils/doctorHelpers';
 
 interface EventLandingPageProps {
   doctors: DoctorProfile[];
@@ -93,19 +92,18 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     dateNum: '2',
     monthLabel: 'Feb 2027',
     tag: 'Pre-Course',
-    mealNote: 'Instructors check-in (GSC booked)',
+    mealNote: 'RSVP Only',
     events: [
       {
         id: 'tue-service',
         startHour: 10,
         endHour: 20,
-        timeLabel: 'Starting 10:00 AM',
-        title: 'Dr. Michael Russamano Service · @ Office',
-        subtitle:
-          'Fee: $100 Checkup/Adjustment · $300 New X-Rays & Adjustment · Advance reservation required (unreserved not accepted)',
+        timeLabel: 'From 10:00 AM',
+        title: 'Dr. Michael Russamano Service',
+        subtitle: 'RSVP Only · Request Required · @ Office',
         kind: 'service',
         targetSection: 'sec-russamano',
-        ctaLabel: 'Reserve Slot →',
+        ctaLabel: 'Request →',
       },
     ],
   },
@@ -122,13 +120,12 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         id: 'wed-service',
         startHour: 9,
         endHour: 16.5,
-        timeLabel: 'Daytime (Pre-Course)',
-        title: 'Dr. Michael Russamano Service · @ Office',
-        subtitle:
-          'Fee: $100 Checkup/Adjustment · $300 New X-Rays & Adjustment · Offered Tue (from 10 AM) & Wed only',
+        timeLabel: 'Daytime',
+        title: 'Dr. Michael Russamano Service',
+        subtitle: 'RSVP Only · Request Required · @ Office',
         kind: 'service',
         targetSection: 'sec-russamano',
-        ctaLabel: 'Reserve Slot →',
+        ctaLabel: 'Request →',
       },
       {
         id: 'wed-xray-1700',
@@ -136,7 +133,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 18,
         timeLabel: '5:00 – 6:00 PM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Pick Top 3 (FCFS)",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -146,8 +143,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 19,
         endHour: 21,
         timeLabel: '7:00 – 9:00 PM',
-        title: 'GSC 2027 Opening Event',
-        subtitle: 'Hampton Inn Carefree · Required attendance',
+        title: 'Opening Event',
+        subtitle: 'Hampton Inn Carefree',
         kind: 'class',
       },
       {
@@ -156,7 +153,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 22.5,
         timeLabel: '9:30 – 10:30 PM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Pick Top 3 (FCFS)",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -170,7 +167,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     dateNum: '4',
     monthLabel: 'Feb 2027',
     tag: 'Day 2 · Required',
-    mealNote: 'Restaurant Lunch & Catered Dinner Incl.',
+    mealNote: 'Lunch & Dinner Included',
     events: [
       {
         id: 'thu-xray-0530',
@@ -178,7 +175,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 6.5,
         timeLabel: '5:30 – 6:30 AM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -189,7 +186,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 7.5,
         timeLabel: '6:30 – 7:30 AM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -200,7 +197,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 9.0,
         timeLabel: '8:30 – 9:00 AM',
         title: 'Adjustment Practice & Eval',
-        subtitle: 'All Doctors · w/ 2 Group Leaders',
+        subtitle: '',
         kind: 'practice',
         targetSection: 'sec-practical-slots',
       },
@@ -209,8 +206,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 9,
         endHour: 12.25,
         timeLabel: '9:00 AM – 12:15 PM',
-        title: 'Morning Class Sessions',
-        subtitle: 'Opening, Monograph, Scorecard & Guest Speaker (Hampton Inn)',
+        title: 'Morning Class',
+        subtitle: '',
         kind: 'class',
       },
       {
@@ -218,8 +215,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 12.25,
         endHour: 13.5,
         timeLabel: '12:15 – 1:30 PM',
-        title: 'Lunch at Restaurant (@ 12:30 PM)',
-        subtitle: 'Included · Local Carefree Restaurant',
+        title: 'Lunch at Restaurant',
+        subtitle: 'Included',
         kind: 'special',
       },
       {
@@ -227,8 +224,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 13.5,
         endHour: 18,
         timeLabel: '1:30 – 6:00 PM',
-        title: 'Office Practice & Afternoon Class',
-        subtitle: 'Hands-on @ Carefree Office (Anatometer/Leg Check) + BB, Line Chart & Contact Point',
+        title: 'Afternoon Class & Office Practice',
+        subtitle: '',
         kind: 'class',
       },
       {
@@ -236,19 +233,19 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 18,
         endHour: 19.5,
         timeLabel: '6:00 – 7:30 PM',
-        title: 'Catered Dinner & Video Session',
-        subtitle: 'Included @ Hotel · RSVP (+ any paid guests)',
+        title: 'Dinner',
+        subtitle: 'Included',
         kind: 'special',
         targetSection: 'sec-dinner',
-        ctaLabel: 'Dinner RSVP →',
+        ctaLabel: 'RSVP →',
       },
       {
         id: 'thu-class-eve',
         startHour: 19.5,
         endHour: 21,
         timeLabel: '7:30 – 9:00 PM',
-        title: 'Evening X-Ray Case Group Presentation',
-        subtitle: 'Small group case presentations & instructor review',
+        title: 'Evening Class',
+        subtitle: '',
         kind: 'class',
       },
       {
@@ -257,7 +254,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 22.5,
         timeLabel: '9:30 – 10:30 PM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -271,7 +268,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     dateNum: '5',
     monthLabel: 'Feb 2027',
     tag: 'Day 3 · Required',
-    mealNote: 'Luncheon Seminar & Special Event Dinner Incl.',
+    mealNote: 'Lunch & Dinner Included',
     events: [
       {
         id: 'fri-xray-0530',
@@ -279,7 +276,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 6.5,
         timeLabel: '5:30 – 6:30 AM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -290,7 +287,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 7.5,
         timeLabel: '6:30 – 7:30 AM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -301,7 +298,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 8.0,
         timeLabel: '7:30 – 8:00 AM',
         title: 'Adjustment Practice & Eval',
-        subtitle: 'All Doctors · w/ 2 Group Leaders',
+        subtitle: '',
         kind: 'practice',
         targetSection: 'sec-practical-slots',
       },
@@ -310,8 +307,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 8.0,
         endHour: 12.25,
         timeLabel: '8:00 AM – 12:15 PM',
-        title: 'Morning Class Sessions',
-        subtitle: 'Monograph, Athletic Performance, Quality Control & NUCCA Science',
+        title: 'Morning Class',
+        subtitle: '',
         kind: 'class',
       },
       {
@@ -319,8 +316,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 12.25,
         endHour: 13.5,
         timeLabel: '12:15 – 1:30 PM',
-        title: 'Luncheon Seminar (Lunch in Room)',
-        subtitle: 'Included · Catered Lunch + Guest Speaker / Luncheon Seminar',
+        title: 'Luncheon Seminar',
+        subtitle: 'Included',
         kind: 'special',
       },
       {
@@ -328,8 +325,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 13.5,
         endHour: 17,
         timeLabel: '1:30 – 5:00 PM',
-        title: 'Afternoon Class & Adjusting Practice',
-        subtitle: "Performance Psychology, Marshall's Adjusting Inventions & Case Group Review",
+        title: 'Afternoon Class',
+        subtitle: '',
         kind: 'class',
       },
       {
@@ -337,11 +334,11 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 18,
         endHour: 21,
         timeLabel: '6:00 – 9:00 PM',
-        title: 'Special Event & Friday Dinner',
-        subtitle: 'Dinner Included · RSVP (+ any paid guests)',
+        title: 'Special Event & Dinner',
+        subtitle: 'Included',
         kind: 'special',
         targetSection: 'sec-dinner',
-        ctaLabel: 'Dinner RSVP →',
+        ctaLabel: 'RSVP →',
       },
       {
         id: 'fri-xray-2130',
@@ -349,7 +346,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 22.5,
         timeLabel: '9:30 – 10:30 PM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -363,7 +360,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
     dateNum: '6',
     monthLabel: 'Feb 2027',
     tag: 'Day 4 · Required',
-    mealNote: 'Luncheon Seminar Incl. · Opt. Dinner',
+    mealNote: 'Lunch Included · Opt. Dinner',
     events: [
       {
         id: 'sat-xray-0530',
@@ -371,7 +368,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 6.5,
         timeLabel: '5:30 – 6:30 AM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -382,7 +379,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 7.5,
         timeLabel: '6:30 – 7:30 AM',
         title: 'X-Ray Practical · @ Office',
-        subtitle: "Dr. Dickholtz's Carefree Office · 1-hr · Top 3 FCFS",
+        subtitle: '',
         kind: 'xray',
         targetSection: 'sec-practical-slots',
         ctaLabel: 'Sign Up →',
@@ -393,7 +390,7 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         endHour: 8.0,
         timeLabel: '7:30 – 8:00 AM',
         title: 'Adjustment Practice & Eval',
-        subtitle: 'All Doctors · w/ 2 Group Leaders',
+        subtitle: '',
         kind: 'practice',
         targetSection: 'sec-practical-slots',
       },
@@ -402,8 +399,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 8.0,
         endHour: 12.0,
         timeLabel: '8:00 AM – 12:00 PM',
-        title: 'Morning Class Sessions',
-        subtitle: 'Monograph, Quality Control, Pre-Shot Routine & Mindset / Motivation',
+        title: 'Morning Class',
+        subtitle: '',
         kind: 'class',
       },
       {
@@ -411,8 +408,8 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 12.0,
         endHour: 13.0,
         timeLabel: '12:00 – 1:00 PM',
-        title: 'Luncheon Seminar (Lunch in Room)',
-        subtitle: 'Included · Catered Lunch + Luncheon Session Seminar / Video',
+        title: 'Luncheon Seminar',
+        subtitle: 'Included',
         kind: 'special',
       },
       {
@@ -420,17 +417,17 @@ const CALENDAR_DAYS: CalendarDayColumn[] = [
         startHour: 13.0,
         endHour: 17,
         timeLabel: '1:00 – 5:00 PM',
-        title: 'Afternoon Mastery, Closing & Group Photo',
-        subtitle: 'Advanced Imaging, Practice Adjusting, Closing Remarks & Official Group Photo',
+        title: 'Afternoon Class & Group Photo',
+        subtitle: '',
         kind: 'class',
       },
       {
         id: 'sat-dinner',
         startHour: 18.5,
         endHour: 21,
-        timeLabel: 'Evening (Optional)',
-        title: 'Optional Group Dinner / Instructor Debrief',
-        subtitle: 'Participants: optional dinner (not included) · Instructors: Dickholtz debrief dinner',
+        timeLabel: 'Evening',
+        title: 'Optional Dinner / Instructor Debrief',
+        subtitle: 'Not Included (Participants)',
         kind: 'special',
         targetSection: 'sec-dinner',
         ctaLabel: 'RSVP →',
@@ -705,25 +702,16 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
             </div>
             <div>
               <span className="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold uppercase tracking-wider mb-1">
-                Pre-Course · Advance Reservation Required
+                RSVP Only · Advance Request Required
               </span>
               <h3 className="text-base font-bold text-navy-950">
                 Professional Service — Dr. Michael Russamano
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 mt-0.5">
-                Offered <strong>ONLY</strong> on{' '}
-                <strong className="text-navy-950">Tuesday, Feb 2nd (Starting 10:00 AM)</strong> &amp;{' '}
-                <strong className="text-navy-950">Wednesday, Feb 3rd, 2027</strong> at Dr.
-                Dickholtz&apos;s Carefree Office. Unreserved requests will not be accepted.
+                RSVP only for <strong className="text-navy-950">Tue Feb 2 (from 10:00 AM)</strong>{' '}
+                &amp; <strong className="text-navy-950">Wed Feb 3</strong>. View details and submit
+                your request on your Individual Page.
               </p>
-              <div className="flex flex-wrap items-center gap-2 mt-2">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-gold-300 text-xs font-extrabold text-navy-950">
-                  $100 — Checkup / Adjustment
-                </span>
-                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-gold-300 text-xs font-extrabold text-navy-950">
-                  $300 — New X-Rays &amp; Adjustment
-                </span>
-              </div>
             </div>
           </div>
           <button
@@ -889,7 +877,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                           >
                             {ev.title}
                           </p>
-                          {!isCompact && (
+                          {!isCompact && ev.subtitle && (
                             <p
                               className={`text-[10px] leading-snug mt-0.5 line-clamp-3 ${
                                 ev.kind === 'class' ? 'text-navy-100' : 'text-slate-600'
@@ -978,13 +966,15 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                         )}
                       </div>
                       <p className={`text-xs font-extrabold mt-0.5 ${style.title}`}>{ev.title}</p>
-                      <p
-                        className={`text-[11px] mt-0.5 ${
-                          ev.kind === 'class' ? 'text-navy-100' : 'text-slate-600'
-                        }`}
-                      >
-                        {ev.subtitle}
-                      </p>
+                      {ev.subtitle && (
+                        <p
+                          className={`text-[11px] mt-0.5 ${
+                            ev.kind === 'class' ? 'text-navy-100' : 'text-slate-600'
+                          }`}
+                        >
+                          {ev.subtitle}
+                        </p>
+                      )}
                     </>
                   );
                   return clickable ? (
@@ -1073,43 +1063,26 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                       (480) 476-9200
                     </a>
                   </div>
-                  <div className="rounded-xl bg-amber-50/90 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950">
-                    <strong>GSC Instructors:</strong> Your hotel room is{' '}
-                    <strong>booked directly by GSC from Tuesday (Feb 2) to Sunday (Feb 7)</strong> — no
-                    need to book separately.
-                  </div>
                 </div>
 
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap gap-2.5 pt-2 border-t border-slate-100">
                   <a
-                    href={HAMPTON_BOOKING_URL}
+                    href="https://www.google.com/maps/search/?api=1&query=Hampton+Inn+Carefree+2+Easy+St+Carefree+AZ+85377"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2.5 px-4 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <Hotel className="w-4 h-4" />
-                    Book GSC 2027 Group Rate Room (Hampton Inn)
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <MapPin className="w-3.5 h-3.5 text-gold-300" />
+                    Open in Google Maps
+                    <ExternalLink className="w-3 h-3" />
                   </a>
-                  <div className="flex flex-wrap gap-2.5">
-                    <a
-                      href="https://www.google.com/maps/search/?api=1&query=Hampton+Inn+Carefree+2+Easy+St+Carefree+AZ+85377"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-gold-300" />
-                      Open in Google Maps
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                    <a
-                      href="tel:+14804769200"
-                      className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      Call Hotel
-                    </a>
-                  </div>
+                  <a
+                    href="tel:+14804769200"
+                    className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    Call Hotel
+                  </a>
                 </div>
               </div>
             </article>
