@@ -497,7 +497,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
       </section>
 
       {/* ================================================================= */}
-      {/* 4. FACULTY & GS COURSE DETAILS                                    */}
+      {/* 4. FACULTY & GSC COURSE DETAILS                                   */}
       {/* ================================================================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -508,13 +508,13 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                 Program Curriculum
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 mt-1">
-                GS Course Details
+                GSC Course Details
               </h2>
             </div>
 
             <ul className="space-y-3.5 text-sm text-slate-700">
               {[
-                'Featuring Board Certified NUCCA Doctors & GS Graduates: Dr. Michael Russamano, Dr. Jack Stockwell, Dr. Marcy Ziska, and Dr. Daiki Ishiyama (plus Guest Speakers TBD).',
+                'Featuring Board Certified NUCCA Doctors & GSC Graduates: Dr. Michael Russamano, Dr. Jack Stockwell, Dr. Marcy Ziska, and Dr. Daiki Ishiyama (plus Guest Speakers TBD).',
                 "Dr. Marshall Dickholtz Jr.'s Original and New Material.",
                 "Exclusive Hands-On Practice at Dr. Marshall Dickholtz's Carefree Office.",
                 'Course price includes Monthly Online Group Sessions and Individual Mentoring, beginning May 2026.',

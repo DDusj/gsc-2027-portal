@@ -6,7 +6,7 @@ export type CandidacyLevel =
   | 'Level 1 Candidacy'
   | 'Working on Level 1';
 
-export type CredentialRole = 'GS Director' | 'GS Instructor' | 'Participant - Doctor';
+export type CredentialRole = 'GSC Director' | 'GSC Instructor' | 'Participant - Doctor';
 
 export type SocialPlatformKey = 'facebook' | 'instagram' | 'x' | 'threads' | 'tiktok' | 'youtube';
 

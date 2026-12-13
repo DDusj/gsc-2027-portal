@@ -112,8 +112,8 @@ export function sortDoctors(doctors: DoctorProfile[]): DoctorProfile[] {
       return a.isInstructor ? -1 : 1;
     }
     if (a.isInstructor && b.isInstructor) {
-      if (a.credential === 'GS Director' && b.credential !== 'GS Director') return -1;
-      if (b.credential === 'GS Director' && a.credential !== 'GS Director') return 1;
+      if (a.credential === 'GSC Director' && b.credential !== 'GSC Director') return -1;
+      if (b.credential === 'GSC Director' && a.credential !== 'GSC Director') return 1;
     }
     // 2. Higher candidacy level next
     const rankDiff = CANDIDACY_RANK[a.candidacyLevel] - CANDIDACY_RANK[b.candidacyLevel];
@@ -195,7 +195,7 @@ export function getCompletionReport(doc: DoctorProfile): CompletionReport {
         Boolean(doc.eventPreferences.thursdayDinnerRsvp) &&
         Boolean(doc.eventPreferences.fridayDinnerRsvp),
     },
-    { key: 'tshirt', label: 'Extra GS T-Shirt', sectionId: 'sec-tshirt', ok: Boolean(doc.eventPreferences.extraTShirtSize) },
+    { key: 'tshirt', label: 'Extra GSC T-Shirt', sectionId: 'sec-tshirt', ok: Boolean(doc.eventPreferences.extraTShirtSize) },
     {
       key: 'coordinator',
       label: 'GSC Coordinator',
@@ -238,8 +238,8 @@ export function getTierMeta(doc: DoctorProfile): {
 } {
   if (doc.isInstructor) {
     return {
-      label: doc.credential === 'GS Director' ? 'GS Director · Board Certified' : 'GS Instructor · Board Certified',
-      shortLabel: doc.credential === 'GS Director' ? 'GS Director' : 'GS Instructor',
+      label: doc.credential === 'GSC Director' ? 'GSC Director · Board Certified' : 'GSC Instructor · Board Certified',
+      shortLabel: doc.credential === 'GSC Director' ? 'GSC Director' : 'GSC Instructor',
       pinColor: '#c98e2a',
       badgeBg: 'bg-amber-50',
       badgeText: 'text-amber-900',
@@ -361,8 +361,8 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'Friday Dinner RSVP',
     'Friday Additional Guests (Extra Charge)',
     'Dinner Guest Notes',
-    'Extra GS T-Shirt Size',
-    'Extra GS T-Shirt Qty',
+    'Extra GSC T-Shirt Size',
+    'Extra GSC T-Shirt Qty',
     'Has GSC Coordinator',
     'Buy Extra Coordinator',
     'Extra Coordinator Qty',

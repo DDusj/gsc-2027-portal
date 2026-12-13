@@ -173,7 +173,7 @@ export default function App() {
     if (instructors.length > 0) {
       groups.push({
         id: 'instructors',
-        title: 'GS Director & Instructors',
+        title: 'GSC Director & Instructors',
         subtitle: 'Board Certified NUCCA Faculty leading GSC 2027',
         isInstructorGroup: true,
         items: instructors,
@@ -223,8 +223,8 @@ export default function App() {
             onClick={() => navigate({ view: 'home' })}
             className="flex items-center gap-3 text-left group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-white font-display font-bold text-lg flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              GS
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-white font-display font-bold text-sm tracking-wide flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+              GSC
             </div>
             <div>
               <div className="text-sm sm:text-base font-extrabold tracking-tight leading-none text-navy-950">
@@ -378,7 +378,7 @@ export default function App() {
                         {summaryStats.instructors}
                       </div>
                       <div className="text-[11px] text-slate-500 font-medium">
-                        GS Faculty &amp; Director
+                        GSC Faculty &amp; Director
                       </div>
                     </div>
                     <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-sm">
@@ -556,7 +556,7 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200/80 py-6 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <div>
-            <strong className="text-navy-900">GSC 2027 Doctor Portal</strong> · The GS Course
+            <strong className="text-navy-900">GSC 2027 Doctor Portal</strong> · The Gregory Standard (GSC)
           </div>
           <div>
             USA · Canada · Japan · Australia · Philippines

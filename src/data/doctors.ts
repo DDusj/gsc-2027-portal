@@ -11,7 +11,7 @@ import {
  */
 const RAW_DOCTORS: DoctorProfile[] = [
   // =========================================================================
-  // 1. GS DIRECTOR & INSTRUCTORS (BOARD CERTIFIED)
+  // 1. GSC DIRECTOR & INSTRUCTORS (BOARD CERTIFIED)
   // =========================================================================
   {
     id: 'daiki-ishiyama',
@@ -19,7 +19,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lastName: 'Ishiyama',
     email: 'dr.daikii@gmail.com',
     cellPhone: '(563) 570-2733',
-    credential: 'GS Director',
+    credential: 'GSC Director',
     isInstructor: true,
     candidacyLevel: 'Board Certified',
     yearsPracticing: '17',
@@ -46,7 +46,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lastName: 'Russamano',
     email: 'nuccavirginia@aol.com',
     cellPhone: '(434) 566-8377',
-    credential: 'GS Instructor',
+    credential: 'GSC Instructor',
     isInstructor: true,
     candidacyLevel: 'Board Certified',
     yearsPracticing: '25',
@@ -73,7 +73,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lastName: 'Stockwell',
     email: 'JackStockwell@gmail.com',
     cellPhone: '(801) 403-3700',
-    credential: 'GS Instructor',
+    credential: 'GSC Instructor',
     isInstructor: true,
     candidacyLevel: 'Board Certified',
     yearsPracticing: '32',
@@ -102,7 +102,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lastName: 'Ziska',
     email: 'drz@bodyinharmonyomaha.com',
     cellPhone: '(402) 598-3211',
-    credential: 'GS Instructor',
+    credential: 'GSC Instructor',
     isInstructor: true,
     candidacyLevel: 'Board Certified',
     yearsPracticing: '16.5',

@@ -427,7 +427,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Extra GS T-Shirts
+            Extra GSC T-Shirts
           </p>
           <p className="text-2xl font-extrabold text-navy-900 mt-1">{stats.tshirtTotalQty}</p>
           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -752,12 +752,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 3: EQUIPMENT, COORDINATOR & EXTRA T-SHIRTS */}
       {activeTab === 'equipment' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Extra GS T-Shirts */}
+          {/* Extra GSC T-Shirts */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-navy-900 flex items-center gap-2">
                 <Shirt className="w-4 h-4 text-navy-600" />
-                Extra GS T-Shirt Orders
+                Extra GSC T-Shirt Orders
               </h3>
               <span className="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800 text-xs font-bold">
                 {stats.tshirtTotalQty} Total

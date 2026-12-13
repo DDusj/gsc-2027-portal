@@ -280,7 +280,7 @@ export const DoctorDetailModal: React.FC<DoctorDetailModalProps> = ({
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
                 <Shirt className="w-4 h-4 text-navy-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold text-navy-900">Extra GS T-Shirt</p>
+                  <p className="font-semibold text-navy-900">Extra GSC T-Shirt</p>
                   <p className="text-slate-600 mt-0.5">
                     {ep.extraTShirtSize
                       ? ep.extraTShirtSize === 'None'

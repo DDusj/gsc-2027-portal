@@ -1196,7 +1196,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             )}
           </div>
 
-          {/* Extra GS T-Shirt Size */}
+          {/* Extra GSC T-Shirt Size */}
           <div
             id="sec-tshirt"
             className={`p-4 rounded-2xl bg-slate-50 border space-y-3 transition-all ${
@@ -1208,7 +1208,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold text-navy-900 flex items-center gap-1.5">
                 <Shirt className="w-4 h-4 text-navy-600" />
-                Size of GS T-Shirts (if you need extra)
+                Size of GSC T-Shirts (if you need extra)
               </label>
               {form.eventPreferences.extraTShirtSize &&
                 form.eventPreferences.extraTShirtSize !== 'None' && (
