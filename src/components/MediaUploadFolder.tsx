@@ -68,7 +68,9 @@ export const MediaUploadFolder: React.FC<MediaUploadFolderProps> = ({
 
   const loadMedia = useCallback(async () => {
     setLoading(true);
-    const list = await fetchDoctorMedia(doctorId);
+    const list = (await fetchDoctorMedia(doctorId)).filter(
+      (item) => !item.folderName.startsWith('XRay:')
+    );
     setItems(list);
     onCountChange?.(list.length);
     setLoading(false);

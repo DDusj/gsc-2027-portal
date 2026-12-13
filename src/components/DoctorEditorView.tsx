@@ -48,10 +48,12 @@ import {
 } from '../data/certificationSteps';
 import { SocialIcon } from './SocialIcons';
 import { MediaUploadFolder } from './MediaUploadFolder';
+import { CaseSubmissionHub } from './CaseSubmissionHub';
 
 interface DoctorEditorViewProps {
   doctors: DoctorProfile[];
   selectedDoctorId: string;
+  currentUserName?: string;
   onSelectDoctorId: (id: string) => void;
   onSave: (id: string, patch: DoctorOverride) => Promise<void>;
   onBackToDirectory: () => void;
@@ -135,6 +137,7 @@ const RUSSAMANO_OPTIONS: {
 export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   doctors,
   selectedDoctorId,
+  currentUserName,
   onSelectDoctorId,
   onSave,
   onBackToDirectory,
@@ -434,19 +437,29 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             </div>
           )}
 
-          {/* Quick Jump to Photo & Video Upload Folder */}
+          {/* Quick Jump Links: Clinical X-Ray Case Uploads & Photo/Video Folder */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
             <span className="text-slate-500">
               Media Folder: <strong className="text-navy-900">{mediaCount} file(s)</strong> uploaded
             </span>
-            <button
-              type="button"
-              onClick={() => jumpToSection('sec-media-folder')}
-              className="inline-flex items-center gap-1.5 font-bold text-navy-800 hover:text-gold-600"
-            >
-              <FolderUp className="w-3.5 h-3.5 text-gold-600" />
-              Jump to Photo &amp; Video Upload Folder →
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => jumpToSection('sec-case-uploads')}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-xs transition-colors"
+              >
+                <FolderUp className="w-3.5 h-3.5 text-gold-300" />
+                X-Ray Case Uploads (Peer Review &amp; GSC 2027) →
+              </button>
+              <button
+                type="button"
+                onClick={() => jumpToSection('sec-media-folder')}
+                className="inline-flex items-center gap-1.5 font-bold text-navy-800 hover:text-gold-600"
+              >
+                <FolderUp className="w-3.5 h-3.5 text-gold-600" />
+                Photo &amp; Video Folder →
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1622,7 +1635,46 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </div>
         </section>
 
-        {/* SECTION 5: DRAG-AND-DROP PHOTO & VIDEO UPLOAD FOLDER */}
+        {/* SECTION 5: CLINICAL X-RAY CASE UPLOADS (PEER REVIEW & FOR GSC 2027) */}
+        <section
+          id="sec-case-uploads"
+          className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
+            highlightedSec === 'sec-case-uploads'
+              ? 'border-gold-500 ring-4 ring-gold-200/70'
+              : 'border-slate-200/80'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center">
+                <FolderUp className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-navy-900">
+                  5. X-Ray Case Uploads (Peer Review &amp; For GSC 2027)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Certification-style Pre &amp; Post X-ray uploads: unlimited single Pre/Post sets
+                  for Peer Review (present once before 1/20/2027) and 2 Pre/Post sets for GSC 2027
+                  (due 1/15/2027).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <CaseSubmissionHub
+            doctor={doctor}
+            allDoctors={doctors}
+            currentUserName={currentUserName}
+            onSave={onSave}
+            onSwitchDoctor={(targetId) => {
+              onSelectDoctorId(targetId);
+              setTimeout(() => jumpToSection('sec-case-uploads'), 120);
+            }}
+          />
+        </section>
+
+        {/* SECTION 6: DRAG-AND-DROP PHOTO & VIDEO UPLOAD FOLDER */}
         <section
           id="sec-media-folder"
           className={`bg-white rounded-2xl border shadow-card p-6 space-y-5 transition-all ${
@@ -1638,7 +1690,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
               </div>
               <div>
                 <h2 className="text-base font-bold text-navy-900">
-                  5. Photo &amp; Video Upload Folder (Drag &amp; Drop)
+                  6. Photo &amp; Video Upload Folder (Drag &amp; Drop)
                 </h2>
                 <p className="text-xs text-slate-500">
                   Drag &amp; drop clinic photos, portraits, event pictures, adjusting videos, or an

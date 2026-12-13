@@ -138,6 +138,8 @@ export interface DoctorProfile {
   attendedSessions?: string[];
   // Sessions where this doctor presented (or is scheduled to present) a clinical case
   casePresentedSessions?: string[];
+  // Structured Certification-Style Case Uploads (Peer Review & For GSC 2027)
+  caseSubmissions?: DoctorCaseSubmissions;
   // Metadata
   updatedAt?: string;
 }
@@ -168,6 +170,7 @@ export interface DoctorOverride {
   gsc2027Requirement?: Gsc2027Requirement;
   attendedSessions?: string[];
   casePresentedSessions?: string[];
+  caseSubmissions?: DoctorCaseSubmissions;
   updatedAt?: string;
 }
 
@@ -182,5 +185,80 @@ export interface DoctorMediaItem {
   sizeBytes: number;
   uploadedAt: string;
   url: string;
+}
+
+export type XraySlotKey =
+  | 'preLateral'
+  | 'preNasium'
+  | 'preVertex'
+  | 'preOther'
+  | 'postLateral'
+  | 'postNasium'
+  | 'postVertex'
+  | 'postOther';
+
+export interface UploadedXrayRef {
+  mediaId: string;
+  fileName: string;
+  url: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export type XraySetFiles = Partial<Record<XraySlotKey, UploadedXrayRef>>;
+
+export type PeerGroupReviewStatus =
+  | 'not_reviewed'
+  | 'scheduled'
+  | 'discrepancy_resubmit'
+  | 'reviewed_approved';
+
+export type GscRemoteSessionStatus =
+  | 'waiting_group_review'
+  | 'ready_for_remote'
+  | 'scheduled_remote'
+  | 'presented_completed';
+
+export interface CaseCommentEntry {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface PeerReviewCaseSet {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  files: XraySetFiles;
+  peerGroupStatus: PeerGroupReviewStatus;
+  peerGroupReviewedDate?: string;
+  gscRemoteStatus: GscRemoteSessionStatus;
+  gscRemoteSessionLabel?: string;
+  caseHistory: string;
+  questionsToGroup: string;
+  comments?: CaseCommentEntry[];
+}
+
+export interface Gsc2027CaseSet {
+  setNumber: 1 | 2;
+  title: string;
+  updatedAt?: string;
+  files: XraySetFiles;
+  submitted: boolean;
+  submittedAt?: string;
+  caseHistory: string;
+  questionsToGroup: string;
+  comments?: CaseCommentEntry[];
+}
+
+export interface DoctorCaseSubmissions {
+  teamWhatsappUrl?: string;
+  presentationCompletedOverride?: boolean;
+  presentationCompletedDate?: string;
+  peerReviewSets: PeerReviewCaseSet[];
+  gsc2027Sets: [Gsc2027CaseSet, Gsc2027CaseSet];
 }
 

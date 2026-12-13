@@ -114,6 +114,9 @@ export function guessContentType(fileName: string): string {
     webm: 'video/webm',
     m4v: 'video/mp4',
     avi: 'video/x-msvideo',
+    dcm: 'application/dicom',
+    dicom: 'application/dicom',
+    pdf: 'application/pdf',
   };
   return map[ext] || 'application/octet-stream';
 }

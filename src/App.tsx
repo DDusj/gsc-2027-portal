@@ -655,6 +655,7 @@ export default function App() {
             <DoctorEditorView
               doctors={doctors}
               selectedDoctorId={route.doctorId}
+              currentUserName={currentUser.name}
               onSelectDoctorId={(id) => navigate({ view: 'edit', doctorId: id })}
               onSave={handleSaveDoctor}
               onBackToDirectory={() => navigate({ view: 'directory' })}
