@@ -83,6 +83,8 @@ export type RoommateStatus = '' | 'Solo' | 'Looking' | 'Matched';
 export interface EventPreferences {
   preferredDrinks: string;
   dietaryRestrictions: string;
+  stayingAtHotel?: YesNoPending; // 'Yes' = Hampton Inn Carefree, 'No' = Staying elsewhere
+  alternateLodging?: string; // Where do you stay? (when stayingAtHotel === 'No')
   roomBooked?: YesNoPending;
   roommateStatus?: RoommateStatus;
   roommateDoctorId?: string;
@@ -158,6 +160,8 @@ export interface DoctorProfile {
   readingAssignment?: DoctorReadingAssignment;
   // NUCCA Certification Goal Setting & Auto-Suggested Set Schedule
   certGoals?: DoctorCertGoals;
+  // Instructor Expense Reimbursement Receipts (per GSC Instructor Agreement caps)
+  reimbursementReceipts?: InstructorReimbursementReceipt[];
   // Metadata
   updatedAt?: string;
 }
@@ -193,6 +197,7 @@ export interface DoctorOverride {
   caseSubmissions?: DoctorCaseSubmissions;
   readingAssignment?: DoctorReadingAssignment;
   certGoals?: DoctorCertGoals;
+  reimbursementReceipts?: InstructorReimbursementReceipt[];
   updatedAt?: string;
 }
 
@@ -324,4 +329,26 @@ export interface DoctorCertGoals {
   commitmentNote?: string;
   updatedAt?: string;
 }
+
+export type ReimbursementCategory = 'airfare' | 'transportation' | 'course_supplies';
+
+export type ReimbursementStatus = 'submitted' | 'approved' | 'reimbursed' | 'needs_info';
+
+export interface InstructorReimbursementReceipt {
+  id: string;
+  category: ReimbursementCategory;
+  date: string; // YYYY-MM-DD
+  vendor: string;
+  description: string;
+  amount: number;
+  mediaId?: string;
+  fileName?: string;
+  fileUrl?: string;
+  contentType?: string;
+  sizeBytes?: number;
+  status: ReimbursementStatus;
+  adminNote?: string;
+  uploadedAt: string;
+}
+
 

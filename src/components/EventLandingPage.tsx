@@ -20,13 +20,14 @@ import {
   Utensils,
 } from 'lucide-react';
 import { DoctorProfile } from '../types';
+import { HAMPTON_BOOKING_URL } from '../utils/doctorHelpers';
 
 interface EventLandingPageProps {
   doctors: DoctorProfile[];
   canAccessDirectory?: boolean;
   onGoDirectory: () => void;
   onGoProgress: () => void;
-  onGoEdit: (doctorId?: string) => void;
+  onGoEdit: (doctorId?: string, focusSection?: string) => void;
 }
 
 // Wednesday, February 3, 2027 at 7:00 PM MST (Arizona Time, UTC-7 — Arizona does not observe DST)
@@ -47,56 +48,344 @@ function computeTimeLeft() {
   return { days, hours, minutes, seconds, started: diff === 0 };
 }
 
-const SCHEDULE_DAYS = [
+interface CalendarEventBlock {
+  id: string;
+  startHour: number; // e.g., 5.5 for 5:30 AM, 17 for 5:00 PM
+  endHour: number;   // e.g., 6.5 for 6:30 AM, 21 for 9:00 PM
+  timeLabel: string;
+  title: string;
+  subtitle: string;
+  kind: 'class' | 'xray' | 'practice' | 'service' | 'special';
+  targetSection?: string; // Deep-link section ID on Individual Page
+  ctaLabel?: string;
+}
+
+interface CalendarDayColumn {
+  key: string;
+  dayShort: string;
+  dayFull: string;
+  dateNum: string;
+  monthLabel: string;
+  tag: string;
+  mealNote: string;
+  events: CalendarEventBlock[];
+}
+
+// Calendar spans 5:00 AM (5) to 11:00 PM (23) = 18 hours
+const CAL_START_HOUR = 5;
+const CAL_END_HOUR = 23;
+const CAL_PX_PER_HOUR = 58;
+const CAL_TOTAL_HEIGHT = (CAL_END_HOUR - CAL_START_HOUR) * CAL_PX_PER_HOUR;
+
+const CAL_HOUR_MARKS = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+
+function formatHourAxis(h: number): string {
+  if (h === 12) return '12 PM';
+  if (h > 12) return `${h - 12} PM`;
+  return `${h} AM`;
+}
+
+const CALENDAR_DAYS: CalendarDayColumn[] = [
   {
-    day: 'Wednesday',
-    date: 'Feb 3, 2027',
-    time: '7:00 PM – 9:00 PM',
-    title: 'Opening Event',
-    preClass: null as string | null,
-    xraySlots: ['5:00 PM – 6:00 PM (1-hr slot)'],
-    meals: 'Evening Welcome · Optional Dinner (Not Included)',
-    highlight: 'Course officially begins · All 4 days required · Optional Wed group dinner (not included)',
-    accent: 'border-navy-200 bg-white',
-    badge: 'bg-navy-900 text-white',
+    key: 'tue',
+    dayShort: 'Tue',
+    dayFull: 'Tuesday',
+    dateNum: '2',
+    monthLabel: 'Feb 2027',
+    tag: 'Pre-Course',
+    mealNote: 'Instructors check-in (GSC booked)',
+    events: [
+      {
+        id: 'tue-service',
+        startHour: 17,
+        endHour: 21,
+        timeLabel: 'Evening (Pre-Course)',
+        title: 'Dr. Michael Russamano Service',
+        subtitle: 'Advance reservation required · Unreserved requests not accepted',
+        kind: 'service',
+        targetSection: 'sec-russamano',
+        ctaLabel: 'Reserve Slot →',
+      },
+    ],
   },
   {
-    day: 'Thursday',
-    date: 'Feb 4, 2027',
-    time: '9:00 AM – 9:00 PM',
-    title: 'Full-Day Intensive & Practice',
-    preClass: '8:30 AM – 9:00 AM · Adjustment Practice & Eval (w/ Group Leaders)',
-    xraySlots: ['5:30 AM – 6:30 AM', '6:30 AM – 7:30 AM', '9:30 PM – 10:30 PM'],
-    meals: 'Lunch & Dinner Included',
-    highlight: 'Please RSVP for Thursday Dinner (+ any paid guests)',
-    accent: 'border-gold-200 bg-white',
-    badge: 'bg-gold-600 text-white',
+    key: 'wed',
+    dayShort: 'Wed',
+    dayFull: 'Wednesday',
+    dateNum: '3',
+    monthLabel: 'Feb 2027',
+    tag: 'Day 1 · Required',
+    mealNote: 'Optional Dinner (Not Included)',
+    events: [
+      {
+        id: 'wed-service',
+        startHour: 9,
+        endHour: 16,
+        timeLabel: 'Daytime (Pre-Course)',
+        title: 'Dr. Michael Russamano Service',
+        subtitle: 'Advance reservation required · Offered Tue evening & Wed only',
+        kind: 'service',
+        targetSection: 'sec-russamano',
+        ctaLabel: 'Reserve Slot →',
+      },
+      {
+        id: 'wed-xray-1700',
+        startHour: 17,
+        endHour: 18,
+        timeLabel: '5:00 – 6:00 PM',
+        title: 'X-Ray Positioning Practice / Practical',
+        subtitle: '1-hr slot · Pick Top 3 (FCFS)',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+      {
+        id: 'wed-opening',
+        startHour: 19,
+        endHour: 21,
+        timeLabel: '7:00 – 9:00 PM',
+        title: 'GSC 2027 Opening Event',
+        subtitle: 'Hampton Inn Carefree · Required attendance',
+        kind: 'class',
+      },
+    ],
   },
   {
-    day: 'Friday',
-    date: 'Feb 5, 2027',
-    time: '8:00 AM – 5:00 PM',
-    title: 'Course Sessions & Special Event',
-    preClass: '7:30 AM – 8:00 AM · Adjustment Practice & Eval (w/ Group Leaders)',
-    xraySlots: ['5:30 AM – 6:30 AM', '6:30 AM – 7:30 AM'],
-    meals: 'Lunch & Dinner Included',
-    highlight: 'Special Event from 6:00 PM – 9:00 PM · RSVP for Friday Dinner',
-    accent: 'border-gold-300 bg-gold-50/30',
-    badge: 'bg-gold-600 text-white',
+    key: 'thu',
+    dayShort: 'Thu',
+    dayFull: 'Thursday',
+    dateNum: '4',
+    monthLabel: 'Feb 2027',
+    tag: 'Day 2 · Required',
+    mealNote: 'Lunch & Dinner Included',
+    events: [
+      {
+        id: 'thu-xray-0530',
+        startHour: 5.5,
+        endHour: 6.5,
+        timeLabel: '5:30 – 6:30 AM',
+        title: 'X-Ray Positioning Practical',
+        subtitle: '1-hr · Top 3 FCFS',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+      {
+        id: 'thu-xray-0630',
+        startHour: 6.5,
+        endHour: 7.5,
+        timeLabel: '6:30 – 7:30 AM',
+        title: 'X-Ray Positioning Practical',
+        subtitle: '1-hr · Top 3 FCFS',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+      {
+        id: 'thu-adj-0830',
+        startHour: 8.5,
+        endHour: 9.0,
+        timeLabel: '8:30 – 9:00 AM',
+        title: 'Adjustment Practice & Eval',
+        subtitle: 'All Doctors · w/ 2 Group Leaders',
+        kind: 'practice',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Pick Leaders →',
+      },
+      {
+        id: 'thu-class',
+        startHour: 9,
+        endHour: 21,
+        timeLabel: '9:00 AM – 9:00 PM',
+        title: 'Full-Day Intensive & Hands-On Practice',
+        subtitle: 'Lunch & Dinner Included · RSVP for Thu Dinner (+ paid guests)',
+        kind: 'class',
+        targetSection: 'sec-dinner',
+        ctaLabel: 'Dinner RSVP →',
+      },
+      {
+        id: 'thu-xray-2130',
+        startHour: 21.5,
+        endHour: 22.5,
+        timeLabel: '9:30 – 10:30 PM',
+        title: 'X-Ray Positioning Practical',
+        subtitle: '1-hr · Top 3 FCFS',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+    ],
   },
   {
-    day: 'Saturday',
-    date: 'Feb 6, 2027',
-    time: '8:00 AM – 5:00 PM',
-    title: 'Final Day & Official Group Photo',
-    preClass: '7:30 AM – 8:00 AM · Adjustment Practice & Eval (w/ Group Leaders)',
-    xraySlots: ['5:30 AM – 6:30 AM', '6:30 AM – 7:30 AM'],
-    meals: 'Lunch Included · Optional Dinner (Not Included)',
-    highlight: 'Closing mastery sessions, GSC 2027 Group Photo & optional Sat dinner (not included)',
-    accent: 'border-navy-200 bg-white',
-    badge: 'bg-navy-900 text-white',
+    key: 'fri',
+    dayShort: 'Fri',
+    dayFull: 'Friday',
+    dateNum: '5',
+    monthLabel: 'Feb 2027',
+    tag: 'Day 3 · Required',
+    mealNote: 'Lunch & Dinner Included',
+    events: [
+      {
+        id: 'fri-xray-0530',
+        startHour: 5.5,
+        endHour: 6.5,
+        timeLabel: '5:30 – 6:30 AM',
+        title: 'X-Ray Positioning Practical',
+        subtitle: '1-hr · Top 3 FCFS',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+      {
+        id: 'fri-xray-0630',
+        startHour: 6.5,
+        endHour: 7.5,
+        timeLabel: '6:30 – 7:30 AM',
+        title: 'X-Ray Positioning Practical',
+        subtitle: '1-hr · Top 3 FCFS',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+      {
+        id: 'fri-adj-0730',
+        startHour: 7.5,
+        endHour: 8.0,
+        timeLabel: '7:30 – 8:00 AM',
+        title: 'Adjustment Practice & Eval',
+        subtitle: 'All Doctors · w/ 2 Group Leaders',
+        kind: 'practice',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Pick Leaders →',
+      },
+      {
+        id: 'fri-class',
+        startHour: 8.0,
+        endHour: 17,
+        timeLabel: '8:00 AM – 5:00 PM',
+        title: 'Course Sessions & Carefree Office Hands-On',
+        subtitle: 'Lunch Included · Exclusive clinic adjusting & review',
+        kind: 'class',
+      },
+      {
+        id: 'fri-special',
+        startHour: 18,
+        endHour: 21,
+        timeLabel: '6:00 – 9:00 PM',
+        title: 'Special Event & Friday Dinner',
+        subtitle: 'Dinner Included · RSVP (+ any paid guests)',
+        kind: 'special',
+        targetSection: 'sec-dinner',
+        ctaLabel: 'Dinner RSVP →',
+      },
+    ],
+  },
+  {
+    key: 'sat',
+    dayShort: 'Sat',
+    dayFull: 'Saturday',
+    dateNum: '6',
+    monthLabel: 'Feb 2027',
+    tag: 'Day 4 · Required',
+    mealNote: 'Lunch Included · Opt. Dinner',
+    events: [
+      {
+        id: 'sat-xray-0530',
+        startHour: 5.5,
+        endHour: 6.5,
+        timeLabel: '5:30 – 6:30 AM',
+        title: 'X-Ray Positioning Practical',
+        subtitle: '1-hr · Top 3 FCFS',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+      {
+        id: 'sat-xray-0630',
+        startHour: 6.5,
+        endHour: 7.5,
+        timeLabel: '6:30 – 7:30 AM',
+        title: 'X-Ray Positioning Practical',
+        subtitle: '1-hr · Top 3 FCFS',
+        kind: 'xray',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Sign Up →',
+      },
+      {
+        id: 'sat-adj-0730',
+        startHour: 7.5,
+        endHour: 8.0,
+        timeLabel: '7:30 – 8:00 AM',
+        title: 'Adjustment Practice & Eval',
+        subtitle: 'All Doctors · w/ 2 Group Leaders',
+        kind: 'practice',
+        targetSection: 'sec-practical-slots',
+        ctaLabel: 'Pick Leaders →',
+      },
+      {
+        id: 'sat-class',
+        startHour: 8.0,
+        endHour: 17,
+        timeLabel: '8:00 AM – 5:00 PM',
+        title: 'Final Day Mastery & Official Group Photo',
+        subtitle: 'Lunch Included · Closing sessions & GSC 2027 Group Photo',
+        kind: 'class',
+      },
+      {
+        id: 'sat-dinner',
+        startHour: 18.5,
+        endHour: 21,
+        timeLabel: 'Evening (Optional)',
+        title: 'Optional Group Dinner / Instructor Debrief',
+        subtitle: 'Participants: optional dinner (not included) · Instructors: Dickholtz debrief dinner',
+        kind: 'special',
+        targetSection: 'sec-dinner',
+        ctaLabel: 'RSVP →',
+      },
+    ],
   },
 ];
+
+const EVENT_KIND_STYLE: Record<
+  CalendarEventBlock['kind'],
+  { bg: string; border: string; title: string; time: string; hover: string }
+> = {
+  class: {
+    bg: 'bg-navy-900 text-white',
+    border: 'border-navy-950',
+    title: 'text-white',
+    time: 'text-gold-300',
+    hover: 'hover:bg-navy-800',
+  },
+  xray: {
+    bg: 'bg-sky-50 text-sky-950',
+    border: 'border-sky-300 border-l-4 border-l-sky-600',
+    title: 'text-sky-950',
+    time: 'text-sky-700',
+    hover: 'hover:bg-sky-100 hover:border-sky-500',
+  },
+  practice: {
+    bg: 'bg-violet-50 text-violet-950',
+    border: 'border-violet-300 border-l-4 border-l-violet-600',
+    title: 'text-violet-950',
+    time: 'text-violet-700',
+    hover: 'hover:bg-violet-100 hover:border-violet-500',
+  },
+  service: {
+    bg: 'bg-amber-50 text-amber-950',
+    border: 'border-amber-300 border-l-4 border-l-gold-600',
+    title: 'text-amber-950',
+    time: 'text-amber-800',
+    hover: 'hover:bg-amber-100 hover:border-amber-500',
+  },
+  special: {
+    bg: 'bg-emerald-50 text-emerald-950',
+    border: 'border-emerald-300 border-l-4 border-l-emerald-600',
+    title: 'text-emerald-950',
+    time: 'text-emerald-800',
+    hover: 'hover:bg-emerald-100 hover:border-emerald-500',
+  },
+};
 
 export const EventLandingPage: React.FC<EventLandingPageProps> = ({
   doctors,
@@ -337,7 +626,7 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
             </div>
           </div>
           <button
-            onClick={() => onGoEdit()}
+            onClick={() => onGoEdit(undefined, 'sec-russamano')}
             className="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 shadow-sm"
           >
             Reserve My Slot
@@ -345,142 +634,279 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
           </button>
         </div>
 
-        {/* 4-Day Schedule Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {SCHEDULE_DAYS.map((item) => (
-            <div
-              key={item.day}
-              className={`rounded-2xl border p-5 shadow-sm flex flex-col justify-between gap-4 ${item.accent}`}
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${item.badge}`}>
-                    {item.day}
-                  </span>
-                  <span className="text-xs font-bold text-slate-500">{item.date}</span>
-                </div>
-                <div className="text-lg font-extrabold text-navy-950 tracking-tight">
-                  {item.time}
-                </div>
-                <h3 className="text-sm font-bold text-navy-900">{item.title}</h3>
+        {/* Interactive Calendar Legend */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200/90 px-4 py-3 text-[11px]">
+          <div className="flex flex-wrap items-center gap-3 font-semibold text-slate-700">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-navy-900" />
+              Required Class / Opening
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-sky-500" />
+              X-Ray Positioning Practical (1-hr · Top 3 FCFS)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-violet-600" />
+              Adjustment Practice &amp; Eval (Everyone · 2 Group Leaders)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-gold-500" />
+              Dr. Russamano Service
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-emerald-600" />
+              Special Event / Dinner
+            </span>
+          </div>
+          <span className="text-[11px] font-bold text-navy-800">
+            Click any highlighted slot to jump to Sign-Up on your Individual Page →
+          </span>
+        </div>
 
-                {/* Pre-Class Adjustment Practice & X-Ray Positioning Slots */}
-                <div className="space-y-1.5 pt-1">
-                  {item.preClass && (
-                    <div className="rounded-lg bg-violet-50 border border-violet-200 px-2.5 py-1.5 text-[10.5px] font-semibold text-violet-950 leading-snug">
-                      <span className="font-extrabold uppercase tracking-wider text-[9.5px] text-violet-700 block">
-                        30 Min Before Class
-                      </span>
-                      {item.preClass}
-                    </div>
-                  )}
-                  {item.xraySlots.length > 0 && (
-                    <div className="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1.5 text-[10.5px] text-sky-950 leading-snug">
-                      <span className="font-extrabold uppercase tracking-wider text-[9.5px] text-sky-700 block">
-                        X-Ray Positioning Practice / Practical
-                      </span>
-                      <div className="font-semibold mt-0.5 space-y-0.5">
-                        {item.xraySlots.map((slot) => (
-                          <div key={slot}>• {slot}</div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+        {/* Desktop Time-Grid Calendar (Tue Feb 2 – Sat Feb 6, 2027) */}
+        <div className="hidden lg:block rounded-3xl border border-slate-200 bg-white shadow-card overflow-hidden">
+          {/* Day Column Headers */}
+          <div className="grid grid-cols-[68px_repeat(5,minmax(0,1fr))] border-b border-slate-200 bg-slate-50/90">
+            <div className="p-3 border-r border-slate-200 flex items-end justify-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              MST
+            </div>
+            {CALENDAR_DAYS.map((col, idx) => (
+              <div
+                key={col.key}
+                className={`p-3.5 ${idx < CALENDAR_DAYS.length - 1 ? 'border-r border-slate-200' : ''} ${
+                  col.key === 'tue' ? 'bg-amber-50/40' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                    {col.dayShort} · {col.monthLabel}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${
+                      col.key === 'tue'
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-navy-900 text-gold-300'
+                    }`}
+                  >
+                    {col.tag}
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-2xl font-extrabold text-navy-950 leading-none">
+                    Feb {col.dateNum}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500">{col.dayFull}</span>
+                </div>
+                <div className="mt-1.5 inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700">
+                  <Utensils className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{col.mealNote}</span>
                 </div>
               </div>
+            ))}
+          </div>
 
-              <div className="pt-3 border-t border-slate-100 space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                  <Utensils className="w-3.5 h-3.5" />
-                  {item.meals}
+          {/* Hourly Time Grid + Positioned Event Blocks */}
+          <div
+            className="grid grid-cols-[68px_repeat(5,minmax(0,1fr))] relative"
+            style={{ height: `${CAL_TOTAL_HEIGHT}px` }}
+          >
+            {/* Left Time Axis */}
+            <div className="relative border-r border-slate-200 bg-slate-50/50">
+              {CAL_HOUR_MARKS.map((h) => (
+                <div
+                  key={h}
+                  style={{ top: `${(h - CAL_START_HOUR) * CAL_PX_PER_HOUR}px` }}
+                  className="absolute left-0 right-0 -translate-y-2 text-right pr-2.5 text-[10px] font-bold text-slate-400 tabular-nums select-none"
+                >
+                  {formatHourAxis(h)}
                 </div>
-                <p className="text-[11.5px] text-slate-500 leading-snug">{item.highlight}</p>
+              ))}
+            </div>
+
+            {/* 5 Day Columns */}
+            {CALENDAR_DAYS.map((col, idx) => (
+              <div
+                key={col.key}
+                className={`relative ${
+                  idx < CALENDAR_DAYS.length - 1 ? 'border-r border-slate-200/80' : ''
+                } ${col.key === 'tue' ? 'bg-amber-50/15' : 'bg-white'}`}
+              >
+                {/* Horizontal Hour Guide Lines */}
+                {CAL_HOUR_MARKS.map((h) => (
+                  <div
+                    key={h}
+                    style={{ top: `${(h - CAL_START_HOUR) * CAL_PX_PER_HOUR}px` }}
+                    className="absolute left-0 right-0 border-t border-slate-100 pointer-events-none"
+                  />
+                ))}
+
+                {/* Event Blocks */}
+                {col.events.map((ev) => {
+                  const top = (ev.startHour - CAL_START_HOUR) * CAL_PX_PER_HOUR + 1;
+                  const rawHeight = (ev.endHour - ev.startHour) * CAL_PX_PER_HOUR - 2;
+                  const height = Math.max(rawHeight, 26);
+                  const style = EVENT_KIND_STYLE[ev.kind];
+                  const isHalfHour = height < 44;
+                  const isCompact = height < 68;
+                  const clickable = Boolean(ev.targetSection);
+
+                  const inner = (
+                    <div className="h-full flex flex-col justify-center overflow-hidden">
+                      {isHalfHour ? (
+                        <div className="flex items-center justify-between gap-1 min-w-0">
+                          <span className={`text-[10px] font-extrabold truncate ${style.title}`}>
+                            {ev.timeLabel.split('–')[0].trim()} · {ev.title}
+                          </span>
+                          {ev.ctaLabel && (
+                            <span className="text-[9px] font-extrabold text-violet-800 shrink-0 underline">
+                              {ev.ctaLabel}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <span
+                              className={`text-[9.5px] font-extrabold uppercase tracking-tight leading-none truncate ${style.time}`}
+                            >
+                              {ev.timeLabel}
+                            </span>
+                            {ev.ctaLabel && (
+                              <span
+                                className={`text-[9px] font-extrabold shrink-0 underline ${
+                                  ev.kind === 'class' ? 'text-gold-300' : 'text-navy-800'
+                                }`}
+                              >
+                                {ev.ctaLabel}
+                              </span>
+                            )}
+                          </div>
+                          <p
+                            className={`font-extrabold leading-tight truncate ${
+                              isCompact ? 'text-[10.5px] mt-0.5' : 'text-xs mt-1'
+                            } ${style.title}`}
+                          >
+                            {ev.title}
+                          </p>
+                          {!isCompact && (
+                            <p
+                              className={`text-[10px] leading-snug mt-0.5 line-clamp-3 ${
+                                ev.kind === 'class' ? 'text-navy-100' : 'text-slate-600'
+                              }`}
+                            >
+                              {ev.subtitle}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+
+                  if (clickable) {
+                    return (
+                      <button
+                        key={ev.id}
+                        type="button"
+                        onClick={() => onGoEdit(undefined, ev.targetSection)}
+                        style={{ top: `${top}px`, height: `${height}px` }}
+                        title={`${ev.title} (${ev.timeLabel}) — Click to open sign-up on Individual Page`}
+                        className={`absolute left-1 right-1 rounded-xl border px-2 py-1 text-left transition-all shadow-xs cursor-pointer ${style.bg} ${style.border} ${style.hover}`}
+                      >
+                        {inner}
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={ev.id}
+                      style={{ top: `${top}px`, height: `${height}px` }}
+                      className={`absolute left-1 right-1 rounded-xl border px-2.5 py-1.5 shadow-xs ${style.bg} ${style.border}`}
+                    >
+                      {inner}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Mobile / Tablet Chronological Calendar Agenda */}
+        <div className="lg:hidden space-y-4">
+          {CALENDAR_DAYS.map((col) => (
+            <div
+              key={col.key}
+              className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+            >
+              <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-sm font-extrabold text-navy-950">
+                    {col.dayFull}, Feb {col.dateNum}, 2027
+                  </span>
+                  <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">{col.mealNote}</p>
+                </div>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                    col.key === 'tue'
+                      ? 'bg-amber-100 text-amber-900'
+                      : 'bg-navy-900 text-gold-300'
+                  }`}
+                >
+                  {col.tag}
+                </span>
+              </div>
+              <div className="p-3 space-y-2">
+                {col.events.map((ev) => {
+                  const style = EVENT_KIND_STYLE[ev.kind];
+                  const clickable = Boolean(ev.targetSection);
+                  const content = (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-[10.5px] font-extrabold ${style.time}`}>
+                          {ev.timeLabel}
+                        </span>
+                        {ev.ctaLabel && (
+                          <span
+                            className={`text-[10.5px] font-extrabold underline ${
+                              ev.kind === 'class' ? 'text-gold-300' : 'text-navy-800'
+                            }`}
+                          >
+                            {ev.ctaLabel}
+                          </span>
+                        )}
+                      </div>
+                      <p className={`text-xs font-extrabold mt-0.5 ${style.title}`}>{ev.title}</p>
+                      <p
+                        className={`text-[11px] mt-0.5 ${
+                          ev.kind === 'class' ? 'text-navy-100' : 'text-slate-600'
+                        }`}
+                      >
+                        {ev.subtitle}
+                      </p>
+                    </>
+                  );
+                  return clickable ? (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onClick={() => onGoEdit(undefined, ev.targetSection)}
+                      className={`w-full text-left rounded-xl border p-3 transition-all ${style.bg} ${style.border} ${style.hover}`}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <div
+                      key={ev.id}
+                      className={`rounded-xl border p-3 ${style.bg} ${style.border}`}
+                    >
+                      {content}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Dedicated Practical & Pre-Class Practice Highlight Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-2xl bg-gradient-to-br from-sky-50 via-white to-slate-50 border-2 border-sky-200 p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-sky-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                  1-Hour Slots · First Come, First Served
-                </span>
-                <span className="text-[11px] font-bold text-sky-900">Choose Top 3 Spots</span>
-              </div>
-              <h3 className="text-base font-extrabold text-navy-950">
-                X-Ray Positioning Practice / Practical
-              </h3>
-              <p className="text-xs text-slate-700 leading-relaxed">
-                Select your <strong>Top 3 preferred 1-hour slots</strong> on your Individual Page
-                and you will be assigned on a <strong>first-come, first-served</strong> basis:
-              </p>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-navy-900 pt-1">
-                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
-                  <strong>Wed Feb 3:</strong> 5:00 PM
-                </div>
-                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
-                  <strong>Thu Feb 4:</strong> 5:30 AM, 6:30 AM, 9:30 PM
-                </div>
-                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
-                  <strong>Fri Feb 5:</strong> 5:30 AM, 6:30 AM
-                </div>
-                <div className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5">
-                  <strong>Sat Feb 6:</strong> 5:30 AM, 6:30 AM
-                </div>
-              </div>
-            </div>
-            <div>
-              <button
-                onClick={() => onGoEdit()}
-                className="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
-              >
-                Choose My Top 3 X-Ray Slots
-                <ArrowRight className="w-3.5 h-3.5 text-gold-300" />
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-gradient-to-br from-violet-50 via-white to-slate-50 border-2 border-violet-200 p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-violet-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                  30 Min Before Regular Class
-                </span>
-                <span className="text-[11px] font-bold text-violet-900">2 Leaders per Group</span>
-              </div>
-              <h3 className="text-base font-extrabold text-navy-950">
-                Adjustment Practice &amp; Evaluation with Group Leaders
-              </h3>
-              <p className="text-xs text-slate-700 leading-relaxed">
-                Held daily <strong>30 minutes before regular class</strong> — each Peer Review
-                Group picks <strong>two Group Leaders</strong> to lead hands-on adjustment practice
-                and peer evaluation:
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px] font-semibold text-navy-900 pt-1">
-                <div className="rounded-lg bg-white border border-violet-200 px-2.5 py-1.5">
-                  <strong>Thu Feb 4:</strong> 8:30 – 9:00 AM
-                </div>
-                <div className="rounded-lg bg-white border border-violet-200 px-2.5 py-1.5">
-                  <strong>Fri Feb 5:</strong> 7:30 – 8:00 AM
-                </div>
-                <div className="rounded-lg bg-white border border-violet-200 px-2.5 py-1.5">
-                  <strong>Sat Feb 6:</strong> 7:30 – 8:00 AM
-                </div>
-              </div>
-            </div>
-            <div>
-              <button
-                onClick={() => onGoEdit()}
-                className="px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
-              >
-                Pick 2 Group Leaders
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -546,26 +972,43 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                       (480) 476-9200
                     </a>
                   </div>
+                  <div className="rounded-xl bg-amber-50/90 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950">
+                    <strong>GSC Instructors:</strong> Your hotel room is{' '}
+                    <strong>booked directly by GSC from Tuesday (Feb 2) to Sunday (Feb 7)</strong> — no
+                    need to book separately.
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 pt-2 border-t border-slate-100">
+                <div className="space-y-2.5 pt-2 border-t border-slate-100">
                   <a
-                    href="https://www.google.com/maps/search/?api=1&query=Hampton+Inn+Carefree+2+Easy+St+Carefree+AZ+85377"
+                    href={HAMPTON_BOOKING_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-gold-300" />
-                    Open in Google Maps
-                    <ExternalLink className="w-3 h-3" />
+                    <Hotel className="w-4 h-4" />
+                    Book GSC 2027 Group Rate Room (Hampton Inn)
+                    <ExternalLink className="w-3.5 h-3.5" />
                   </a>
-                  <a
-                    href="tel:+14804769200"
-                    className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    Call Hotel
-                  </a>
+                  <div className="flex flex-wrap gap-2.5">
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=Hampton+Inn+Carefree+2+Easy+St+Carefree+AZ+85377"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-gold-300" />
+                      Open in Google Maps
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href="tel:+14804769200"
+                      className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      Call Hotel
+                    </a>
+                  </div>
                 </div>
               </div>
             </article>

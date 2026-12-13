@@ -19,7 +19,9 @@ import {
   Copy,
   ExternalLink,
   FolderUp,
+  Hotel,
   Image as ImageIcon,
+  Receipt,
   RefreshCw,
   Save,
   Share2,
@@ -45,8 +47,10 @@ import {
 } from '../types';
 import {
   CANDIDACY_LEVELS,
+  HAMPTON_BOOKING_URL,
   SOCIAL_PLATFORMS,
   XRAY_PRACTICAL_SLOTS,
+  computeReimbursementTotals,
   formatMemberName,
   formatSocialUrl,
   getCompletionReport,
@@ -66,6 +70,7 @@ import { MediaUploadFolder } from './MediaUploadFolder';
 import { CaseSubmissionHub } from './CaseSubmissionHub';
 import { ReadingAssignmentView } from './ReadingAssignmentView';
 import { CertificationGoalPlanner } from './CertificationGoalPlanner';
+import { InstructorReimbursementHub } from './InstructorReimbursementHub';
 
 interface DoctorEditorViewProps {
   doctors: DoctorProfile[];
@@ -77,6 +82,8 @@ interface DoctorEditorViewProps {
   canSwitchProfile?: boolean;
   initialCaseTab?: 'peer_review' | 'gsc_2027';
   focusCaseSectionKey?: number;
+  focusSectionId?: string;
+  focusSectionKey?: number;
   onSelectDoctorId: (id: string) => void;
   onSave: (id: string, patch: DoctorOverride) => Promise<void>;
   onBackToDirectory: () => void;
@@ -169,6 +176,8 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   canSwitchProfile = true,
   initialCaseTab,
   focusCaseSectionKey,
+  focusSectionId,
+  focusSectionKey,
   onSelectDoctorId,
   onSave,
   onBackToDirectory,
@@ -284,13 +293,16 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     );
 
     const ep = d.eventPreferences;
-    const hotelDone =
-      Boolean(ep.roomBooked) &&
-      Boolean(
-        ep.roommateStatus === 'Solo' ||
-          ep.roommateStatus === 'Looking' ||
-          (ep.roommateStatus === 'Matched' && Boolean(ep.roommateDoctorId))
-      );
+    const hotelDone = d.isInstructor
+      ? true
+      : ep.stayingAtHotel === 'No'
+        ? Boolean((ep.alternateLodging || '').trim())
+        : Boolean(ep.roomBooked) &&
+          Boolean(
+            ep.roommateStatus === 'Solo' ||
+              ep.roommateStatus === 'Looking' ||
+              (ep.roommateStatus === 'Matched' && Boolean(ep.roommateDoctorId))
+          );
     const prefsDone =
       hotelDone &&
       Boolean(ep.preferredDrinks.trim()) &&
@@ -393,6 +405,22 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     }, 120);
     return () => clearTimeout(t);
   }, [focusCaseSectionKey, doctor.id]);
+
+  // Deep-link jump directly to a target section (e.g. sec-practical-slots, sec-russamano, sec-dinner)
+  useEffect(() => {
+    if (!focusSectionId || !focusSectionKey) return;
+    const parentKey = getParentSectionKey(focusSectionId);
+    setCollapsedSections((prev) => ({ ...prev, [parentKey]: false }));
+    const t = setTimeout(() => {
+      const el = document.getElementById(focusSectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setHighlightedSec(focusSectionId);
+        setTimeout(() => setHighlightedSec(null), 2200);
+      }
+    }, 140);
+    return () => clearTimeout(t);
+  }, [focusSectionId, focusSectionKey, doctor.id]);
 
   // Debounced auto-save 800ms after any user edit
   useEffect(() => {
@@ -975,6 +1003,68 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
           </button>
         </div>
       )}
+
+      {(doctor.credential === 'GSC Instructor' || doctor.credential === 'GSC Director') && (() => {
+        const receipts = doctor.reimbursementReceipts || [];
+        const rTotals = computeReimbursementTotals(receipts);
+        return (
+          <section
+            id="sec-reimbursements"
+            className={`bg-white rounded-2xl border-2 border-gold-300/90 shadow-card p-6 transition-all ${
+              collapsedSections['sec-reimbursements'] ? '' : 'space-y-5'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => toggleSectionCollapse('sec-reimbursements')}
+              className={`w-full flex items-center justify-between gap-3 text-left ${
+                collapsedSections['sec-reimbursements'] ? '' : 'border-b border-slate-100 pb-3.5'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
+                  <Receipt className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-bold text-navy-950">
+                      Instructor Expense Reimbursements (GSC Agreement)
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full bg-gold-100 text-gold-900 border border-gold-300 text-[10px] font-extrabold uppercase">
+                      Instructors Only
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Hotel booked by GSC (Tue–Sun · no need to book) · Upload Airfare (cap $500),
+                    Transportation (cap $300), or Approved Course Supply receipts
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">
+                  {receipts.length} {receipts.length === 1 ? 'Receipt' : 'Receipts'} · $
+                  {rTotals.totalReimbursable.toFixed(2)}
+                </span>
+                {collapsedSections['sec-reimbursements'] ? (
+                  <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+                ) : (
+                  <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+                )}
+              </div>
+            </button>
+
+            {!collapsedSections['sec-reimbursements'] && (
+              <InstructorReimbursementHub
+                doctor={doctor}
+                receipts={receipts}
+                onSaveReceipts={async (next) => {
+                  await onSave(doctor.id, { reimbursementReceipts: next });
+                }}
+              />
+            )}
+          </section>
+        );
+      })()}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* SECTION 1: PERSONAL INFO & CANDIDACY LEVEL */}
@@ -1788,15 +1878,66 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
 
           {/* Hotel Room Booked & Synced Roommate */}
           {(() => {
+            if (doctor.isInstructor) {
+              return (
+                <div
+                  id="sec-hotel"
+                  className={`p-5 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/50 border-2 space-y-4 transition-all ${
+                    highlightedSec === 'sec-hotel'
+                      ? 'border-gold-500 ring-4 ring-gold-200/70'
+                      : 'border-emerald-200'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <BedDouble className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+                          ✓ Booked &amp; Paid by GSC · No Need to Book
+                        </span>
+                        <h3 className="text-sm font-extrabold text-navy-950">
+                          Instructor Hotel Accommodation — Hampton Inn Carefree
+                        </h3>
+                        <p className="text-xs text-slate-700 mt-0.5">
+                          Your hotel room at <strong>Hampton Inn Carefree</strong> (2 Easy St,
+                          Carefree, AZ 85377) will be{' '}
+                          <strong>booked directly by GSC from Tuesday, Feb 2 to Sunday, Feb 7, 2027</strong>.
+                          You do not need to book a room yourself.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-navy-800 mb-1">
+                      Room Preference or Arrival / Departure Notes (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.eventPreferences.roommateNotes || ''}
+                      onChange={(e) => updatePref('roommateNotes', e.target.value)}
+                      placeholder="e.g. Ground floor single room requested, arriving Monday evening, etc."
+                      className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+              );
+            }
+
             const otherMembers = doctors
               .filter((d) => d.id !== doctor.id)
               .sort((a, b) => a.lastName.localeCompare(b.lastName));
             const lookingMembers = otherMembers.filter(
-              (d) => d.eventPreferences.roommateStatus === 'Looking'
+              (d) =>
+                d.eventPreferences.stayingAtHotel !== 'No' &&
+                d.eventPreferences.roommateStatus === 'Looking'
             );
             const matchedMate = form.eventPreferences.roommateDoctorId
               ? doctors.find((d) => d.id === form.eventPreferences.roommateDoctorId) || null
               : null;
+            const notStayingAtHotel = form.eventPreferences.stayingAtHotel === 'No';
 
             return (
               <div
@@ -1807,7 +1948,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     : 'border-sky-200/90'
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5">
                     <div className="w-9 h-9 rounded-xl bg-navy-900 text-gold-300 flex items-center justify-center shrink-0">
                       <BedDouble className="w-4.5 h-4.5" />
@@ -1817,23 +1958,86 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                         Hotel Room &amp; Roommate (Hampton Inn Carefree)
                       </h3>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        Let us know if your hotel room is booked and whether you are sharing with
-                        another GSC 2027 member — selecting a roommate{' '}
-                        <strong>automatically syncs both profiles</strong>.
+                        Book with the GSC group rate link, tell us if you&apos;re staying by
+                        yourself or sharing (<strong>automatically syncs both profiles</strong>), or
+                        let us know where you&apos;re staying if outside the hotel.
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold border border-sky-200">
-                    <RefreshCw className="w-3 h-3" />
-                    2-Way Member Sync
-                  </span>
+                  <a
+                    href={HAMPTON_BOOKING_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 text-xs font-extrabold shadow-xs transition-colors shrink-0"
+                  >
+                    <Hotel className="w-3.5 h-3.5" />
+                    Book Hotel (GSC Group Link)
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
 
+                {/* Staying at Hampton Inn Carefree vs Not staying at hotel */}
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-navy-900">
+                      Are you staying at Hampton Inn Carefree?
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Official GSC 2027 course hotel · 2 Easy St, Carefree, AZ 85377
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updatePref('stayingAtHotel', 'Yes');
+                      }}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-all ${
+                        !notStayingAtHotel
+                          ? 'bg-navy-900 text-white border-navy-900'
+                          : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                      }`}
+                    >
+                      Yes, Staying at Hampton Inn
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updatePref('stayingAtHotel', 'No');
+                        updatePref('roomBooked', '');
+                        updatePref('roommateStatus', '');
+                        updatePref('roommateDoctorId', '');
+                      }}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-all ${
+                        notStayingAtHotel
+                          ? 'bg-amber-600 text-white border-amber-600'
+                          : 'bg-slate-50 text-navy-800 border-slate-200 hover:border-navy-400'
+                      }`}
+                    >
+                      Not Staying at the Hotel
+                    </button>
+                  </div>
+                </div>
+
+                {notStayingAtHotel ? (
+                  <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                    <label className="block text-xs font-extrabold text-amber-950">
+                      Not staying at Hampton Inn Carefree — Where do you stay? *
+                    </label>
+                    <input
+                      type="text"
+                      value={form.eventPreferences.alternateLodging || ''}
+                      onChange={(e) => updatePref('alternateLodging', e.target.value)}
+                      placeholder="e.g. Airbnb in Carefree/Cave Creek, Civana Resort, staying with family/friends, local resident"
+                      className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                ) : (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                  {/* Room Booked? */}
+                  {/* Booked? */}
                   <div className="md:col-span-5 p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-navy-900">Room Booked?</span>
+                      <span className="text-xs font-bold text-navy-900">Booked?</span>
                       <span className="text-[10px] font-semibold text-slate-400">
                         Hampton Inn Carefree
                       </span>
@@ -1843,7 +2047,10 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                         <button
                           key={val}
                           type="button"
-                          onClick={() => updatePref('roomBooked', val)}
+                          onClick={() => {
+                            updatePref('stayingAtHotel', 'Yes');
+                            updatePref('roomBooked', val);
+                          }}
                           className={`py-2.5 rounded-lg text-xs font-bold border transition-all ${
                             form.eventPreferences.roomBooked === val
                               ? val === 'Yes'
@@ -1856,28 +2063,43 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                         </button>
                       ))}
                     </div>
+                    {form.eventPreferences.roomBooked !== 'Yes' && (
+                      <a
+                        href={HAMPTON_BOOKING_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-navy-800 hover:text-gold-600 underline pt-0.5"
+                      >
+                        Book now via group.hamptoninn.com/xkjat6
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
 
-                  {/* Roommate Status */}
+                  {/* By yourself? / Who is your roommate? */}
                   <div className="md:col-span-7 p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-navy-900">Roommate?</span>
-                      <span className="text-[10px] font-semibold text-sky-700">
-                        Syncs automatically with selected member
+                      <span className="text-xs font-bold text-navy-900">
+                        By Yourself or With a Roommate?
+                      </span>
+                      <span className="text-[10px] font-semibold text-sky-700 inline-flex items-center gap-1">
+                        <RefreshCw className="w-2.5 h-2.5" />
+                        2-Way Member Sync
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {(
                         [
-                          { val: 'Solo', label: 'No / Solo Room' },
+                          { val: 'Solo', label: 'By Myself (Solo)' },
                           { val: 'Looking', label: 'Looking for One' },
-                          { val: 'Matched', label: 'Share w/ Member' },
+                          { val: 'Matched', label: 'Share w/ Roommate' },
                         ] as { val: RoommateStatus; label: string }[]
                       ).map((opt) => (
                         <button
                           key={opt.val}
                           type="button"
                           onClick={() => {
+                            updatePref('stayingAtHotel', 'Yes');
                             updatePref('roommateStatus', opt.val);
                             if (opt.val !== 'Matched') {
                               updatePref('roommateDoctorId', '');
@@ -1932,6 +2154,9 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     {/* Matched -> Member selector + synced roommate status card */}
                     {form.eventPreferences.roommateStatus === 'Matched' && (
                       <div className="space-y-2.5 pt-1">
+                        <label className="block text-[11px] font-bold text-navy-800">
+                          Who is your roommate?
+                        </label>
                         <select
                           value={form.eventPreferences.roommateDoctorId || ''}
                           onChange={(e) => updatePref('roommateDoctorId', e.target.value)}
@@ -2002,6 +2227,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     )}
                   </div>
                 </div>
+                )}
 
                 <div>
                   <label className="block text-[11px] font-semibold text-navy-800 mb-1">
@@ -2011,7 +2237,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                     type="text"
                     value={form.eventPreferences.roommateNotes || ''}
                     onChange={(e) => updatePref('roommateNotes', e.target.value)}
-                    placeholder="e.g. Check-in Tue Feb 2 – Check-out Sun Feb 7, or staying with spouse / nearby Airbnb"
+                    placeholder="e.g. Check-in Tue Feb 2 – Check-out Sun Feb 7, or staying with spouse / family"
                     className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-500"
                   />
                 </div>

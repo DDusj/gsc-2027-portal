@@ -8,9 +8,11 @@ import {
   Copy,
   Download,
   Edit3,
+  ExternalLink,
   FolderOpen,
   KeyRound,
   Lock,
+  Receipt,
   Search,
   Share2,
   ShieldCheck,
@@ -21,10 +23,19 @@ import {
   Utensils,
   Wrench,
 } from 'lucide-react';
-import { DoctorMediaItem, DoctorOverride, DoctorProfile, OverridesRecord, PortalUser } from '../types';
 import {
+  DoctorMediaItem,
+  DoctorOverride,
+  DoctorProfile,
+  OverridesRecord,
+  PortalUser,
+  ReimbursementStatus,
+} from '../types';
+import {
+  REIMBURSEMENT_CATEGORIES,
   SOCIAL_PLATFORMS,
   XRAY_PRACTICAL_SLOTS,
+  computeReimbursementTotals,
   exportDoctorsToCsv,
   formatMemberName,
   formatSocialUrl,
@@ -56,6 +67,7 @@ type AdminTab =
   | 'access'
   | 'roster'
   | 'practical'
+  | 'reimbursements'
   | 'russamano'
   | 'equipment'
   | 'hospitality'
@@ -411,6 +423,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { id: 'access', label: 'Google Access Control', icon: KeyRound },
             { id: 'roster', label: 'Roster & Edit Links', icon: Users },
             { id: 'practical', label: 'X-Ray Slots & Group Leaders', icon: CalendarClock },
+            { id: 'reimbursements', label: 'Instructor Reimbursements', icon: Receipt },
             { id: 'russamano', label: 'Dr. Russamano (Feb 2 & 3)', icon: CalendarClock },
             { id: 'equipment', label: 'Tools, Coordinator & Shirts', icon: Wrench },
             { id: 'hospitality', label: 'Dinner RSVP, Drinks & Dietary', icon: Coffee },
@@ -907,34 +920,58 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
                           <div className="flex flex-col gap-1">
-                            {ep.roomBooked ? (
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[10.5px] w-fit ${
-                                  ep.roomBooked === 'Yes'
-                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
-                                }`}
-                              >
-                                Room: {ep.roomBooked === 'Yes' ? 'Booked ✓' : 'Not Yet'}
-                              </span>
+                            {d.isInstructor ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10.5px] w-fit bg-emerald-100 text-emerald-900 border border-emerald-300">
+                                  Booked by GSC (Tue–Sun)
+                                </span>
+                                {ep.roommateNotes && (
+                                  <span className="text-[10.5px] text-slate-600 max-w-[200px] truncate" title={ep.roommateNotes}>
+                                    {ep.roommateNotes}
+                                  </span>
+                                )}
+                              </>
+                            ) : ep.stayingAtHotel === 'No' ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[10.5px] w-fit bg-amber-50 text-amber-900 border border-amber-300">
+                                  Not at Hampton Inn
+                                </span>
+                                <span className="text-[10.5px] font-semibold text-navy-900 max-w-[200px] truncate" title={ep.alternateLodging || ''}>
+                                  {ep.alternateLodging || 'Location pending'}
+                                </span>
+                              </>
                             ) : (
-                              <span className="text-amber-700 italic text-[11px]">Room pending</span>
+                              <>
+                                {ep.roomBooked ? (
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[10.5px] w-fit ${
+                                      ep.roomBooked === 'Yes'
+                                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                        : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                    }`}
+                                  >
+                                    Room: {ep.roomBooked === 'Yes' ? 'Booked ✓' : 'Not Yet'}
+                                  </span>
+                                ) : (
+                                  <span className="text-amber-700 italic text-[11px]">Room pending</span>
+                                )}
+                                {ep.roommateStatus === 'Matched' && ep.roommateDoctorId ? (
+                                  <span className="text-[10.5px] font-semibold text-navy-800">
+                                    ⇄{' '}
+                                    {(() => {
+                                      const mate = doctors.find((x) => x.id === ep.roommateDoctorId);
+                                      return mate ? formatMemberName(mate) : ep.roommateDoctorId;
+                                    })()}
+                                  </span>
+                                ) : ep.roommateStatus === 'Looking' ? (
+                                  <span className="text-[10.5px] font-semibold text-violet-700">
+                                    Looking for roommate
+                                  </span>
+                                ) : ep.roommateStatus === 'Solo' ? (
+                                  <span className="text-[10.5px] text-slate-500">By Myself (Solo)</span>
+                                ) : null}
+                              </>
                             )}
-                            {ep.roommateStatus === 'Matched' && ep.roommateDoctorId ? (
-                              <span className="text-[10.5px] font-semibold text-navy-800">
-                                ⇄{' '}
-                                {(() => {
-                                  const mate = doctors.find((x) => x.id === ep.roommateDoctorId);
-                                  return mate ? formatMemberName(mate) : ep.roommateDoctorId;
-                                })()}
-                              </span>
-                            ) : ep.roommateStatus === 'Looking' ? (
-                              <span className="text-[10.5px] font-semibold text-violet-700">
-                                Looking for roommate
-                              </span>
-                            ) : ep.roommateStatus === 'Solo' ? (
-                              <span className="text-[10.5px] text-slate-500">Solo / Family</span>
-                            ) : null}
                           </div>
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
@@ -1455,6 +1492,254 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   );
                 })}
               </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* TAB: INSTRUCTOR REIMBURSEMENTS (GSC AGREEMENT CAPS) */}
+      {activeTab === 'reimbursements' && (() => {
+        const facultyDocs = doctors.filter(
+          (d) => d.credential === 'GSC Instructor' || d.credential === 'GSC Director'
+        );
+        const allReceipts = facultyDocs.flatMap((d) =>
+          (d.reimbursementReceipts || []).map((r) => ({ doctor: d, receipt: r }))
+        ).sort((a, b) => (b.receipt.uploadedAt || '').localeCompare(a.receipt.uploadedAt || ''));
+
+        const grandReimbursable = facultyDocs.reduce(
+          (sum, d) => sum + computeReimbursementTotals(d.reimbursementReceipts).totalReimbursable,
+          0
+        );
+        const grandSubmitted = facultyDocs.reduce(
+          (sum, d) => sum + computeReimbursementTotals(d.reimbursementReceipts).totalSubmitted,
+          0
+        );
+
+        const updateReceipt = async (
+          doc: DoctorProfile,
+          receiptId: string,
+          patch: { status?: ReimbursementStatus; adminNote?: string }
+        ) => {
+          const current = doc.reimbursementReceipts || [];
+          const next = current.map((r) => (r.id === receiptId ? { ...r, ...patch } : r));
+          await onSaveDoctor(doc.id, { reimbursementReceipts: next });
+        };
+
+        return (
+          <div className="space-y-6">
+            {/* Policy Summary Banner */}
+            <div className="bg-white rounded-2xl border border-gold-200 shadow-card p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-extrabold text-navy-950">
+                  GSC 2027 Instructor Reimbursement Tracker (Agreed Categories &amp; Caps)
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  <strong>Hotel:</strong> Booked &amp; paid directly by GSC (Tue Feb 2 – Sun Feb 7, 2027) ·{' '}
+                  <strong>Airfare Cap:</strong> $500 · <strong>Transportation Cap:</strong> $300 ·{' '}
+                  <strong>Approved Course Supplies:</strong> Actual receipt
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-right">
+                  <p className="text-[10px] font-bold uppercase text-slate-500">Total Submitted</p>
+                  <p className="text-base font-extrabold text-navy-950 tabular-nums">
+                    ${grandSubmitted.toFixed(2)}
+                  </p>
+                </div>
+                <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
+                  <p className="text-[10px] font-bold uppercase text-emerald-700">
+                    Total Reimbursable (Capped)
+                  </p>
+                  <p className="text-base font-extrabold text-emerald-900 tabular-nums">
+                    ${grandReimbursable.toFixed(2)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Per-Instructor Summary Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {facultyDocs.map((d) => {
+                const t = computeReimbursementTotals(d.reimbursementReceipts);
+                const count = (d.reimbursementReceipts || []).length;
+                return (
+                  <div
+                    key={d.id}
+                    className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-extrabold text-navy-950">
+                            {formatMemberName(d)}
+                          </p>
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                            Hotel: Booked by GSC (Tue–Sun)
+                          </span>
+                        </div>
+                        <span className="text-[10.5px] font-bold text-slate-500">
+                          {count} {count === 1 ? 'rcpt' : 'rcpts'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5 pt-2 border-t border-slate-100 text-[11.5px]">
+                        <div className="flex justify-between">
+                          <span className="text-slate-600">Airfare ($500 cap):</span>
+                          <strong className="text-navy-950 tabular-nums">
+                            ${t.byCategory.airfare.reimbursable.toFixed(2)}
+                            {t.byCategory.airfare.submitted > 500 && (
+                              <span className="text-[10px] text-amber-700 ml-1">
+                                (${t.byCategory.airfare.submitted.toFixed(0)} sub)
+                              </span>
+                            )}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-600">Transport ($300 cap):</span>
+                          <strong className="text-navy-950 tabular-nums">
+                            ${t.byCategory.transportation.reimbursable.toFixed(2)}
+                            {t.byCategory.transportation.submitted > 300 && (
+                              <span className="text-[10px] text-amber-700 ml-1">
+                                (${t.byCategory.transportation.submitted.toFixed(0)} sub)
+                              </span>
+                            )}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-600">Course Supplies:</span>
+                          <strong className="text-navy-950 tabular-nums">
+                            ${t.byCategory.course_supplies.reimbursable.toFixed(2)}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-slate-400">Reimbursable</p>
+                        <p className="text-base font-extrabold text-emerald-800 tabular-nums">
+                          ${t.totalReimbursable.toFixed(2)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onEditDoctor(d)}
+                        className="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-[11px] font-bold"
+                      >
+                        Open Page
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* All Instructor Receipts Review Table */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card overflow-hidden">
+              <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-navy-900">
+                  Uploaded Instructor Receipts ({allReceipts.length})
+                </h3>
+              </div>
+              {allReceipts.length === 0 ? (
+                <div className="p-10 text-center text-xs text-slate-500">
+                  No instructor reimbursement receipts uploaded yet. Instructors can upload receipts
+                  directly from their Individual Page under &ldquo;Instructor Expense
+                  Reimbursements&rdquo;.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10.5px]">
+                      <tr>
+                        <th className="py-2.5 px-4">Instructor</th>
+                        <th className="py-2.5 px-4">Category</th>
+                        <th className="py-2.5 px-4">Date</th>
+                        <th className="py-2.5 px-4">Vendor &amp; Description</th>
+                        <th className="py-2.5 px-4 text-right">Amount</th>
+                        <th className="py-2.5 px-4">Receipt File</th>
+                        <th className="py-2.5 px-4">Status</th>
+                        <th className="py-2.5 px-4">Admin Note</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {allReceipts.map(({ doctor: doc, receipt: r }) => {
+                        const spec =
+                          REIMBURSEMENT_CATEGORIES.find((c) => c.key === r.category) ||
+                          REIMBURSEMENT_CATEGORIES[0];
+                        return (
+                          <tr key={`${doc.id}-${r.id}`} className="hover:bg-slate-50/70">
+                            <td className="py-2.5 px-4 font-bold text-navy-900 whitespace-nowrap">
+                              {formatMemberName(doc)}
+                            </td>
+                            <td className="py-2.5 px-4 whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded bg-navy-50 text-navy-900 border border-navy-200 text-[10.5px] font-bold">
+                                {spec.shortLabel}
+                                {spec.cap !== null ? ` ($${spec.cap})` : ''}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">{r.date}</td>
+                            <td className="py-2.5 px-4">
+                              <p className="font-bold text-navy-950">{r.vendor}</p>
+                              {r.description && (
+                                <p className="text-[11px] text-slate-500">{r.description}</p>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-4 text-right font-extrabold text-navy-950 tabular-nums whitespace-nowrap">
+                              ${Number(r.amount || 0).toFixed(2)}
+                            </td>
+                            <td className="py-2.5 px-4 whitespace-nowrap">
+                              {r.fileUrl ? (
+                                <a
+                                  href={r.fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-navy-700 hover:text-gold-600 font-bold"
+                                >
+                                  Open
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-4 whitespace-nowrap">
+                              <select
+                                value={r.status}
+                                onChange={(e) =>
+                                  void updateReceipt(doc, r.id, {
+                                    status: e.target.value as ReimbursementStatus,
+                                  })
+                                }
+                                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500"
+                              >
+                                <option value="submitted">Submitted</option>
+                                <option value="approved">Approved</option>
+                                <option value="reimbursed">Reimbursed ✓</option>
+                                <option value="needs_info">Needs Info</option>
+                              </select>
+                            </td>
+                            <td className="py-2.5 px-4 min-w-[180px]">
+                              <input
+                                type="text"
+                                defaultValue={r.adminNote || ''}
+                                onBlur={(e) => {
+                                  const nextNote = e.target.value.trim();
+                                  if (nextNote !== (r.adminNote || '')) {
+                                    void updateReceipt(doc, r.id, { adminNote: nextNote });
+                                  }
+                                }}
+                                placeholder="Check #, Zelle date, note..."
+                                className="w-full rounded-lg border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1 text-[11px] focus:outline-none focus:ring-2 focus:ring-navy-500"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         );

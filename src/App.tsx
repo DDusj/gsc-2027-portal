@@ -57,6 +57,7 @@ type ActiveRoute =
       doctorId: string;
       caseTab?: 'peer_review' | 'gsc_2027';
       focusCases?: boolean;
+      focusSection?: string;
     }
   | { view: 'admin' };
 
@@ -84,11 +85,13 @@ function parseHash(): ActiveRoute {
     const tabParam = params.get('tab');
     const caseTab =
       tabParam === 'peer_review' || tabParam === 'gsc_2027' ? tabParam : undefined;
-    const focusCases = params.get('section') === 'case-uploads' || Boolean(caseTab);
+    const sectionParam = params.get('section') || undefined;
+    const focusCases = sectionParam === 'case-uploads' || Boolean(caseTab);
+    const focusSection = sectionParam && sectionParam !== 'case-uploads' ? sectionParam : undefined;
     if (id && BASE_DOCTORS.some((d) => d.id === id)) {
-      return { view: 'edit', doctorId: id, caseTab, focusCases };
+      return { view: 'edit', doctorId: id, caseTab, focusCases, focusSection };
     }
-    return { view: 'edit', doctorId: BASE_DOCTORS[0].id, caseTab, focusCases };
+    return { view: 'edit', doctorId: BASE_DOCTORS[0].id, caseTab, focusCases, focusSection };
   }
   if (hash === 'edit') {
     return { view: 'edit', doctorId: BASE_DOCTORS[0].id };
@@ -108,6 +111,7 @@ export default function App() {
   const [notifications, setNotifications] = useState<CaseUploadNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const [focusCaseKey, setFocusCaseKey] = useState(0);
+  const [focusSectionKey, setFocusSectionKey] = useState(0);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
 
   const refreshAuth = useCallback(async () => {
@@ -146,10 +150,13 @@ export default function App() {
     }
   }, [isApprovedUser, refreshNotifications]);
 
-  // Trigger focus into X-Ray Case Uploads when deep-linked via URL hash query
+  // Trigger focus into X-Ray Case Uploads or target section when deep-linked via URL hash query
   useEffect(() => {
     if (route.view === 'edit' && route.focusCases) {
       setFocusCaseKey((k) => k + 1);
+    }
+    if (route.view === 'edit' && route.focusSection) {
+      setFocusSectionKey((k) => k + 1);
     }
   }, [route]);
 
@@ -174,10 +181,14 @@ export default function App() {
     } else if (next.view === 'admin') {
       window.location.hash = '/admin';
     } else {
-      const qs =
-        next.focusCases || next.caseTab
-          ? `?section=case-uploads${next.caseTab ? `&tab=${next.caseTab}` : ''}`
-          : '';
+      const sp = new URLSearchParams();
+      if (next.focusCases || next.caseTab) {
+        sp.set('section', 'case-uploads');
+        if (next.caseTab) sp.set('tab', next.caseTab);
+      } else if (next.focusSection) {
+        sp.set('section', next.focusSection);
+      }
+      const qs = sp.toString() ? `?${sp.toString()}` : '';
       window.location.hash = `/edit/${next.doctorId}${qs}`;
     }
     setRoute(next);
@@ -834,7 +845,9 @@ export default function App() {
             canAccessDirectory={canAccessFacultyPages}
             onGoDirectory={() => navigate({ view: 'directory' })}
             onGoProgress={() => navigate({ view: 'progress' })}
-            onGoEdit={(id) => navigate({ view: 'edit', doctorId: id ?? defaultEditDoctorId })}
+            onGoEdit={(id, focusSection) =>
+              navigate({ view: 'edit', doctorId: id ?? defaultEditDoctorId, focusSection })
+            }
           />
         )}
 
@@ -1182,6 +1195,8 @@ export default function App() {
               canSwitchProfile={canAccessFacultyPages || !matchedUserDoctor}
               initialCaseTab={effectiveRoute.caseTab}
               focusCaseSectionKey={focusCaseKey}
+              focusSectionId={effectiveRoute.focusSection}
+              focusSectionKey={focusSectionKey}
               onSelectDoctorId={(id) => navigate({ view: 'edit', doctorId: id })}
               onSave={handleSaveDoctor}
               onBackToDirectory={() => navigate({ view: 'directory' })}

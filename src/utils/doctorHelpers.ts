@@ -3,9 +3,100 @@ import {
   DoctorOverride,
   DoctorProfile,
   EventPreferences,
+  InstructorReimbursementReceipt,
+  ReimbursementCategory,
   SocialMediaMap,
   SocialPlatformKey,
 } from '../types';
+
+export const HAMPTON_BOOKING_URL = 'https://group.hamptoninn.com/xkjat6';
+
+export interface ReimbursementCategorySpec {
+  key: ReimbursementCategory;
+  label: string;
+  shortLabel: string;
+  cap: number | null; // null = pre-approved actual cost
+  description: string;
+  examples: string;
+}
+
+/**
+ * Agreed GSC Instructor reimbursement categories & caps
+ * (per GSC Instructor Agreement & GSC 2026–2027 Instructor Reimbursement Schedule;
+ * Hotel at Hampton Inn Carefree is booked & paid directly by GSC from Tue Feb 2 – Sun Feb 7, 2027,
+ * and course meals + Sat Debrief Dinner are provided directly by GSC).
+ */
+export const REIMBURSEMENT_CATEGORIES: ReimbursementCategorySpec[] = [
+  {
+    key: 'airfare',
+    label: 'Round-Trip Airfare & Baggage',
+    shortLabel: 'Airfare',
+    cap: 500,
+    description: 'Round-trip flights and checked baggage fees for GSC 2027 — capped at $500.',
+    examples: 'e.g. Delta / United / Southwest round-trip ticket, checked bag fee',
+  },
+  {
+    key: 'transportation',
+    label: 'Transportation (Airport / Rental / Fuel)',
+    shortLabel: 'Transportation',
+    cap: 300,
+    description: 'Airport commute, Uber/Lyft, rental car, fuel, or parking — capped at $300.',
+    examples: 'e.g. PHX airport Uber/shuttle, rental car, gas, airport parking',
+  },
+  {
+    key: 'course_supplies',
+    label: 'Approved GSC Course Supplies',
+    shortLabel: 'Course Supplies',
+    cap: null,
+    description: 'Pre-approved local supplies or materials purchased for GSC 2027 (actual receipt with Admin approval).',
+    examples: 'e.g. Foam squares, pins, rulers, handouts, AV / storage media',
+  },
+];
+
+export function computeReimbursementTotals(receipts: InstructorReimbursementReceipt[] = []) {
+  const byCategory: Record<
+    ReimbursementCategory,
+    { submitted: number; reimbursable: number; cap: number | null; remaining: number | null; count: number }
+  > = {
+    airfare: { submitted: 0, reimbursable: 0, cap: 500, remaining: 500, count: 0 },
+    transportation: { submitted: 0, reimbursable: 0, cap: 300, remaining: 300, count: 0 },
+    course_supplies: { submitted: 0, reimbursable: 0, cap: null, remaining: null, count: 0 },
+  };
+
+  let reimbursedTotal = 0;
+  for (const r of receipts) {
+    const amt = Number(r.amount) || 0;
+    const bucket = byCategory[r.category];
+    if (bucket) {
+      bucket.submitted += amt;
+      bucket.count += 1;
+    }
+    if (r.status === 'reimbursed') {
+      reimbursedTotal += amt;
+    }
+  }
+
+  let totalSubmitted = 0;
+  let totalReimbursable = 0;
+  for (const spec of REIMBURSEMENT_CATEGORIES) {
+    const b = byCategory[spec.key];
+    b.submitted = Math.round(b.submitted * 100) / 100;
+    b.reimbursable =
+      spec.cap !== null ? Math.min(b.submitted, spec.cap) : b.submitted;
+    b.reimbursable = Math.round(b.reimbursable * 100) / 100;
+    b.remaining =
+      spec.cap !== null ? Math.max(0, Math.round((spec.cap - b.submitted) * 100) / 100) : null;
+    totalSubmitted += b.submitted;
+    totalReimbursable += b.reimbursable;
+  }
+
+  return {
+    byCategory,
+    totalSubmitted: Math.round(totalSubmitted * 100) / 100,
+    totalReimbursable: Math.round(totalReimbursable * 100) / 100,
+    reimbursedTotal: Math.round(reimbursedTotal * 100) / 100,
+  };
+}
 
 export const SOCIAL_PLATFORMS: {
   key: SocialPlatformKey;
@@ -127,6 +218,8 @@ export function createDefaultEventPreferences(): EventPreferences {
   return {
     preferredDrinks: '',
     dietaryRestrictions: '',
+    stayingAtHotel: '',
+    alternateLodging: '',
     roomBooked: '',
     roommateStatus: '',
     roommateDoctorId: '',
@@ -268,14 +361,17 @@ export function getCompletionReport(doc: DoctorProfile): CompletionReport {
       key: 'hotel',
       label: 'Hotel Room & Roommate',
       sectionId: 'sec-hotel',
-      ok:
-        Boolean(doc.eventPreferences.roomBooked) &&
-        Boolean(
-          doc.eventPreferences.roommateStatus === 'Solo' ||
-            doc.eventPreferences.roommateStatus === 'Looking' ||
-            (doc.eventPreferences.roommateStatus === 'Matched' &&
-              Boolean(doc.eventPreferences.roommateDoctorId))
-        ),
+      ok: doc.isInstructor
+        ? true
+        : doc.eventPreferences.stayingAtHotel === 'No'
+          ? Boolean((doc.eventPreferences.alternateLodging || '').trim())
+          : Boolean(doc.eventPreferences.roomBooked) &&
+            Boolean(
+              doc.eventPreferences.roommateStatus === 'Solo' ||
+                doc.eventPreferences.roommateStatus === 'Looking' ||
+                (doc.eventPreferences.roommateStatus === 'Matched' &&
+                  Boolean(doc.eventPreferences.roommateDoctorId))
+            ),
     },
     {
       key: 'dinnerRsvp',
@@ -480,10 +576,13 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'YouTube',
     'Preferred Drinks',
     'Dietary Restrictions',
+    'Staying at Hampton Inn?',
     'Hotel Room Booked',
     'Roommate Status',
     'Synced Roommate',
+    'Alternate Lodging (Where Staying)',
     'Room Notes',
+    'Instructor Reimbursable Total ($)',
     'X-Ray Practical Top 3 Choices',
     'X-Ray Practical Request Time (FCFS)',
     'X-Ray Practical Assigned Slot',
@@ -554,15 +653,18 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
       socialVal(d, 'youtube'),
       ep.preferredDrinks,
       ep.dietaryRestrictions,
-      ep.roomBooked || '',
-      ep.roommateStatus || '',
+      d.isInstructor ? 'Booked by GSC (Tue–Sun)' : ep.stayingAtHotel === 'No' ? 'No (Elsewhere)' : ep.stayingAtHotel || (ep.roomBooked ? 'Yes' : ''),
+      d.isInstructor ? 'Booked by GSC (Tue–Sun)' : ep.stayingAtHotel === 'No' ? 'N/A' : ep.roomBooked || '',
+      d.isInstructor ? 'GSC Instructor Room' : ep.stayingAtHotel === 'No' ? 'Not at Hotel' : ep.roommateStatus || '',
       ep.roommateDoctorId
         ? (() => {
             const mate = doctors.find((x) => x.id === ep.roommateDoctorId);
             return mate ? formatMemberName(mate) : ep.roommateDoctorId;
           })()
         : '',
+      ep.alternateLodging || '',
       ep.roommateNotes || '',
+      d.isInstructor ? computeReimbursementTotals(d.reimbursementReceipts).totalReimbursable : '',
       (ep.xrayPracticalTop3 || []).map((id, i) => `#${i + 1} ${getXraySlotLabel(id)}`).join(' | '),
       ep.xrayPracticalRequestedAt || '',
       getXraySlotLabel(ep.xrayPracticalAssignedSlot),
