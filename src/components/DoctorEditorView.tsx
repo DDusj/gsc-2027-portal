@@ -26,11 +26,13 @@ import {
   Save,
   Share2,
   Shirt,
+  ShieldCheck,
   Upload,
   User,
   Users,
   Utensils,
   UtensilsCrossed,
+  VideoOff,
   Wrench,
   X,
   ZoomIn,
@@ -60,7 +62,7 @@ import {
   getXraySlotLabel,
   normalizeSocialHandle,
 } from '../utils/doctorHelpers';
-import { getDoctorPeerTeams } from '../data/peerReviewTeams';
+import { getDoctorPeerTeams, getLeaderPeerTeams, isPeerTeamLeader } from '../data/peerReviewTeams';
 import {
   ALL_CERT_STEPS,
   CERT_PHASES,
@@ -73,13 +75,17 @@ import { CaseSubmissionHub } from './CaseSubmissionHub';
 import { ReadingAssignmentView } from './ReadingAssignmentView';
 import { CertificationGoalPlanner } from './CertificationGoalPlanner';
 import { InstructorReimbursementHub } from './InstructorReimbursementHub';
+import { NoRecordingConsentCard } from './NoRecordingConsentCard';
 
 interface DoctorEditorViewProps {
   doctors: DoctorProfile[];
   selectedDoctorId: string;
+  loggedInDoctorId?: string;
   currentUserName?: string;
   currentUserEmail?: string;
   isParticipantOnly?: boolean;
+  isTeamLeaderUser?: boolean;
+  allowedEditDoctorIds?: string[];
   mustCompleteBeforeLP?: boolean;
   canSwitchProfile?: boolean;
   initialCaseTab?: 'peer_review' | 'gsc_2027';
@@ -171,9 +177,12 @@ const RUSSAMANO_OPTIONS: {
 export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
   doctors,
   selectedDoctorId,
+  loggedInDoctorId,
   currentUserName,
   currentUserEmail,
   isParticipantOnly = false,
+  isTeamLeaderUser = false,
+  allowedEditDoctorIds,
   mustCompleteBeforeLP = false,
   canSwitchProfile = true,
   initialCaseTab,
@@ -243,6 +252,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
     ...(f.completedCertSteps ? { completedCertSteps: f.completedCertSteps } : {}),
     ...(f.certSubmission ? { certSubmission: f.certSubmission } : {}),
     ...(f.certGoals ? { certGoals: f.certGoals } : {}),
+    ...(f.noRecordingConsent ? { noRecordingConsent: f.noRecordingConsent } : {}),
   }), []);
 
   const executeAutoSave = useCallback(async () => {
@@ -330,6 +340,10 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
       d.readingAssignment?.january2027?.completed || d.readingAssignment?.december2026?.completed
     );
 
+    const consentDone = Boolean(
+      d.noRecordingConsent?.agreed && d.noRecordingConsent?.signedName?.trim()
+    );
+
     return {
       'sec-personal': personalDone,
       'sec-business': businessDone,
@@ -338,6 +352,7 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
       'sec-case-uploads': casesDone,
       'sec-media-folder': mediaDone,
       'sec-reading': readingDone,
+      'sec-recording-consent': consentDone,
     };
   };
 
@@ -472,6 +487,12 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
 
   const completion = getCompletionReport(form);
   const tier = getTierMeta(form);
+  const switchableDoctors =
+    allowedEditDoctorIds && allowedEditDoctorIds.length > 0
+      ? doctors.filter((d) => allowedEditDoctorIds.includes(d.id))
+      : doctors;
+  const editingOwnProfile = !loggedInDoctorId || doctor.id === loggedInDoctorId;
+  const editingLeaderTeam = !form.isInstructor ? getLeaderPeerTeams(form.id)[0] : null;
   const directLink = `${window.location.origin}${window.location.pathname}#/edit/${doctor.id}`;
 
   const updateField = <K extends keyof DoctorProfile>(key: K, value: DoctorProfile[K]) => {
@@ -672,16 +693,28 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             <span className="text-[11px] font-bold uppercase tracking-wider text-gold-600">
               Individual Doctor Self-Service Portal
             </span>
-            <h1 className="text-2xl font-bold text-navy-900 mt-0.5">
-              {formatMemberName(form)}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2 mt-0.5">
+              <h1 className="text-2xl font-bold text-navy-900">
+                {formatMemberName(form)}
+              </h1>
+              {editingLeaderTeam && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold whitespace-nowrap shadow-xs">
+                  ★ Team Leader · Group {editingLeaderTeam.teamNumber}
+                </span>
+              )}
+              {isTeamLeaderUser && !editingOwnProfile && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-bold whitespace-nowrap">
+                  Supporting Teammate
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500 mt-0.5">{tier.label}</p>
           </div>
 
-          {canSwitchProfile && (
+          {canSwitchProfile && switchableDoctors.length > 1 && (
             <div className="sm:w-72">
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                Switch Doctor Profile
+                {isTeamLeaderUser ? 'Switch Between My Peer Group Members' : 'Switch Doctor Profile'}
               </label>
               <select
                 value={doctor.id}
@@ -691,11 +724,15 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                 }}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:bg-white"
               >
-                {doctors.map((d) => {
+                {switchableDoctors.map((d) => {
                   const rep = getCompletionReport(d);
+                  const isSelfOption = loggedInDoctorId === d.id;
+                  const isRedLeader = !d.isInstructor && isPeerTeamLeader(d.id);
                   return (
                     <option key={d.id} value={d.id}>
-                      {d.isInstructor ? '★ ' : ''}{formatMemberName(d)} ({rep.percentage}%)
+                      {d.isInstructor ? '★ ' : isRedLeader ? '♦ ' : ''}
+                      {formatMemberName(d)}
+                      {isSelfOption ? ' (You)' : ''} ({rep.percentage}%)
                     </option>
                   );
                 })}
@@ -703,6 +740,100 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             </div>
           )}
         </div>
+
+        {/* Dedicated Team Leader Group Support Switcher */}
+        {isTeamLeaderUser && switchableDoctors.length > 1 && (() => {
+          const leaderTeams = loggedInDoctorId ? getDoctorPeerTeams(loggedInDoctorId) : [];
+          const primaryGroup = leaderTeams[0];
+          return (
+            <div className="rounded-2xl border-2 border-rose-200 bg-gradient-to-r from-rose-50/80 via-white to-amber-50/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10.5px] font-extrabold uppercase tracking-wider whitespace-nowrap">
+                    ★ Team Leader Access
+                  </span>
+                  <h2 className="text-sm font-extrabold text-navy-950">
+                    {primaryGroup ? `${primaryGroup.name} — Member Support` : 'Your Peer Team — Member Support'}
+                  </h2>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-600">
+                  Click any teammate to open their Edit screen &amp; help complete missing items
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {switchableDoctors.map((member) => {
+                  const rep = getCompletionReport(member);
+                  const isActive = member.id === doctor.id;
+                  const isSelfCard = member.id === loggedInDoctorId;
+                  const isMemberLeader = isPeerTeamLeader(member.id);
+                  return (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={() => {
+                        if (!isActive) {
+                          void flushAndRun(() => onSelectDoctorId(member.id));
+                        }
+                      }}
+                      className={`p-3 rounded-xl border-2 text-left transition-all flex items-center gap-2.5 ${
+                        isActive
+                          ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
+                          : 'bg-white text-navy-950 border-slate-200 hover:border-rose-400 hover:bg-rose-50/40'
+                      }`}
+                    >
+                      {member.doctorPhotoUrl ? (
+                        <img
+                          src={member.doctorPhotoUrl}
+                          alt={formatMemberName(member)}
+                          className="w-9 h-9 rounded-full object-cover object-top border border-white/60 shrink-0"
+                        />
+                      ) : (
+                        <span
+                          className={`w-9 h-9 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                            isActive ? 'bg-white/20 text-white' : 'bg-navy-100 text-navy-800'
+                          }`}
+                        >
+                          {member.firstName[0]}
+                          {member.lastName[0]}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-extrabold leading-tight">
+                          {formatMemberName(member)}
+                          {isSelfCard ? ' (You)' : ''}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${
+                              rep.isComplete
+                                ? isActive
+                                  ? 'bg-emerald-500 text-white'
+                                  : 'bg-emerald-100 text-emerald-800'
+                                : isActive
+                                  ? 'bg-gold-500 text-navy-950'
+                                  : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {rep.percentage}%
+                          </span>
+                          {isMemberLeader && (
+                            <span
+                              className={`text-[9.5px] font-bold ${
+                                isActive ? 'text-rose-300' : 'text-rose-700'
+                              }`}
+                            >
+                              ★ Leader
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Enhanced Individual Doctor Incomplete Work Progress Bar */}
         <div className="pt-3 border-t border-slate-100 space-y-3">
@@ -826,8 +957,22 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
 
         const certReqStatus = doctor.gsc2027Requirement?.status;
         const certReqDone = certReqStatus === 'Qualified' || certReqStatus === 'Exempt';
+        const consentDone = Boolean(
+          form.noRecordingConsent?.agreed && form.noRecordingConsent?.signedName?.trim()
+        );
 
         const assignments = [
+          {
+            id: 'recording_consent',
+            title: 'No-Recording & Confidentiality Consent',
+            subtitle: 'Mandatory agreement prohibiting any audio, video, screen, or AI recording',
+            due: 'Required Before Course',
+            done: consentDone,
+            statusLabel: consentDone
+              ? `Signed ✓ (${form.noRecordingConsent?.signedDate || ''})`
+              : 'Signature Needed',
+            onOpen: () => jumpToSection('sec-recording-consent'),
+          },
           {
             id: 'reading',
             title: 'Reading or Listening Assignment',
@@ -2427,13 +2572,14 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
                         30 Min Before Regular Class · Thu 8:30 AM · Fri 7:30 AM · Sat 7:30 AM
                       </span>
                       <h4 className="text-sm font-bold text-navy-900">
-                        Adjustment Practice &amp; Evaluation — Pick 2 Group Leaders
+                        Adjustment Practice &amp; Evaluation — Assigned Peer Team Leaders
                       </h4>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        Select <strong>two leaders</strong> from{' '}
+                        Assigned leaders from{' '}
                         <strong>{primaryTeam ? primaryTeam.name : 'your Peer Review Group'}</strong>{' '}
-                        to lead daily pre-class adjustment practice &amp; evaluation (syncs across
-                        all group members automatically).
+                        (synced from the red Team Leaders in the GSC 2027 Progress sheet) lead daily
+                        pre-class adjustment practice &amp; evaluation and have edit-screen access to
+                        support their group members.
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-900 border border-violet-200 text-[11px] font-bold shrink-0">
@@ -3467,6 +3613,67 @@ export const DoctorEditorView: React.FC<DoctorEditorViewProps> = ({
             singleDoctorId={doctor.id}
             onSaveReading={onSave}
           />
+          )}
+        </section>
+
+        {/* SECTION 8: MANDATORY NO-RECORDING & CONFIDENTIALITY CONSENT FORM */}
+        <section
+          id="sec-recording-consent"
+          className={`bg-white rounded-2xl border shadow-card p-6 transition-all ${
+            collapsedSections['sec-recording-consent'] ? '' : 'space-y-5'
+          } ${
+            highlightedSec === 'sec-recording-consent'
+              ? 'border-gold-500 ring-4 ring-gold-200/70'
+              : 'border-rose-200/90'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => toggleSectionCollapse('sec-recording-consent')}
+            className={`w-full flex items-center justify-between gap-3 text-left ${
+              collapsedSections['sec-recording-consent'] ? '' : 'border-b border-slate-100 pb-3.5'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0">
+                <VideoOff className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-navy-900">
+                  8. No-Recording &amp; Confidentiality Consent Form (Audio &amp; Video Prohibited)
+                </h2>
+                <p className="text-xs text-slate-500 leading-snug">
+                  {collapsedSections['sec-recording-consent'] && form.noRecordingConsent?.signedName
+                    ? `Signed by ${form.noRecordingConsent.signedName} on ${form.noRecordingConsent.signedDate || 'recorded date'} — click to review or print`
+                    : 'Required participant agreement prohibiting any unauthorized audio, video, screen, or AI recording'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {sectionStatus['sec-recording-consent'] ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold whitespace-nowrap">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Signed ✓
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold whitespace-nowrap">
+                  Signature Required
+                </span>
+              )}
+              {collapsedSections['sec-recording-consent'] ? (
+                <ChevronDown className="w-4.5 h-4.5 text-slate-400" />
+              ) : (
+                <ChevronUp className="w-4.5 h-4.5 text-slate-400" />
+              )}
+            </div>
+          </button>
+
+          {!collapsedSections['sec-recording-consent'] && (
+            <NoRecordingConsentCard
+              doctor={form}
+              value={form.noRecordingConsent}
+              onChange={(next) => updateField('noRecordingConsent', next)}
+            />
           )}
         </section>
 

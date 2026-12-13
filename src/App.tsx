@@ -17,7 +17,11 @@ import {
   Video,
 } from 'lucide-react';
 import { BASE_DOCTORS } from './data/doctors';
-import { getDoctorPeerTeams } from './data/peerReviewTeams';
+import {
+  getDoctorPeerTeams,
+  getManagedTeamMemberIds,
+  isPeerTeamLeader,
+} from './data/peerReviewTeams';
 import {
   AuthSessionState,
   CandidacyLevel,
@@ -105,7 +109,9 @@ export default function App() {
   const [route, setRoute] = useState<ActiveRoute>(() => parseHash());
   const [overrides, setOverrides] = useState<OverridesRecord>({});
   const [search, setSearch] = useState('');
-  const [tierFilter, setTierFilter] = useState<'all' | 'instructors' | CandidacyLevel>('all');
+  const [tierFilter, setTierFilter] = useState<
+    'all' | 'instructors' | 'team_leaders' | CandidacyLevel
+  >('all');
   const [selectedDoctor, setSelectedDoctor] = useState<DoctorProfile | null>(null);
   const [focusedMapDoctorId, setFocusedMapDoctorId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<CaseUploadNotification[]>([]);
@@ -134,6 +140,7 @@ export default function App() {
       auth.user &&
       (auth.user.accessLevel === 'admin' ||
         auth.user.accessLevel === 'instructor' ||
+        auth.user.accessLevel === 'team_leader' ||
         auth.user.accessLevel === 'member')
   );
 
@@ -342,9 +349,13 @@ export default function App() {
     const q = search.trim().toLowerCase();
     return doctors.filter((doc) => {
       if (tierFilter === 'instructors' && !doc.isInstructor) return false;
+      if (tierFilter === 'team_leaders' && (doc.isInstructor || !isPeerTeamLeader(doc.id))) {
+        return false;
+      }
       if (
         tierFilter !== 'all' &&
         tierFilter !== 'instructors' &&
+        tierFilter !== 'team_leaders' &&
         (doc.isInstructor || doc.candidacyLevel !== tierFilter)
       ) {
         return false;
@@ -410,11 +421,12 @@ export default function App() {
   const summaryStats = useMemo(() => {
     const countries = new Set(doctors.map((d) => d.country).filter(Boolean)).size;
     const instructors = doctors.filter((d) => d.isInstructor).length;
+    const teamLeaders = doctors.filter((d) => !d.isInstructor && isPeerTeamLeader(d.id)).length;
     const avgCompletion = Math.round(
       doctors.reduce((acc, d) => acc + getCompletionReport(d).percentage, 0) /
         Math.max(1, doctors.length)
     );
-    return { countries, instructors, avgCompletion };
+    return { countries, instructors, teamLeaders, avgCompletion };
   }, [doctors]);
 
   const handleSignOut = useCallback(async () => {
@@ -459,22 +471,15 @@ export default function App() {
     : isLisaAccount
       ? 'Lisa Dickholtz'
       : currentUser.name;
-  const displayUserRole = isDaikiAccount
-    ? 'Admin · Director · Instructor'
-    : isLisaAccount
-      ? 'Admin · Chair of the GSC'
-      : currentUser.accessLevel === 'instructor'
-        ? 'GSC Instructor'
-        : currentUser.accessLevel.toUpperCase();
-
   // Role-based access tiers:
-  // 1. Admin (Lisa Dickholtz & Dr. Daiki ONLY) -> ALL pages
-  // 2. GSC Directors & Instructors -> ALL pages EXCEPT Admin
-  // 3. Participants (member) -> ONLY LP (Event), Certification Chart, & Individual Page
+  // 1. Admin (Lisa Dickholtz & Dr. Daiki ONLY) -> ALL pages & ALL edit screens
+  // 2. GSC Directors & Instructors -> ALL pages except Admin & ALL edit screens
+  // 3. Team Leaders (role === 'team_leader' OR assigned Red Team Leader in Peer Review sheet)
+  //    -> LP, Chart & Individual Edit screens for THEMSELVES + ALL MEMBERS OF THEIR PEER REVIEW GROUP
+  // 4. Participants (member) -> ONLY LP (Event), Certification Chart, & OWN Individual Page
   //    AND Participants MUST complete 100% of their profile info BEFORE entering LP!
   const isAdmin = currentUser.isAdmin;
   const isFaculty = !isAdmin && currentUser.accessLevel === 'instructor';
-  const isParticipant = !isAdmin && !isFaculty;
   const canAccessFacultyPages = isAdmin || isFaculty;
 
   const matchedUserDoctor = (() => {
@@ -494,15 +499,41 @@ export default function App() {
     return null;
   })();
 
-  const allowedPeerTeamIds = (() => {
-    const ids = new Set<string>();
-    if (!matchedUserDoctor) return ids;
-    ids.add(matchedUserDoctor.id);
-    for (const t of getDoctorPeerTeams(matchedUserDoctor.id)) {
-      for (const m of t.memberIds) ids.add(m);
+  const isTeamLeaderUser =
+    !isAdmin &&
+    !isFaculty &&
+    (currentUser.accessLevel === 'team_leader' ||
+      Boolean(matchedUserDoctor && isPeerTeamLeader(matchedUserDoctor.id)));
+  const isParticipant = !isAdmin && !isFaculty;
+
+  const leaderPrimaryTeam = matchedUserDoctor ? getDoctorPeerTeams(matchedUserDoctor.id)[0] : null;
+  const displayUserRole = isDaikiAccount
+    ? 'Admin · Director · Instructor'
+    : isLisaAccount
+      ? 'Admin · Chair of the GSC'
+      : currentUser.accessLevel === 'instructor'
+        ? 'GSC Instructor'
+        : isTeamLeaderUser
+          ? `Team Leader${leaderPrimaryTeam ? ` · Group ${leaderPrimaryTeam.teamNumber}` : ''}`
+          : currentUser.accessLevel.toUpperCase();
+
+  // Edit screen permissions:
+  // - Admin / Faculty: all doctors
+  // - Team Leader: themselves + all members of their Peer Review Group (to support their team!)
+  // - Regular Participant: only their own edit screen
+  const allowedEditDoctorIds = (() => {
+    if (canAccessFacultyPages || !matchedUserDoctor) {
+      return doctors.map((d) => d.id);
     }
-    return ids;
+    if (isTeamLeaderUser) {
+      return getManagedTeamMemberIds(
+        matchedUserDoctor.id,
+        currentUser.accessLevel === 'team_leader'
+      );
+    }
+    return [matchedUserDoctor.id];
   })();
+  const allowedEditDoctorSet = new Set(allowedEditDoctorIds);
 
   const participantNeedsCompletion =
     isParticipant &&
@@ -512,7 +543,17 @@ export default function App() {
   // Compute safe active route honoring role restrictions & participant completion gate
   let effectiveRoute: ActiveRoute = route;
   if (participantNeedsCompletion && matchedUserDoctor) {
-    effectiveRoute = { view: 'edit', doctorId: matchedUserDoctor.id };
+    // Allow Team Leaders to still support their own teammates even while finishing their own profile,
+    // otherwise keep them on their own profile until 100% complete
+    if (
+      isTeamLeaderUser &&
+      route.view === 'edit' &&
+      allowedEditDoctorSet.has(route.doctorId)
+    ) {
+      effectiveRoute = route;
+    } else {
+      effectiveRoute = { view: 'edit', doctorId: matchedUserDoctor.id };
+    }
   } else if (isParticipant) {
     if (
       route.view === 'directory' ||
@@ -524,7 +565,7 @@ export default function App() {
     } else if (
       route.view === 'edit' &&
       matchedUserDoctor &&
-      !allowedPeerTeamIds.has(route.doctorId)
+      !allowedEditDoctorSet.has(route.doctorId)
     ) {
       effectiveRoute = { view: 'edit', doctorId: matchedUserDoctor.id };
     }
@@ -975,6 +1016,7 @@ export default function App() {
                     [
                       { id: 'all', label: `All Members (${doctors.length})` },
                       { id: 'instructors', label: `★ Chair & Instructors (${summaryStats.instructors})` },
+                      { id: 'team_leaders', label: `★ Team Leaders (${summaryStats.teamLeaders})` },
                       { id: 'Board Certified', label: 'Board Certified' },
                       { id: 'Board Cert Candidacy', label: 'Board Cert Candidacy' },
                       { id: 'Level 3 Candidacy', label: 'Level 3 Candidacy' },
@@ -1151,7 +1193,7 @@ export default function App() {
             <CertificationGantt
               doctors={doctors}
               onEditDoctor={(doc) => {
-                if (isParticipant && matchedUserDoctor && doc.id !== matchedUserDoctor.id) {
+                if (isParticipant && matchedUserDoctor && !allowedEditDoctorSet.has(doc.id)) {
                   navigate({ view: 'edit', doctorId: matchedUserDoctor.id });
                 } else {
                   handleEditDoctor(doc);
@@ -1188,11 +1230,14 @@ export default function App() {
             <DoctorEditorView
               doctors={doctors}
               selectedDoctorId={effectiveRoute.doctorId}
+              loggedInDoctorId={matchedUserDoctor?.id}
               currentUserName={displayUserName}
               currentUserEmail={currentUser.email}
               isParticipantOnly={isParticipant}
+              isTeamLeaderUser={isTeamLeaderUser}
+              allowedEditDoctorIds={allowedEditDoctorIds}
               mustCompleteBeforeLP={participantNeedsCompletion}
-              canSwitchProfile={canAccessFacultyPages || !matchedUserDoctor}
+              canSwitchProfile={canAccessFacultyPages || isTeamLeaderUser || !matchedUserDoctor}
               initialCaseTab={effectiveRoute.caseTab}
               focusCaseSectionKey={focusCaseKey}
               focusSectionId={effectiveRoute.focusSection}

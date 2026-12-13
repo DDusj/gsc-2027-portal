@@ -8,10 +8,8 @@ import {
   Calendar,
   CalendarClock,
   Camera,
-  Check,
   CheckCircle2,
   Clock,
-  Copy,
   Edit3,
   ExternalLink,
   Film,
@@ -24,9 +22,11 @@ import {
   Upload,
   Users,
   Utensils,
+  VideoOff,
 } from 'lucide-react';
 import { DoctorProfile } from '../types';
-import { GSC_PHOTOS_DRIVE_URL, GSC_SIGNUP_FORM_URL } from '../utils/doctorHelpers';
+import { GSC_SIGNUP_FORM_URL } from '../utils/doctorHelpers';
+import { SharedMemoriesUploader } from './SharedMemoriesUploader';
 
 interface EventLandingPageProps {
   doctors: DoctorProfile[];
@@ -492,7 +492,6 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
   onGoEdit,
 }) => {
   const [countdown, setCountdown] = useState(computeTimeLeft);
-  const [copiedPhotosLink, setCopiedPhotosLink] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCountdown(computeTimeLeft()), 1000);
@@ -1369,86 +1368,18 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                 </div>
               </div>
 
-              {/* Right: Big, Super-Simple 1-Tap Upload Box */}
-              <div className="lg:col-span-5 bg-navy-950 text-white p-7 sm:p-10 flex flex-col justify-between gap-6">
-                <div className="space-y-3">
+              {/* Right: Simple Drag & Drop Uploader + "See What's Been Shared" Icon */}
+              <div className="lg:col-span-5 bg-navy-950 text-white p-6 sm:p-8 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
-                    ✓ Unrestricted Upload · Easy 1-Tap
+                    ✓ Simple Drag &amp; Drop · No Restrictions
                   </span>
                   <h3 className="text-xl font-bold leading-snug">
-                    Upload Directly to the GSC 2027 Folder
+                    Drop Your GSC 2027 Photos &amp; Videos
                   </h3>
-                  <p className="text-xs sm:text-sm text-navy-200 leading-relaxed">
-                    Every upload goes straight into the official{' '}
-                    <strong className="text-white">GSC 2027 / Photos and Videos</strong> Google
-                    Drive folder.
-                  </p>
                 </div>
 
-                <ol className="space-y-2.5 text-xs text-navy-100">
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-gold-500 text-navy-950 text-[11px] font-extrabold flex items-center justify-center shrink-0">
-                      1
-                    </span>
-                    <span>
-                      Tap <strong className="text-white">Open Upload Folder</strong> below from your
-                      phone or computer.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-gold-500 text-navy-950 text-[11px] font-extrabold flex items-center justify-center shrink-0">
-                      2
-                    </span>
-                    <span>
-                      Tap <strong className="text-white">+ New → File Upload</strong> (or just drag
-                      &amp; drop from your photos).
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-gold-500 text-navy-950 text-[11px] font-extrabold flex items-center justify-center shrink-0">
-                      3
-                    </span>
-                    <span>
-                      Drop as many photos &amp; videos as you like — full quality, no limits!
-                    </span>
-                  </li>
-                </ol>
-
-                <div className="space-y-2.5 pt-1">
-                  <a
-                    href={GSC_PHOTOS_DRIVE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full py-3.5 px-5 rounded-2xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
-                  >
-                    <Upload className="w-4.5 h-4.5" />
-                    Open Photos &amp; Videos Upload Folder
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(GSC_PHOTOS_DRIVE_URL).then(() => {
-                        setCopiedPhotosLink(true);
-                        setTimeout(() => setCopiedPhotosLink(false), 2500);
-                      });
-                    }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 border border-white/15 transition-colors"
-                  >
-                    {copiedPhotosLink ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        Upload Folder Link Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5 text-gold-300" />
-                        Copy Upload Link to Share
-                      </>
-                    )}
-                  </button>
-                </div>
+                <SharedMemoriesUploader />
               </div>
             </div>
           </div>
@@ -1497,6 +1428,33 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   will do what we can.
                 </li>
               </ul>
+            </div>
+
+            <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 flex flex-wrap items-center justify-between gap-4 md:col-span-2">
+              <div className="space-y-1.5 flex-1 min-w-[260px]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-700">
+                  <VideoOff className="w-4 h-4" />
+                  Strict No-Recording Policy — Consent Form Required
+                </div>
+                <p className="text-sm font-bold text-rose-950 leading-relaxed">
+                  Audio recording, video recording, screen capture, and AI transcription of GSC
+                  lectures, clinical demonstrations, hands-on practice, or remote sessions are
+                  strictly prohibited.
+                  <span className="font-normal text-rose-900">
+                    {' '}
+                    Every participant must sign the No-Recording &amp; Confidentiality Consent Form
+                    before the course.
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onGoEdit(undefined, 'sec-recording-consent')}
+                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-colors whitespace-nowrap shrink-0"
+              >
+                <VideoOff className="w-3.5 h-3.5" />
+                Sign No-Recording Consent Form →
+              </button>
             </div>
 
             <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 space-y-1.5 md:col-span-2">

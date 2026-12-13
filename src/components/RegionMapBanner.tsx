@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertCircle, Award, CheckCircle2, MapPin, Sparkles, User } from 'lucide-react';
 import { DoctorProfile } from '../types';
 import { formatMemberName, getCompletionReport, getTierMeta } from '../utils/doctorHelpers';
+import { getLeaderPeerTeams, isPeerTeamLeader } from '../data/peerReviewTeams';
 
 interface RegionMapBannerProps {
   doctor: DoctorProfile;
@@ -100,6 +101,8 @@ export const RegionMapBanner: React.FC<RegionMapBannerProps> = ({
   const [portraitFailed, setPortraitFailed] = useState(false);
   const tier = getTierMeta(doctor);
   const completion = getCompletionReport(doctor);
+  const isTeamLeader = !doctor.isInstructor && isPeerTeamLeader(doctor.id);
+  const leaderTeam = isTeamLeader ? getLeaderPeerTeams(doctor.id)[0] : null;
   const region = useMemo(() => getRegionView(doctor), [doctor]);
 
   const activePhotoUrl = doctor.doctorPhotoUrl;
@@ -274,6 +277,19 @@ export const RegionMapBanner: React.FC<RegionMapBannerProps> = ({
           )}
           <span className="truncate">{tier.shortLabel}</span>
         </span>
+
+        {isTeamLeader && (
+          <span
+            title={
+              leaderTeam
+                ? `Assigned Team Leader for ${leaderTeam.name}`
+                : 'Assigned Peer Review Team Leader'
+            }
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-extrabold shadow-sm backdrop-blur-md bg-rose-600/95 text-white border border-rose-300/80 whitespace-nowrap"
+          >
+            ★ Team Leader{leaderTeam ? ` · G${leaderTeam.teamNumber}` : ''}
+          </span>
+        )}
 
         {showCompletion && (
           <span

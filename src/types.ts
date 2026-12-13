@@ -21,7 +21,7 @@ export interface Gsc2027Requirement {
   detail?: string;
 }
 
-export type AccessLevel = 'admin' | 'instructor' | 'member' | 'pending' | 'denied';
+export type AccessLevel = 'admin' | 'instructor' | 'team_leader' | 'member' | 'pending' | 'denied';
 
 export interface PortalUser {
   email: string;
@@ -168,6 +168,8 @@ export interface DoctorProfile {
   certGoals?: DoctorCertGoals;
   // Instructor Expense Reimbursement Receipts (per GSC Instructor Agreement caps)
   reimbursementReceipts?: InstructorReimbursementReceipt[];
+  // Mandatory No-Recording & Confidentiality Consent Form Sign-Off
+  noRecordingConsent?: NoRecordingConsent;
   // Metadata
   updatedAt?: string;
 }
@@ -204,6 +206,7 @@ export interface DoctorOverride {
   readingAssignment?: DoctorReadingAssignment;
   certGoals?: DoctorCertGoals;
   reimbursementReceipts?: InstructorReimbursementReceipt[];
+  noRecordingConsent?: NoRecordingConsent;
   updatedAt?: string;
 }
 
@@ -355,6 +358,13 @@ export interface InstructorReimbursementReceipt {
   status: ReimbursementStatus;
   adminNote?: string;
   uploadedAt: string;
+}
+
+export interface NoRecordingConsent {
+  agreed: boolean;
+  signedName: string;
+  signedDate: string; // YYYY-MM-DD
+  signedAt?: string; // ISO timestamp
 }
 
 

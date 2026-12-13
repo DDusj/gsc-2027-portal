@@ -40,7 +40,7 @@ import {
   XraySlotKey,
 } from '../types';
 import { GSC_SESSIONS, GSC_WHATSAPP_GROUP_URL } from '../data/gscSessions';
-import { getDoctorPeerTeams, PEER_REVIEW_DRIVE_FOLDER_URL } from '../data/peerReviewTeams';
+import { getDoctorPeerTeams, isPeerTeamLeader, PEER_REVIEW_DRIVE_FOLDER_URL } from '../data/peerReviewTeams';
 import { deleteDoctorMediaFile, formatFileSize, uploadDoctorMediaFile } from '../utils/mediaApi';
 import { formatMemberName } from '../utils/doctorHelpers';
 import { sendCaseUploadNotification } from '../utils/caseNotifyApi';
@@ -1186,6 +1186,11 @@ export const CaseSubmissionHub: React.FC<CaseSubmissionHubProps> = ({
                             {formatMemberName(m)}
                             {isSelf ? ' (You)' : ''}
                           </span>
+                          {team.leaderIds.includes(m.id) && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold whitespace-nowrap">
+                              ★ Team Leader
+                            </span>
+                          )}
                           {memberPresented && (
                             <span
                               title="Completed GSC Presentation"

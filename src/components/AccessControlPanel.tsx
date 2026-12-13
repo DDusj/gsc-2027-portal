@@ -20,6 +20,7 @@ import {
   upsertPortalUser,
 } from '../utils/authApi';
 import { formatMemberName } from '../utils/doctorHelpers';
+import { getDoctorPeerTeams, isPeerTeamLeader } from '../data/peerReviewTeams';
 
 interface AccessControlPanelProps {
   doctors: DoctorProfile[];
@@ -112,7 +113,9 @@ export const AccessControlPanel: React.FC<AccessControlPanelProps> = ({
             ? 'pending'
             : d.isInstructor
               ? 'instructor'
-              : 'member'
+              : isPeerTeamLeader(d.id)
+                ? 'team_leader'
+                : 'member'
         ) as AccessLevel,
         doctorId: d.id,
       }));
@@ -170,7 +173,8 @@ export const AccessControlPanel: React.FC<AccessControlPanelProps> = ({
             Portal Administration is permanently restricted to{' '}
             <strong className="text-white">Lisa Dickholtz (Chair of the GSC)</strong> and{' '}
             <strong className="text-white">Dr. Daiki Ishiyama (GSC Director)</strong> only. Grant
-            or revoke Member / Instructor access levels for Google accounts below.
+            or revoke Member, Team Leader (can edit own group&apos;s profiles), or Instructor access
+            levels for Google accounts below.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -244,6 +248,14 @@ export const AccessControlPanel: React.FC<AccessControlPanelProps> = ({
                   <button
                     type="button"
                     disabled={busyEmail === u.email}
+                    onClick={() => handleSetLevel(u.email, 'team_leader', u.name, u.doctorId)}
+                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                  >
+                    Grant Team Leader
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyEmail === u.email}
                     onClick={() => handleSetLevel(u.email, 'instructor', u.name, u.doctorId)}
                     className="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold"
                   >
@@ -294,7 +306,8 @@ export const AccessControlPanel: React.FC<AccessControlPanelProps> = ({
             onChange={(e) => setNewLevel(e.target.value as AccessLevel)}
             className="rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white font-semibold"
           >
-            <option value="member">Member (Doctor)</option>
+            <option value="member">Member (Participant)</option>
+            <option value="team_leader">Team Leader (Own + Group Edit)</option>
             <option value="instructor">Instructor (Faculty)</option>
             <option value="pending">Pending Approval</option>
             <option value="denied">Denied</option>
@@ -348,7 +361,18 @@ export const AccessControlPanel: React.FC<AccessControlPanelProps> = ({
                           </div>
                         )}
                         <div>
-                          <div className="font-bold text-navy-950">{u.name || '—'}</div>
+                          <div className="font-bold text-navy-950 flex items-center gap-1.5 flex-wrap">
+                            <span>{u.name || '—'}</span>
+                            {(u.accessLevel === 'team_leader' ||
+                              (u.doctorId && isPeerTeamLeader(u.doctorId))) && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[9.5px] font-extrabold whitespace-nowrap">
+                                ★ Team Leader
+                                {u.doctorId && getDoctorPeerTeams(u.doctorId)[0]
+                                  ? ` · Grp ${getDoctorPeerTeams(u.doctorId)[0].teamNumber}`
+                                  : ''}
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px] text-slate-500">{u.email}</div>
                         </div>
                       </div>
@@ -369,6 +393,7 @@ export const AccessControlPanel: React.FC<AccessControlPanelProps> = ({
                           className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold bg-white"
                         >
                           <option value="member">Member</option>
+                          <option value="team_leader">Team Leader (Group Edit)</option>
                           <option value="instructor">Instructor</option>
                           <option value="pending">Pending Approval</option>
                           <option value="denied">Denied</option>

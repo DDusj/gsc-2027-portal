@@ -173,7 +173,12 @@ async function getAuthenticatedUser(request: Request, env: Env): Promise<Session
 }
 
 function isApprovedLevel(level: string): boolean {
-  return level === 'admin' || level === 'instructor' || level === 'member';
+  return (
+    level === 'admin' ||
+    level === 'instructor' ||
+    level === 'team_leader' ||
+    level === 'member'
+  );
 }
 
 function decodeBase64ToBytes(b64: string): Uint8Array {
@@ -207,7 +212,7 @@ async function readAllOverrides(db: D1Database): Promise<Record<string, Record<s
 async function listAllPortalUsers(db: D1Database): Promise<SessionUser[]> {
   const { results } = await db
     .prepare(
-      'SELECT email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at FROM portal_users ORDER BY CASE access_level WHEN "pending" THEN 0 WHEN "admin" THEN 1 WHEN "instructor" THEN 2 WHEN "member" THEN 3 ELSE 4 END, email ASC'
+      'SELECT email, name, picture, access_level, doctor_id, granted_by, last_login_at, created_at, updated_at FROM portal_users ORDER BY CASE access_level WHEN "pending" THEN 0 WHEN "admin" THEN 1 WHEN "instructor" THEN 2 WHEN "team_leader" THEN 3 WHEN "member" THEN 4 ELSE 5 END, email ASC'
     )
     .all<{
       email: string;
@@ -510,7 +515,7 @@ export default {
           };
           const now = new Date().toISOString();
 
-          const allowedNonAdmin = new Set(['instructor', 'member', 'pending', 'denied']);
+          const allowedNonAdmin = new Set(['instructor', 'team_leader', 'member', 'pending', 'denied']);
 
           if (Array.isArray(body.bulk)) {
             const stmts: D1PreparedStatement[] = [];

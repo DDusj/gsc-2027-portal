@@ -1,7 +1,7 @@
 import { DoctorMediaItem } from '../types';
 
 export const MEDIA_CHUNK_SIZE = 196608; // 192 KB per chunk (matches Worker)
-export const MAX_MEDIA_FILE_BYTES = 50 * 1024 * 1024; // 50 MB max per file
+export const MAX_MEDIA_FILE_BYTES = 150 * 1024 * 1024; // 150 MB per file for phone videos & full-res photos
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -33,7 +33,9 @@ export async function uploadDoctorMediaFile(params: {
 }): Promise<DoctorMediaItem> {
   const { doctorId, folderName, file, onProgress } = params;
   if (file.size > MAX_MEDIA_FILE_BYTES) {
-    throw new Error(`"${file.name}" exceeds the 50 MB upload limit.`);
+    throw new Error(
+      `"${file.name}" is larger than 150 MB — please drop huge videos directly into the Google Drive folder link below.`
+    );
   }
   if (file.size === 0) {
     throw new Error(`"${file.name}" is empty.`);
@@ -137,7 +139,8 @@ export function formatFileSize(bytes: number): string {
  * supporting both individual files and entire dropped folders.
  */
 export async function extractFilesFromDataTransfer(
-  dataTransfer: DataTransfer
+  dataTransfer: DataTransfer,
+  allowAnyFile = false
 ): Promise<{ file: File; subfolder: string }[]> {
   const results: { file: File; subfolder: string }[] = [];
 
@@ -147,7 +150,7 @@ export async function extractFilesFromDataTransfer(
       await new Promise<void>((resolve) => {
         fileEntry.file(
           (f) => {
-            if (!f.name.startsWith('.') && isPhotoOrVideo(f)) {
+            if (!f.name.startsWith('.') && (allowAnyFile || isPhotoOrVideo(f))) {
               results.push({ file: f, subfolder: parentFolder });
             }
             resolve();
@@ -197,7 +200,7 @@ export async function extractFilesFromDataTransfer(
 
   if (results.length === 0 && dataTransfer.files.length > 0) {
     for (const file of Array.from(dataTransfer.files)) {
-      if (!file.name.startsWith('.') && isPhotoOrVideo(file)) {
+      if (!file.name.startsWith('.') && (allowAnyFile || isPhotoOrVideo(file))) {
         results.push({ file, subfolder: '' });
       }
     }

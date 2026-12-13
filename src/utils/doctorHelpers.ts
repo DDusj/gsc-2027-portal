@@ -8,6 +8,7 @@ import {
   SocialMediaMap,
   SocialPlatformKey,
 } from '../types';
+import { getDefaultTeamLeaderIds, getDoctorPeerTeams, isPeerTeamLeader } from '../data/peerReviewTeams';
 
 export const HAMPTON_BOOKING_URL = 'https://group.hamptoninn.com/xkjat6';
 export const GSC_SIGNUP_FORM_URL =
@@ -294,7 +295,27 @@ export function mergeDoctorWithOverride(
   base: DoctorProfile,
   override?: DoctorOverride
 ): DoctorProfile {
-  if (!override) return base;
+  const defaultLeaders = getDefaultTeamLeaderIds(base.id);
+  const overrideHasLeaders =
+    override?.eventPreferences !== undefined &&
+    'adjustmentGroupLeaders' in override.eventPreferences;
+  const resolvedLeaders = overrideHasLeaders
+    ? (override?.eventPreferences?.adjustmentGroupLeaders ?? [])
+    : base.eventPreferences.adjustmentGroupLeaders &&
+        base.eventPreferences.adjustmentGroupLeaders.length > 0
+      ? base.eventPreferences.adjustmentGroupLeaders
+      : defaultLeaders;
+
+  if (!override) {
+    if (defaultLeaders.length === 0) return base;
+    return {
+      ...base,
+      eventPreferences: {
+        ...base.eventPreferences,
+        adjustmentGroupLeaders: resolvedLeaders,
+      },
+    };
+  }
   const mergedSocial: SocialMediaMap = {
     facebook: override.socialMedia?.facebook ?? base.socialMedia.facebook,
     facebookPersonal: override.socialMedia?.facebookPersonal ?? base.socialMedia.facebookPersonal,
@@ -314,6 +335,7 @@ export function mergeDoctorWithOverride(
     eventPreferences: {
       ...base.eventPreferences,
       ...(override.eventPreferences ?? {}),
+      adjustmentGroupLeaders: resolvedLeaders,
     },
   };
 }
@@ -409,6 +431,12 @@ export function getCompletionReport(doc: DoctorProfile): CompletionReport {
     },
     { key: 'vertex', label: 'Vertex Square', sectionId: 'sec-equipment', ok: Boolean(doc.eventPreferences.wantVertexSquare) },
     { key: 'calipers', label: "Stan's Hip Calipers", sectionId: 'sec-equipment', ok: Boolean(doc.eventPreferences.wantStansHipCalipers) },
+    {
+      key: 'noRecordingConsent',
+      label: 'No-Recording Consent Form',
+      sectionId: 'sec-recording-consent',
+      ok: Boolean(doc.noRecordingConsent?.agreed && doc.noRecordingConsent?.signedName?.trim()),
+    },
   ];
 
   const completedCount = checks.filter((c) => c.ok).length;
@@ -565,6 +593,7 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'Nickname',
     'Official Certificate Name',
     'Role',
+    'Team Leader',
     'Candidacy Level',
     'Years Practicing',
     'Personal Email',
@@ -617,6 +646,8 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
     'Vertex Square Qty',
     "Want Stan's Hip Calipers",
     "Stan's Hip Calipers Qty",
+    'No-Recording Consent Signed',
+    'Consent Signed By & Date',
     'Completion %',
     'Missing Fields',
   ];
@@ -643,6 +674,9 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
       d.preferredNickname || '',
       d.certificateName || '',
       d.credential,
+      isPeerTeamLeader(d.id)
+        ? `Team Leader (${getDoctorPeerTeams(d.id).map((t) => `Group ${t.teamNumber}`).join(', ')})`
+        : '',
       d.candidacyLevel,
       d.yearsPracticing,
       d.email,
@@ -705,6 +739,10 @@ export function exportDoctorsToCsv(doctors: DoctorProfile[]): string {
       ep.vertexSquareQty,
       ep.wantStansHipCalipers,
       ep.stansHipCalipersQty,
+      d.noRecordingConsent?.agreed && d.noRecordingConsent?.signedName?.trim() ? 'Signed ✓' : 'Pending',
+      d.noRecordingConsent?.signedName
+        ? `${d.noRecordingConsent.signedName} (${d.noRecordingConsent.signedDate || ''})`
+        : '',
       `${rep.percentage}%`,
       rep.missingFields.join('; '),
     ]

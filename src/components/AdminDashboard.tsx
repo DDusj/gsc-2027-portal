@@ -43,7 +43,7 @@ import {
   getTierMeta,
   getXraySlotLabel,
 } from '../utils/doctorHelpers';
-import { PEER_REVIEW_TEAMS } from '../data/peerReviewTeams';
+import { getLeaderPeerTeams, isPeerTeamLeader, PEER_REVIEW_TEAMS } from '../data/peerReviewTeams';
 import {
   deleteDoctorMediaFile,
   fetchDoctorMedia,
@@ -503,6 +503,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <th className="py-3 px-4">#</th>
                   <th className="py-3 px-4">Doctor &amp; Role</th>
                   <th className="py-3 px-4">Clinic &amp; Location</th>
+                  <th className="py-3 px-4">No-Recording Consent</th>
                   <th className="py-3 px-4">Completion</th>
                   <th className="py-3 px-4">Missing Info</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -512,18 +513,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {filteredRoster.map((doc, idx) => {
                   const rep = getCompletionReport(doc);
                   const tier = getTierMeta(doc);
+                  const isLeader = !doc.isInstructor && isPeerTeamLeader(doc.id);
+                  const leaderTeam = isLeader ? getLeaderPeerTeams(doc.id)[0] : null;
+                  const consentSigned = Boolean(
+                    doc.noRecordingConsent?.agreed && doc.noRecordingConsent?.signedName?.trim()
+                  );
                   return (
                     <tr key={doc.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 text-slate-400 font-semibold">{idx + 1}</td>
                       <td className="py-3 px-4">
                         <div className="font-bold text-navy-900">
-                          Dr. {doc.firstName} {doc.lastName}
+                          {formatMemberName(doc)}
                         </div>
-                        <span
-                          className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${tier.badgeBg} ${tier.badgeText} ${tier.badgeBorder}`}
-                        >
-                          {tier.label}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${tier.badgeBg} ${tier.badgeText} ${tier.badgeBorder}`}
+                          >
+                            {tier.label}
+                          </span>
+                          {isLeader && (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white whitespace-nowrap">
+                              ★ Team Leader{leaderTeam ? ` · G${leaderTeam.teamNumber}` : ''}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-semibold text-navy-800">
@@ -532,6 +545,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="text-[11px] text-slate-500">
                           {[doc.city, doc.stateRegion, doc.country].filter(Boolean).join(', ')}
                         </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {consentSigned ? (
+                          <div>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                              <ShieldCheck className="w-3 h-3" />
+                              Signed ✓
+                            </span>
+                            {doc.noRecordingConsent?.signedDate && (
+                              <div className="text-[10px] text-slate-400 mt-0.5">
+                                {doc.noRecordingConsent.signedDate}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
+                            Pending
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 w-36">
                         <div className="flex items-center gap-2">
@@ -1187,7 +1219,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <div className="p-3 text-xs space-y-1.5 flex-1 flex flex-col justify-between">
                       <div>
                         <p className="font-bold text-navy-900 truncate">
-                          {owner ? `Dr. ${owner.firstName} ${owner.lastName}` : item.doctorId}
+                          {item.doctorId === 'gsc-2027-shared'
+                            ? 'GSC 2027 Shared Album (LP)'
+                            : owner
+                              ? formatMemberName(owner)
+                              : item.doctorId}
                         </p>
                         <p className="text-[11px] text-slate-600 truncate" title={item.fileName}>
                           {item.fileName}
@@ -1493,7 +1529,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   : 'bg-white text-navy-900 border-slate-200 hover:border-violet-400'
                               }`}
                             >
-                              <span className="truncate">{formatMemberName(m)}</span>
+                              <span className="truncate flex items-center gap-1.5">
+                                <span>{formatMemberName(m)}</span>
+                                {team.leaderIds.includes(m.id) && (
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${
+                                      active
+                                        ? 'bg-rose-500 text-white'
+                                        : 'bg-rose-100 text-rose-800'
+                                    }`}
+                                  >
+                                    Sheet Red Leader
+                                  </span>
+                                )}
+                              </span>
                               <span className={`text-[10px] ${active ? 'text-gold-300' : 'text-slate-400'}`}>
                                 {active ? `★ Leader #${idx + 1}` : 'Select'}
                               </span>
