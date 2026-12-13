@@ -39,6 +39,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/channel/UCjhF72kGCNcjKp5JAtZXvUQ',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s04', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
   {
     id: 'michael-russamano',
@@ -66,6 +67,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/pages/The-Body-Balancing-Center/162126903874878',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
   {
     id: 'jack-stockwell',
@@ -96,6 +98,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@DrJackStockwell',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
   },
   {
     id: 'marcella-ziska',
@@ -116,11 +119,16 @@ const RAW_DOCTORS: DoctorProfile[] = [
     businessPhone: '(402) 614-4201',
     website: 'https://bodyinharmonyomaha.com/',
     doctorPhotoUrl: 'https://bodyinharmonyomaha.com/wp-content/uploads/dr-marcy-new-hs.webp',
-    officePhotoUrl: 'https://bodyinharmonyomaha.com/wp-content/uploads/MZ-taking-nasium-with-facemask-e1551727866149.webp',
+    officePhotoUrl: 'https://bodyinharmonyomaha.com/wp-content/uploads/Lobby-featuring-supplements-gut-e1551725021967.jpg',
     lat: 41.2654,
     lng: -96.0989,
-    socialMedia: createEmptySocialMedia(),
+    socialMedia: createEmptySocialMedia({
+      facebook: 'https://www.facebook.com/BodyinHarmonyOmaha/',
+      instagram: '@bodyinharmonyomaha',
+      youtube: 'https://www.youtube.com/@BodyinHarmonyOmaha',
+    }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
   },
 
   // =========================================================================
@@ -150,6 +158,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -84.2807,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['gsc_s08', 'gsc_s13'],
   },
 
   // =========================================================================
@@ -179,9 +188,15 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lat: 42.8125,
     lng: -86.0186,
     socialMedia: createEmptySocialMedia({
-      youtube: 'https://www.youtube.com/@balancedhealthchiropractic',
+      facebook: 'https://www.facebook.com/BalancedHealthChiropracticCenter',
+      instagram: '@balancedhealthzeeland',
+      x: '@DctrStan',
+      threads: '@balancedhealthzeeland',
+      tiktok: '@balanced_health',
+      youtube: 'https://www.youtube.com/@BHChiroCenter',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s10', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
       lastSubmissionDate: '2026-10-23',
@@ -217,6 +232,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/BalanceChiropracticCenter/',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s08', 'gsc_s11', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-04-01',
@@ -252,6 +268,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/atlasspinal',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2'],
     certSubmission: {
       lastSubmissionDate: '2024-12-10',
@@ -284,6 +301,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -75.9209,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s10'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-05-06',
@@ -321,6 +339,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@discoverhealthchiropractic9975',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s07', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-10-06',
@@ -359,6 +378,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/channel/UCfL4DlkYJKjO8bwuZTuyO6w',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3', 'l3_set4', 'bc_reg', 'bc_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-11-23',
@@ -393,6 +413,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@LifeBalanceChiropracticToronto',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical'],
     certSubmission: {
       lastSubmissionDate: '2024-09-18',
@@ -425,9 +446,12 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lat: 32.7495,
     lng: -117.2469,
     socialMedia: createEmptySocialMedia({
+      facebook: 'https://www.facebook.com/OriginModernHealthWellness',
+      instagram: '@origin_modernhealth',
       youtube: 'https://www.youtube.com/@_OriginHealth',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: [],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
       lastSubmissionDate: '2026-04-17',
@@ -467,6 +491,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@EquilibriumSpinalCare',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s08', 'gsc_s10', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2024-11-03',
@@ -498,9 +523,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lat: 42.9482,
     lng: -85.5453,
     socialMedia: createEmptySocialMedia({
-      youtube: 'https://www.youtube.com/@balancedhealthchiropracticcen311',
+      facebook: 'https://www.facebook.com/BalancedHealthGR/',
+      instagram: '@balancedhealthzeeland',
+      threads: '@balancedhealthzeeland',
+      tiktok: '@balanced_health',
+      youtube: 'https://www.youtube.com/@balancedhealthGR',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['gsc_s06'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_set1', 'l2_5pre'],
     certSubmission: {
       lastSubmissionDate: '2026-07-26',
@@ -528,13 +558,14 @@ const RAW_DOCTORS: DoctorProfile[] = [
     businessPhone: '(402) 807-0121',
     website: 'https://spinalbalancehealthcenter.com',
     doctorPhotoUrl: 'https://www.uppercervicalcare.com/pictures/profile/pimage-3571-347-photo.webp',
-    officePhotoUrl: 'https://spinalbalancehealthcenter.com/wp-content/uploads/2020/06/Dr.-Drummond-Spinal-Balance-Health-Centre-1024x683.jpg',
+    officePhotoUrl: 'https://spinalbalancehealthcenter.com/wp-content/uploads/2020/06/Dr.-Drummond-Spinal-Balance-Health-Centre-2.jpg',
     lat: 41.1992,
     lng: -96.1355,
     socialMedia: createEmptySocialMedia({
       youtube: 'https://www.youtube.com/@drewdrummond8229',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-06-04',
@@ -570,6 +601,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@reconnectionchiropractic8716',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-12-04',
@@ -608,6 +640,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@N8UpperCervicalChiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost'],
     certSubmission: {
       lastSubmissionDate: '2026-11-26',
@@ -643,6 +676,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       x: '@DrFrandsen',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s11'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_practical', 'l3_set1', 'l3_set2'],
     certSubmission: {
       lastSubmissionDate: '2026-03-06',
@@ -673,8 +707,13 @@ const RAW_DOCTORS: DoctorProfile[] = [
     officePhotoUrl: 'https://gillchiropractic.net/wp-content/uploads/Front_page_Pic-scaled.webp',
     lat: 36.8087,
     lng: -119.8398,
-    socialMedia: createEmptySocialMedia(),
+    socialMedia: createEmptySocialMedia({
+      facebook: 'https://www.facebook.com/gillchiropractic559',
+      instagram: '@gillchiropractic',
+      youtube: 'https://www.youtube.com/@gillchiropractic',
+    }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-03-25',
@@ -702,15 +741,17 @@ const RAW_DOCTORS: DoctorProfile[] = [
     businessPhone: '(512) 572-3976',
     website: 'https://www.symmetryhealthchiropractic.com',
     doctorPhotoUrl: 'https://www.uppercervicalcare.com/pictures/profile/pimage-3732-241-photo.webp',
-    officePhotoUrl: '',
+    officePhotoUrl: 'https://symmetryhealthchiropractic.com/wp-content/uploads/2024/01/SymmetryHealth_FeaturedImage.jpg',
     lat: 30.5218,
     lng: -97.8195,
     socialMedia: createEmptySocialMedia({
-      facebook: 'https://www.facebook.com/SymmetryHealthChiro',
+      facebook: 'https://www.facebook.com/SymmetryHealthChiro/',
       instagram: '@symmetryhealthchiropractic',
+      x: '@SymtryHlthChiro',
       youtube: 'https://www.youtube.com/@symmetryhealthchiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s09', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg'],
     certSubmission: {
       lastSubmissionDate: '2026-07-01',
@@ -743,6 +784,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -90.5819,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s07', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1', 'l3_set2', 'l3_set3'],
     certSubmission: {
       lastSubmissionDate: '2022-06-16',
@@ -780,6 +822,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: -122.5534,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s12', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge'],
     certSubmission: {
       lastSubmissionDate: '2026-03-29',
@@ -806,14 +849,18 @@ const RAW_DOCTORS: DoctorProfile[] = [
     country: 'USA',
     businessPhone: '(425) 243-1607',
     website: 'https://www.restorationspinalcare.com/',
-    doctorPhotoUrl: '',
-    officePhotoUrl: '',
+    doctorPhotoUrl: 'https://www.restorationspinalcare.com/wp-content/uploads/2026/04/DrStoutlands.jpg',
+    officePhotoUrl: 'https://www.restorationspinalcare.com/wp-content/uploads/2017/06/SherwoodXray.jpg',
     lat: 47.4519,
     lng: -122.1965,
     socialMedia: createEmptySocialMedia({
+      facebook: 'https://www.facebook.com/restorationspinalcare/',
+      instagram: '@restorationspinalcare',
+      x: '@RestrSpinalCare',
       youtube: 'https://www.youtube.com/@RestorationSpinalCare',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre'],
     certSubmission: {
       lastSubmissionDate: '2026-11-25',
@@ -852,6 +899,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebookPersonal: 'https://www.facebook.com/alan.barnes.545',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s06', 'gsc_s08', 'gsc_s09', 'gsc_s11', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg', 'l2_knowledge', 'l2_practical', 'l2_set1', 'l2_5pre', 'l2_2prepost', 'l3_reg', 'l3_practical', 'l3_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-10-26',
@@ -885,6 +933,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lng: 115.8528,
     socialMedia: createEmptySocialMedia(),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s11'],
     completedCertSteps: ['l1_reg', 'l1_practical'],
     certSubmission: {
       lastSubmissionDate: '2026-10-22',
@@ -922,6 +971,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@dr.billdawson2555',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: [],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg'],
     certSubmission: {
       lastSubmissionDate: '2026-12-02',
@@ -957,6 +1007,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/Portsmouth-Family-Chiropractic-250262648103/',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: [],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_set1', 'l1_5pre'],
     certSubmission: {
       lastSubmissionDate: '2026-09-02',
@@ -994,6 +1045,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       x: '@DrNakaseko',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s04', 'gsc_s09', 'gsc_s12'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost'],
     certSubmission: {
       lastSubmissionDate: '2026-10-25',
@@ -1030,6 +1082,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       youtube: 'https://www.youtube.com/@welcometorevivechiropractic',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis'],
     completedCertSteps: ['l1_reg', 'l1_practical', 'l1_alignment', 'l1_set1'],
     certSubmission: {
       lastSubmissionDate: '2025-11-27',
@@ -1065,6 +1118,7 @@ const RAW_DOCTORS: DoctorProfile[] = [
       facebook: 'https://www.facebook.com/Aligned-Family-Spinal-Care-8475504812-1730571743821079',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['mini_minneapolis', 'gsc_s09', 'gsc_s10'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_practical', 'l1_alignment', 'l1_set1'],
     certSubmission: {
       lastSubmissionDate: '2026-07-01',
@@ -1096,10 +1150,12 @@ const RAW_DOCTORS: DoctorProfile[] = [
     lat: 43.8747,
     lng: -79.4394,
     socialMedia: createEmptySocialMedia({
+      facebook: 'https://www.facebook.com/drgabrieltung/',
       instagram: '@smarterspine',
       youtube: 'https://www.youtube.com/@dr.gabrieltungnuccachiropr9946',
     }),
     eventPreferences: createDefaultEventPreferences(),
+    attendedSessions: ['gsc_s11', 'gsc_s13'],
     completedCertSteps: ['l1_reg', 'l1_knowledge', 'l1_alignment', 'l1_set1', 'l1_5pre', 'l1_2prepost', 'l2_reg'],
     certSubmission: {
       lastSubmissionDate: '2026-11-19',

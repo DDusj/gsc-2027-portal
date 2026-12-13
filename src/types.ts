@@ -98,6 +98,8 @@ export interface DoctorProfile {
   completedCertSteps?: string[];
   // Latest NUCCA X-ray submission & review request status
   certSubmission?: CertSubmissionStatus;
+  // Remote GSC 2027 Sessions & Mini-GSC attendance IDs
+  attendedSessions?: string[];
   // Metadata
   updatedAt?: string;
 }
@@ -125,6 +127,7 @@ export interface DoctorOverride {
   eventPreferences?: Partial<EventPreferences>;
   completedCertSteps?: string[];
   certSubmission?: CertSubmissionStatus;
+  attendedSessions?: string[];
   updatedAt?: string;
 }
 
