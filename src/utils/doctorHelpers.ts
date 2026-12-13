@@ -10,6 +10,8 @@ import {
 } from '../types';
 
 export const HAMPTON_BOOKING_URL = 'https://group.hamptoninn.com/xkjat6';
+export const GSC_SIGNUP_FORM_URL =
+  'https://docs.google.com/forms/d/14SaBqEjYkGS2jV5kUsX1Bfw6sfT1yjYBkHL-PBOnCNI/viewform';
 export const GSC_PHOTOS_DRIVE_URL =
   'https://drive.google.com/drive/folders/1A1-6wUfZw2HQWVmn07YVmida1z3Le_pv';
 

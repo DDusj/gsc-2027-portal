@@ -26,7 +26,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { DoctorProfile } from '../types';
-import { GSC_PHOTOS_DRIVE_URL } from '../utils/doctorHelpers';
+import { GSC_PHOTOS_DRIVE_URL, GSC_SIGNUP_FORM_URL } from '../utils/doctorHelpers';
 
 interface EventLandingPageProps {
   doctors: DoctorProfile[];
@@ -555,9 +555,11 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                     </span>
                   </div>
 
-                  <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-semibold tracking-tight leading-[1.05] text-navy-950">
-                    GSC 2027:{' '}
-                    <span className="text-gold-600 italic">Next Level Performance</span>
+                  <h1 className="font-display font-semibold tracking-tight leading-[1.06] text-navy-950">
+                    <span className="block text-4xl sm:text-5xl xl:text-6xl">GSC 2027</span>
+                    <span className="block text-gold-600 italic text-2xl sm:text-4xl xl:text-[2.65rem] whitespace-nowrap mt-1">
+                      Next Level Performance
+                    </span>
                   </h1>
                 </div>
               </div>
@@ -669,24 +671,20 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
                   </div>
                 )}
 
-                {/* Tuition Strip */}
-                <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-navy-950 text-white p-3.5">
-                    <div className="text-[10.5px] font-bold uppercase tracking-wider text-gold-300">
-                      GSC Alumni
-                    </div>
-                    <div className="text-2xl font-extrabold mt-0.5">$795</div>
-                    <div className="text-[10.5px] text-navy-200 mt-0.5">Returning GSC Doctors</div>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-                    <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                      Standard Pricing
-                    </div>
-                    <div className="text-2xl font-extrabold text-navy-950 mt-0.5">$995</div>
-                    <div className="text-[10.5px] text-slate-500 mt-0.5">
-                      Includes Mentoring (May 2026+)
-                    </div>
-                  </div>
+                {/* Registration Sign Up Button */}
+                <div className="pt-4 border-t border-slate-100 space-y-2">
+                  <a
+                    href={GSC_SIGNUP_FORM_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 px-5 rounded-2xl bg-gold-500 hover:bg-gold-600 text-navy-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-colors"
+                  >
+                    Sign Up for GSC 2027
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                  <p className="text-[11px] text-center text-slate-500">
+                    Opens the official GSC 2027 Registration Form
+                  </p>
                 </div>
               </div>
             </div>
@@ -706,10 +704,28 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 mt-1">
               GSC 2027 Course Schedule
             </h2>
+            <p className="text-xs font-semibold text-slate-500 mt-1">
+              Schedule is subject to change.
+            </p>
           </div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            Class attendance is required all 4 days (Feb 3 – Feb 6, 2027)
+          <span className="text-xs font-bold text-navy-800">
+            Click any highlighted slot to jump to Sign-Up on your Individual Page →
+          </span>
+        </div>
+
+        {/* Mandatory Attendance Emphasis Banner */}
+        <div className="rounded-2xl bg-rose-50 border-2 border-rose-300 px-5 py-4 flex items-start gap-3.5 shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700">
+              Mandatory Attendance Policy (Feb 3 – Feb 6, 2027)
+            </p>
+            <p className="text-sm sm:text-base font-extrabold text-rose-950 leading-snug">
+              ALL classes, practice sessions, and one of the X-Ray Positioning sessions are
+              MANDATORY. You cannot leave before class ends.
+            </p>
           </div>
         </div>
 
@@ -740,35 +756,6 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
             Reserve My Slot
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-        </div>
-
-        {/* Interactive Calendar Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200/90 px-4 py-3 text-[11px]">
-          <div className="flex flex-wrap items-center gap-3 font-semibold text-slate-700">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-navy-900" />
-              Required Class / Opening
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-sky-500" />
-              X-Ray Positioning Practical @ Carefree Office (1-hr · Top 3 FCFS)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-violet-600" />
-              Adjustment Practice &amp; Eval (Everyone · 2 Group Leaders)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-gold-500" />
-              Dr. Russamano Service
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-emerald-600" />
-              Meals / Luncheon Seminars / Special Event
-            </span>
-          </div>
-          <span className="text-[11px] font-bold text-navy-800">
-            Click any highlighted slot to jump to Sign-Up on your Individual Page →
-          </span>
         </div>
 
         {/* Desktop Time-Grid Calendar (Tue Feb 2 – Sat Feb 6, 2027) */}
@@ -1480,9 +1467,15 @@ export const EventLandingPage: React.FC<EventLandingPageProps> = ({
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-navy-900">
                 Qualification
               </h3>
-              <p className="text-sm text-slate-700 leading-relaxed">
-                Active submission in your <strong>NUCCA Certification Program</strong>.
-              </p>
+              <ul className="text-sm text-slate-700 space-y-1.5 leading-relaxed">
+                <li>
+                  • <strong>Active submission</strong> in your{' '}
+                  <strong>NUCCA Certification Program</strong>.
+                </li>
+                <li>
+                  • Attend at least one <strong>NUCCA conference in 2027</strong>.
+                </li>
+              </ul>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 shadow-sm">
